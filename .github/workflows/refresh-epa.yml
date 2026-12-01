@@ -1,0 +1,53 @@
+name: Refresh US EPA SDWA Graph
+
+on:
+  schedule:
+    # Weekly Monday 06:00 UTC check against official EPA ECHO SDWA bulk archive
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Relate CLI v1.5.0
+        run: |
+          mkdir -p .cache
+          curl -fsSL https://github.com/relatedb/relate/releases/download/v1.5.0/relate-v1.5.0-x86_64-unknown-linux-gnu.tar.gz -o /tmp/relate.tar.gz
+          tar -xzf /tmp/relate.tar.gz -C .cache
+          chmod +x .cache/relate
+
+      - name: Install package & rebuild graph from fresh EPA ECHO SDWA + Census Gazetteer
+        run: |
+          pip install -e ".[dev,mcp,fast]"
+          python -m importers.us_epa_sdwa
+          python -m importers.build_fast_seed
+
+      - name: Gate rebuild on independent BFS parity & CLI tests
+        run: pytest -v
+
+      - name: Gate rebuild on Native .rl <-> WASM parity
+        run: |
+          cd web && npm ci && cd ..
+          node tests/test_wasm_native_parity.mjs
+
+      - name: Commit updated graph artifacts if changed
+        run: |
+          if ! git diff --quiet data/ web/public/data/; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add data/waterchain_us.rl data/manifest.json web/public/data/waterchain-wasm.json.gz web/public/data/waterchain-fast.json
+            git commit -m "chore(data): refresh US EPA SDWA graph snapshot"
+            git push
+          fi

@@ -1,0 +1,120 @@
+{
+  "relateInProcessPyO3": true,
+  "note": "Fair warm in-process comparison: SQLite uses 6 B-tree indexes with manual string-cycle recursive CTEs; Relate uses in-process relate-db v1.5.0 PyO3 read-only connection. Observed EXPLAIN operators are recorded verbatim \u2014 Relate v1.5.0 plans point.withinBBox as parallel NodeByLabelScan (MorselPipeline) even with POINT INDEX ws_loc ONLINE.",
+  "sqliteFileSizeBytes": 4780032,
+  "relateFileSizeBytes": 14696448,
+  "workloads": [
+    {
+      "workload": "01_trace_kyle_tx",
+      "sqliteRows": 3,
+      "relateRows": 3,
+      "fullResultSetParity": true,
+      "sqliteMedianMs": 0.2,
+      "relateWarmWallMedianMs": 3.08,
+      "relateEngineMedianMs": 1.45,
+      "sqliteQueryLines": 18,
+      "cypherQueryLines": 41,
+      "sqliteExplainSummary": [
+        "CO-ROUTINE chain",
+        "SETUP",
+        "SEARCH b USING INDEX sqlite_autoindex_water_systems_1 (id=?)",
+        "SEARCH s USING INDEX idx_sup_buyer (buyer_id=? AND is_mutual_aid=?)",
+        "RECURSIVE STEP",
+        "SCAN c"
+      ],
+      "relateExplainOperators": [
+        "| + ProduceResults | 0 | 27 item(s), ordered | - |",
+        "| | + Optional(Expand) | 1 | (src)-[:HAS_VIOLATION]->(v:Violation), optional, strategy: Walker | - |",
+        "| | | + Projection | 2 | 6 item(s) | - |",
+        "| | | | + Projection | 3 | 5 item(s) | - |",
+        "| | | | | + Optional(Expand) | 4 | p = (target)<-[rels:SUPPLIES*1..5]-(src:WaterSystem), optional, WHERE filter, strategy: Walker | - |",
+        "| | | | | | + NodeIndexSeek | 5 | RANGE INDEX target:WaterSystem(id) WHERE id = $pwsid, strategy: MorselPipeline | 1 |"
+      ]
+    },
+    {
+      "workload": "02_blindspots_pop0_nationwide",
+      "sqliteRows": 25,
+      "relateRows": 25,
+      "fullResultSetParity": true,
+      "sqliteMedianMs": 3.14,
+      "relateWarmWallMedianMs": 49.39,
+      "relateEngineMedianMs": 47.81,
+      "sqliteQueryLines": 29,
+      "cypherQueryLines": 26,
+      "sqliteExplainSummary": [
+        "CO-ROUTINE distinct_reach",
+        "CO-ROUTINE reach",
+        "SETUP",
+        "SEARCH w USING INDEX idx_ws_pop (pop=?)",
+        "SEARCH s USING INDEX idx_sup_seller (seller_id=? AND is_mutual_aid=?)",
+        "SEARCH b USING INDEX sqlite_autoindex_water_systems_1 (id=?)"
+      ],
+      "relateExplainOperators": [
+        "| + ProduceResults | 0 | 10 item(s), ordered, limit | - |",
+        "| | + Projection | 1 | 7 item(s), WHERE filter | - |",
+        "| | | + EagerAggregation | 2 | 4 item(s), keys: w, violationCount, openViolationCount, aggregation | - |",
+        "| | | | + Expand | 3 | p = (w)-[rels:SUPPLIES*1..5]->(d:WaterSystem), WHERE filter, strategy: FrontierNfa | - |",
+        "| | | | | + EagerAggregation | 4 | 3 item(s), keys: w, aggregation | - |",
+        "| | | | | | + Expand | 5 | (v:Violation)<-[:HAS_VIOLATION]-(w:WaterSystem), strategy: MorselPipeline | 11934 |"
+      ]
+    },
+    {
+      "workload": "03_outage_spof_glwa",
+      "sqliteRows": 115,
+      "relateRows": 115,
+      "fullResultSetParity": true,
+      "sqliteMedianMs": 4.95,
+      "relateWarmWallMedianMs": 12.6,
+      "relateEngineMedianMs": 9.88,
+      "sqliteQueryLines": 48,
+      "cypherQueryLines": 36,
+      "sqliteExplainSummary": [
+        "MATERIALIZE impacted",
+        "MATERIALIZE down",
+        "SETUP",
+        "SEARCH s USING INDEX idx_sup_seller (seller_id=? AND is_mutual_aid=?)",
+        "SEARCH b USING INDEX sqlite_autoindex_water_systems_1 (id=?)",
+        "RECURSIVE STEP"
+      ],
+      "relateExplainOperators": [
+        "| + ProduceResults | 0 | 12 item(s), ordered | - |",
+        "| | + EagerAggregation | 1 | 4 item(s), keys: hub, d, aggregation | - |",
+        "| | | + Optional(Expand) | 2 | sp = (d)<-[sr:SUPPLIES*1..5]-(alt:WaterSystem), optional, WHERE filter, strategy: Walker | - |",
+        "| | | | + Unwind | 3 | AS d | - |",
+        "| | | | | + Projection | 4 | 3 item(s) | - |",
+        "| | | | | | + EagerAggregation | 5 | 2 item(s), keys: hub, aggregation | - |",
+        "| | | | | | | + Expand | 6 | p = (hub)-[rels:SUPPLIES*1..5]->(d:WaterSystem), WHERE filter, strategy: FrontierNfa | - |",
+        "| | | | | | | | + NodeIndexSeek | 7 | RANGE INDEX hub:WaterSystem(id) WHERE id = $wholesalerId, strategy: MorselPipeline | 1 |"
+      ]
+    },
+    {
+      "workload": "04_geospatial_hazard_box",
+      "sqliteRows": 100,
+      "relateRows": 100,
+      "fullResultSetParity": true,
+      "sqliteMedianMs": 34.19,
+      "relateWarmWallMedianMs": 15.39,
+      "relateEngineMedianMs": 11.62,
+      "sqliteQueryLines": 51,
+      "cypherQueryLines": 58,
+      "sqliteExplainSummary": [
+        "MATERIALIZE impacted",
+        "MATERIALIZE down",
+        "SETUP",
+        "SEARCH b USING INDEX idx_ws_src (primary_source=?)",
+        "SEARCH s USING INDEX idx_sup_buyer (buyer_id=? AND is_mutual_aid=?)",
+        "SEARCH water_systems USING INDEX sqlite_autoindex_water_systems_1 (id=?)"
+      ],
+      "relateExplainOperators": [
+        "| + ProduceResults | 0 | 15 item(s), ordered, limit | - |",
+        "| | + Unwind | 1 | AS item | - |",
+        "| | | + Projection | 2 | 7 item(s) | - |",
+        "| | | | + EagerAggregation | 3 | 2 item(s), keys: insideIds, aggregation | - |",
+        "| | | | | + EagerAggregation | 4 | 3 item(s), keys: insideIds, d, aggregation | - |",
+        "| | | | | | + Optional(Expand) | 5 | sp = (d)<-[sr:SUPPLIES*1..5]-(alt:WaterSystem), optional, WHERE filter, strategy: Walker | - |",
+        "| | | | | | | + Unwind | 6 | AS d | - |",
+        "| | | | | | | | + Projection | 7 | 3 item(s) | - |"
+      ]
+    }
+  ]
+}

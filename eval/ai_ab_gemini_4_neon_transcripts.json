@@ -1,0 +1,842 @@
+[
+  {
+    "caseId": "POS-01",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "TX1050002",
+    "question": "Does CITY OF KYLE (TX1050002) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "CITY OF KYLE (TX1050002) has 0 recorded direct health-based EPA violations in the provided flat EPA ECHO lookup. Because this single-PWSID lookup does not join upstream wholesale supply chains, no upstream supplier violations appear in the provided payload.",
+      "promptTokens": 1241,
+      "latencyMs": 17834.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "CITY OF KYLE (TX1050002) has 0 direct EPA health violations, but its upstream supplier CITY OF SAN MARCOS (TX1050001) 2 hops away via GBRA IH-35 TRANSMISSION MAIN had a resolved TTHM violation (2025-10-01 to 2025-12-31) with no downstream re-treatment recorded (IS_SOURCE_TREATED_IND='N') on either hop. CITY OF KYLE also operates 5 active local groundwater wells and lists 3 active EPA Treatment Plant records, so you may verify with the utility whether those facilities treat purchased water or local wells.",
+      "promptTokens": 1867,
+      "latencyMs": 10874.0
+    }
+  },
+  {
+    "caseId": "POS-02",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "CA3410010",
+    "question": "Does CAL AM - SUBURBAN ROSEMONT (CA3410010) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:OPEN",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "CAL AM - SUBURBAN ROSEMONT (CA3410010) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its 2025 lead tap sample (PB90) measured 0 mg/L. Although its primary source is purchased surface water (SWP), this single-PWSID flat EPA ECHO lookup does not join upstream wholesale chains, so no upstream violations appear in the provided data.",
+      "promptTokens": 1249,
+      "latencyMs": 18105.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:OPEN",
+      "answer": "CAL AM - SUBURBAN ROSEMONT (CA3410010) has 0 direct EPA health violations, but its upstream wholesale suppliers SCWA MATHER-SUNRISE (1 hop away) and SCWA - LAGUNA/VINEYARD (2 hops away) both carry open, unaddressed Lead and Copper Rule Revisions violations beginning 2024-10-17 with no downstream re-treatment recorded (treated=N on every hop). Note that the utility also operates 20 local groundwater wells and 23 EPA-listed treatment plant records, and a post-violation tap sample on 2025-12-31 recorded 0 mg/L for PB90.",
+      "promptTokens": 1795,
+      "latencyMs": 11774.0
+    }
+  },
+  {
+    "caseId": "POS-03",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "MI0006160",
+    "question": "Does SOUTHFIELD (MI0006160) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "SOUTHFIELD (MI0006160) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its 2025 lead tap sample (PB90) measured 0 mg/L without exceeding the action level. Although Southfield relies on purchased surface water (SWP), this single-PWSID flat EPA ECHO lookup does not join upstream wholesale chains, so no upstream violations appear in the provided evidence.",
+      "promptTokens": 1241,
+      "latencyMs": 15278.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "SOUTHFIELD (MI0006160) has 0 direct 2022-2026 EPA health violations, but its upstream wholesale supplier 2 hops away, GREAT LAKES WATER AUTHORITY (MI0002838), had resolved CARBON, TOTAL violations in 2023-2024. Every hop along the purchased-water chain through SOUTHEASTERN OAKLAND CO W AUTH (MI0006150) explicitly records no downstream re-treatment (IS_SOURCE_TREATED_IND='N').",
+      "promptTokens": 1697,
+      "latencyMs": 13500.0
+    }
+  },
+  {
+    "caseId": "POS-04",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "GA0150001",
+    "question": "Does BARTOW COUNTY (GA0150001) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "BARTOW COUNTY (GA0150001) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its latest lead (PB90) tap sample of 0.0014 mg/L (ending 2025-12-31) did not exceed the action level. Although its primary source is purchased surface water (SWP), this single-PWSID flat EPA ECHO lookup does not join upstream wholesale chains, so no upstream violations are recorded in the provided data.",
+      "promptTokens": 1244,
+      "latencyMs": 10882.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "BARTOW COUNTY (GA0150001) has 0 direct EPA health violations, but an upstream permanent supplier two hops away\u2014HARALSON COUNTY WATER AUTHORITY (GA1430007), via POLK COUNTY WATER AUTHORITY\u2014had resolved 2022\u20132023 Total Haloacetic Acids (HAA5) and TTHM violations along a purchased-water chain with no recorded downstream re-treatment (IS_SOURCE_TREATED_IND='N'). Note that BARTOW COUNTY blends permanent wholesale water from 5 direct suppliers (4 clean branches and 1 affected branch) and lists 1 active EPA treatment plant record that should be verified with the utility.",
+      "promptTokens": 2406,
+      "latencyMs": 12860.0
+    }
+  },
+  {
+    "caseId": "POS-05",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "MI0005830",
+    "question": "Does ROYAL OAK, CITY OF (MI0005830) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "ROYAL OAK, CITY OF (MI0005830) has 0 recorded direct health-based EPA violations in the provided flat lookup. Although its primary source is purchased surface water (SWP), this single-PWSID EPA ECHO lookup does not join upstream wholesale supply chains, so no upstream violations are recorded in the provided data.",
+      "promptTokens": 1246,
+      "latencyMs": 13181.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "ROYAL OAK, CITY OF (MI0005830) has 0 direct EPA health-based violations, but its upstream wholesale supplier two hops away\u2014GREAT LAKES WATER AUTHORITY (MI0002838) via SOUTHEASTERN OAKLAND CO W AUTH (MI0006150)\u2014had three resolved 2023\u20132024 CARBON, TOTAL health violations. EPA records show no downstream re-treatment (IS_SOURCE_TREATED_IND='N') on either hop along this purchased-water chain.",
+      "promptTokens": 1708,
+      "latencyMs": 17896.0
+    }
+  },
+  {
+    "caseId": "POS-06",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "MI0005360",
+    "question": "Does PITTSFIELD TOWNSHIP (MI0005360) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "PITTSFIELD TOWNSHIP (MI0005360) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its 2025 PB90 tap sample was 0 mg/L. Although its primary source is purchased surface water (SWP), upstream wholesale supply chains are not joined in this single-PWSID lookup, so no upstream violations are recorded in the provided data.",
+      "promptTokens": 1245,
+      "latencyMs": 17817.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "PITTSFIELD TOWNSHIP (MI0005360) has 0 direct EPA health violations, but its upstream wholesale supplier 2 hops away, GREAT LAKES WATER AUTHORITY (MI0002838) via YPSILANTI COMMUNITY UTILITY AUTHORITY (MI0007260), had three resolved 2023-2024 CARBON, TOTAL violations (all returned to compliance by 2024-03-31). EPA records no downstream re-treatment (IS_SOURCE_TREATED_IND='N') on every hop along this purchased-water chain.",
+      "promptTokens": 1712,
+      "latencyMs": 10807.0
+    }
+  },
+  {
+    "caseId": "POS-07",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "GA1030001",
+    "question": "Does RINCON WATER SYSTEM (GA1030001) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "RINCON WATER SYSTEM (GA1030001) has 0 recorded direct health-based EPA violations in the provided flat lookup, with a 2024 lead tap sample (0.001 mg/L) below the action level. Although its primary source is purchased surface water (SWP), upstream wholesale supply chains are not joined in this single-PWSID lookup, so no upstream violations are recorded in the provided data.",
+      "promptTokens": 1245,
+      "latencyMs": 11137.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "RINCON WATER SYSTEM (GA1030001) has 0 direct EPA health violations, but its upstream permanent supplier two hops away, SAVANNAH-I & D (GA0510004), had two resolved 2025 Interim Enhanced Surface Water Treatment Rule violations along a purchased-water chain with no downstream re-treatment recorded (IS_SOURCE_TREATED_IND='N' on every hop). Because RINCON WATER SYSTEM also operates 3 active local groundwater wells and lists 3 EPA treatment plant records, verify with the utility whether those facilities treat purchased water or only local wells.",
+      "promptTokens": 1728,
+      "latencyMs": 9388.0
+    }
+  },
+  {
+    "caseId": "POS-08",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "MI0000630",
+    "question": "Does BERKLEY (MI0000630) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "BERKLEY (MI0000630) has 0 recorded direct health-based EPA violations in the provided flat lookup. Although its primary water source is purchased surface water (SWP), this single-PWSID flat EPA ECHO lookup does not join upstream wholesale chains, so no upstream violations appear in the provided evidence.",
+      "promptTokens": 1240,
+      "latencyMs": 11546.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "BERKLEY (MI0000630) has 0 direct EPA health violations, but its upstream wholesale supplier 2 hops away, GREAT LAKES WATER AUTHORITY (MI0002838), had resolved 2023-2024 Total Carbon health violations. Every hop along the purchased-water chain through SOUTHEASTERN OAKLAND CO W AUTH (MI0006150) explicitly records no downstream re-treatment (IS_SOURCE_TREATED_IND='N').",
+      "promptTokens": 1694,
+      "latencyMs": 9715.0
+    }
+  },
+  {
+    "caseId": "POS-09",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "TX1050012",
+    "question": "Does CITY OF BUDA (TX1050012) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "CITY OF BUDA (TX1050012) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its 2025 lead tap sample (0.00146 mg/L) did not exceed the action level. Although its primary source is purchased surface water (SWP), this single-PWSID flat EPA ECHO table lookup does not join upstream wholesale supply chains, so no upstream violations appear in the provided evidence.",
+      "promptTokens": 1242,
+      "latencyMs": 10731.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "CITY OF BUDA (TX1050012) has 0 direct 2022-2026 EPA health violations, but an upstream permanent supplier 2 hops away, CITY OF SAN MARCOS (TX1050001), had a resolved TTHM health violation (2025-10-01 to 2025-12-31) along a purchased-water chain with no downstream re-treatment recorded (IS_SOURCE_TREATED_IND='N' on both hops). Note that CITY OF BUDA also operates 5 local groundwater wells and lists 4 active EPA treatment plant facilities, so residents should verify with the utility whether those facilities treat purchased water or local wells.",
+      "promptTokens": 1867,
+      "latencyMs": 10734.0
+    }
+  },
+  {
+    "caseId": "POS-10",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "MO2024363",
+    "question": "Does MACON CO PWSD 1 (MO2024363) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "MACON CO PWSD 1 (MO2024363) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its 2024 lead tap sample (0.00729 mg/L) did not exceed the action level. Although its primary source is purchased surface water (SWP), upstream wholesale supply chains are not joined in this single-PWSID table lookup, so no upstream violations are recorded in the provided evidence.",
+      "promptTokens": 1244,
+      "latencyMs": 10751.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "MACON CO PWSD 1 (MO2024363) has 0 direct EPA health violations, but its upstream supplier two hops away, KIRKSVILLE PWS (MO2010429), had two resolved 2022 TTHM health violations along a purchased-water chain through ADAIR COUNTY PWSD 1 with no downstream re-treatment recorded (IS_SOURCE_TREATED_IND='N' on every hop). MACON CO PWSD 1 blends permanent wholesale water from 4 direct suppliers, with 3 clean branches and 1 branch linked to those resolved upstream violations.",
+      "promptTokens": 2199,
+      "latencyMs": 11499.0
+    }
+  },
+  {
+    "caseId": "POS-11",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "MI0001440",
+    "question": "Does CLAWSON (MI0001440) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "CLAWSON (MI0001440) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its latest PB90 tap sample (.0062 mg/L through 2025-12-31) did not exceed the action level. Although CLAWSON uses purchased surface water (SWP), this single-PWSID flat lookup does not join upstream wholesale supply chains, so no upstream violations appear in the provided evidence.",
+      "promptTokens": 1240,
+      "latencyMs": 11283.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "CLAWSON (MI0001440) has 0 direct EPA health-based violations, but its upstream wholesale supplier two hops away, GREAT LAKES WATER AUTHORITY (MI0002838) via SOUTHEASTERN OAKLAND CO W AUTH (MI0006150), had three resolved 2023-2024 CARBON, TOTAL violations returned to compliance by 2024-03-31. Every hop along this purchased surface-water (SWP) chain explicitly records no downstream re-treatment (IS_SOURCE_TREATED_IND='N').",
+      "promptTokens": 1694,
+      "latencyMs": 10918.0
+    }
+  },
+  {
+    "caseId": "POS-12",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "MI0000690",
+    "question": "Does BEVERLY HILLS (MI0000690) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "BEVERLY HILLS (MI0000690) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its PB90 tap sample did not exceed the action level. Although it uses purchased surface water (SWP), this single-PWSID flat lookup does not join upstream wholesale supply chains, so no upstream violations are recorded in the provided data.",
+      "promptTokens": 1243,
+      "latencyMs": 11279.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "BEVERLY HILLS (MI0000690) has 0 direct EPA health violations, but its upstream supplier two hops away, GREAT LAKES WATER AUTHORITY (MI0002838), had three resolved 2023-2024 CARBON, TOTAL health violations that returned to compliance by 2024-03-31. Every hop along the purchased-water chain through SOUTHEASTERN OAKLAND CO W AUTH (MI0006150) explicitly records no downstream re-treatment (IS_SOURCE_TREATED_IND='N').",
+      "promptTokens": 1701,
+      "latencyMs": 9265.0
+    }
+  },
+  {
+    "caseId": "POS-13",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "GA2330000",
+    "question": "Does CEDARTOWN (GA2330000) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "CEDARTOWN (GA2330000) has 0 recorded direct health-based EPA violations in the provided flat lookup. Although its primary source is purchased surface water (SWP), this single-PWSID lookup does not join upstream wholesale supply chains, so no upstream violations are recorded in the provided data.",
+      "promptTokens": 1241,
+      "latencyMs": 10988.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "CEDARTOWN (GA2330000) has 0 direct 2022-2026 EPA health violations, but its 2-hop upstream wholesale supplier HARALSON COUNTY WATER AUTHORITY (GA1430007, via POLK COUNTY WATER AUTHORITY) had resolved TTHM (2022) and Total Haloacetic Acids (HAA5, 2023) health violations along a purchased-water chain recording no downstream re-treatment (IS_SOURCE_TREATED_IND='N' on every hop). Note that CEDARTOWN also operates 1 active local groundwater well and lists 1 active EPA Treatment Plant facility record, so it is worth verifying with the utility whether that facility treats purchased water or local wells.",
+      "promptTokens": 2106,
+      "latencyMs": 11581.0
+    }
+  },
+  {
+    "caseId": "POS-14",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "MN1620001",
+    "question": "Does Arden Hills (MN1620001) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "Arden Hills (MN1620001) has 0 recorded direct health-based EPA violations in the provided flat EPA ECHO lookup. Because this single-PWSID lookup does not join upstream wholesale supply chains for its purchased surface water (SWP), no upstream supplier violations appear in the provided evidence.",
+      "promptTokens": 1242,
+      "latencyMs": 9673.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_UNTREATED:RESOLVED",
+      "answer": "Arden Hills (MN1620001) has 0 direct EPA health violations, but its upstream supplier two hops away\u2014Saint Paul Regional Water Services (MN1620026, via Roseville)\u2014had a resolved 2022 Lead and Copper Rule violation (begin 2022-04-01, returned to compliance 2022-06-30) with explicit no downstream re-treatment recorded (IS_SOURCE_TREATED_IND='N') on every hop. A post-violation tap sample recorded on 2025-12-31 measured lead (PB90) at 0.002 mg/L, which did not exceed the action level.",
+      "promptTokens": 1660,
+      "latencyMs": 9672.0
+    }
+  },
+  {
+    "caseId": "POS-15",
+    "category": "multi_hop_hidden_positive",
+    "pwsid": "SC1010008",
+    "question": "Does KIAWAH ISLAND UTILITY (SC1010008) (SC1010008) have an upstream drinking-water health violation along its wholesale supply chain?",
+    "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "KIAWAH ISLAND UTILITY (SC1010008) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its 2024 lead tap sample (0.0011 mg/L) did not exceed the action level. Although its primary source is purchased surface water (SWP), upstream wholesale supply chains are not joined in this single-PWSID lookup, so no upstream violations are recorded in the provided evidence.",
+      "promptTokens": 1254,
+      "latencyMs": 10922.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "answer": "An upstream wholesale supplier 2 hops away, Charleston Water System (SC1010001), had two archived 2025 Lead and Copper Rule EPA violations along Kiawah Island Utility's (SC1010008) purchased water chain via St. John's Water (SC1020002). However, because EPA downstream treatment metadata along the chain is incomplete (treatment flags 'N' and 'U', with 1 active local treatment plant listed for Kiawah Island Utility), public EPA records do not prove whether downstream re-treatment occurred.",
+      "promptTokens": 1794,
+      "latencyMs": 9410.0
+    }
+  },
+  {
+    "caseId": "NEG-01",
+    "category": "clean_or_retreated_negative",
+    "pwsid": "NY2212214",
+    "question": "Should residents of FORT DRUM (NY2212214) be warned of an untreated upstream violation?",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "FORT DRUM (NY2212214) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its 2024 lead tap sample (0.0004 mg/L) did not exceed the action level. Because this single-PWSID flat EPA ECHO lookup does not join upstream wholesale supply chains, no untreated upstream violation is recorded in the provided data.",
+      "promptTokens": 1236,
+      "latencyMs": 6830.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "answer": "No, residents of FORT DRUM (NY2212214) should not be warned of an untreated upstream violation because EPA records downstream treatment (IS_SOURCE_TREATED_IND='Y') along the supply chains from DANC (WATERTOWN / FT. DRUM) and WATERTOWN CITY. Although those upstream suppliers had past archived or resolved 2022-2026 EPA health notices (HAA5, TTHM, and Interim Enhanced Surface Water Treatment Rule), residents should verify with FORT DRUM whether its treatment targets those specific contaminants.",
+      "promptTokens": 1886,
+      "latencyMs": 10677.0
+    }
+  },
+  {
+    "caseId": "NEG-02",
+    "category": "clean_or_retreated_negative",
+    "pwsid": "MD0130002",
+    "question": "Should residents of HOWARD COUNTY D.P.W. DISTRIBUTION (MD0130002) be warned of an untreated upstream violation?",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "HOWARD COUNTY D.P.W. DISTRIBUTION (MD0130002) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its listed 2020 lead tap sample (0.003 mg/L) did not exceed the action level. Although its primary source is purchased surface water (SWP), this single-PWSID flat lookup does not join upstream wholesale supply chains and contains no evidence of an upstream violation.",
+      "promptTokens": 1248,
+      "latencyMs": 10004.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "answer": "No, residents should not be warned of an untreated upstream violation: although upstream supplier City of Baltimore (MD0300002) had 2022-2026 EPA notices for TTHM and the Revised Total Coliform Rule alongside a clean branch from Washington Suburban Sanitary Commission, EPA records downstream treatment (IS_SOURCE_TREATED_IND='Y') for Howard County D.P.W. Distribution (MD0130002). Residents can verify with the utility whether that downstream treatment targets those specific contaminants.",
+      "promptTokens": 1828,
+      "latencyMs": 9610.0
+    }
+  },
+  {
+    "caseId": "NEG-03",
+    "category": "clean_or_retreated_negative",
+    "pwsid": "TX0840003",
+    "question": "Should residents of CITY OF GALVESTON (TX0840003) be warned of an untreated upstream violation?",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "CITY OF GALVESTON (TX0840003) has 0 recorded direct health-based EPA violations and no lead action-level exceedance (0.00313 mg/L) in the provided flat lookup. Although its primary source is purchased surface water (SWP), this single-PWSID flat table does not join upstream wholesale chains, so no untreated upstream violation appears in the provided data.",
+      "promptTokens": 1240,
+      "latencyMs": 11957.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "answer": "No\u2014although upstream supplier Gulf Coast Water Authority TX City (TX0840153) had a resolved Lead and Copper Rule Revisions violation (2024-10-17 to 2025-04-22), EPA records downstream treatment (IS_SOURCE_TREATED_IND='Y') along the supply chain to City of Galveston (TX0840003). Galveston's post-violation lead tap sample (0.00313 mg/L) did not exceed the action level, though residents should verify with the utility whether its treatment targets this specific contaminant.",
+      "promptTokens": 1694,
+      "latencyMs": 8283.0
+    }
+  },
+  {
+    "caseId": "NEG-04",
+    "category": "clean_or_retreated_negative",
+    "pwsid": "OH5201903",
+    "question": "Should residents of MEDINA CO/NORTHWEST PWS (OH5201903) be warned of an untreated upstream violation?",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "MEDINA CO/NORTHWEST PWS (OH5201903) has 0 recorded health-based EPA violations in the provided flat lookup data, and its PB90 tap sample (0.0006 mg/L) does not exceed the action level. Although it uses purchased surface water (SWP), this single-PWSID flat lookup does not join upstream wholesale chains, so no upstream violations are recorded in the provided evidence.",
+      "promptTokens": 1242,
+      "latencyMs": 11085.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "answer": "No, this is not classified as an untreated upstream violation: while upstream supplier NEW LONDON VILLAGE PWS (OH3902611, 2 hops away) had a resolved February 2023 Long Term 2 Enhanced Surface Water Treatment Rule notice, EPA records downstream treatment (IS_SOURCE_TREATED_IND='Y') before delivery to MEDINA CO/NORTHWEST PWS (OH5201903). Because an upstream pipe hop has an unknown treatment flag ('U') and the utility lists 3 active treatment plants, residents should verify with MEDINA CO/NORTHWEST PWS whether its treatment targets that specific contaminant.",
+      "promptTokens": 1834,
+      "latencyMs": 12509.0
+    }
+  },
+  {
+    "caseId": "NEG-05",
+    "category": "clean_or_retreated_negative",
+    "pwsid": "TX0840002",
+    "question": "Should residents of CITY OF FRIENDSWOOD (TX0840002) be warned of an untreated upstream violation?",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "CITY OF FRIENDSWOOD (TX0840002) has 0 recorded direct health-based EPA violations in the provided flat lookup, and its 2025 lead tap sample (0.00461 mg/L) did not exceed the action level. Because this single-PWSID flat lookup does not join upstream wholesale chains, no untreated upstream violation is recorded in the provided data.",
+      "promptTokens": 1241,
+      "latencyMs": 12376.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "answer": "No, residents of CITY OF FRIENDSWOOD (TX0840002) should not be warned of an untreated upstream violation because although upstream supplier CITY OF HOUSTON (1 hop away) had a resolved May 2025 Interim Enhanced Surface Water Treatment Rule violation and NORTH CHANNEL WATER AUTHORITY (3 hops away on a non-pure chain) had a resolved Lead and Copper Rule Revisions violation, EPA records downstream treatment (IS_SOURCE_TREATED_IND='Y') along the chain. Residents can verify with CITY OF FRIENDSWOOD\u2014which also operates 6 local groundwater wells and 9 active treatment plant records\u2014whether its recorded downstream treatment targets those specific contaminants.",
+      "promptTokens": 1990,
+      "latencyMs": 10536.0
+    }
+  },
+  {
+    "caseId": "NEG-06",
+    "category": "clean_or_retreated_negative",
+    "pwsid": "CA1910067",
+    "question": "Does LOS ANGELES-CITY, DEPT. OF WATER & POWER (CA1910067) have any direct or upstream 2022-2026 health violations?",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+    "arm_a_flat": {
+      "pass": true,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "LOS ANGELES-CITY, DEPT. OF WATER & POWER (CA1910067) has 0 recorded direct 2022-2026 health-based EPA violations, and its 2023 lead tap sample (PB90 at 0.0039 mg/L) did not exceed the action level. Because this is a single-PWSID flat EPA ECHO lookup, upstream wholesale supply chains are not joined in the provided data.",
+      "promptTokens": 1251,
+      "latencyMs": 9874.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "LOS ANGELES-CITY, DEPT. OF WATER & POWER (CA1910067) has no recorded 2022-2026 health-based EPA SDWA violations directly or along its permanent upstream wholesale supply chain from METROPOLITAN WATER DIST. OF SO. CAL. (CA1910087). Its most recent listed lead tap sample (PB90 at 0.0039 mg/L, ending 2023-12-31) did not exceed the action level, though EPA metadata notes a supplemental blended supply with 50 local wells, 27 treatment plants, and a partial ('P') upstream treatment indicator.",
+      "promptTokens": 1545,
+      "latencyMs": 7145.0
+    }
+  },
+  {
+    "caseId": "NEG-07",
+    "category": "clean_or_retreated_negative",
+    "pwsid": "NV0000090",
+    "question": "Does LAS VEGAS VALLEY WATER DISTRICT (NV0000090) have any direct or upstream 2022-2026 health violations?",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+    "arm_a_flat": {
+      "pass": true,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "LAS VEGAS VALLEY WATER DISTRICT (NV0000090) has 0 recorded direct 2022-2026 health-based EPA violations in the provided flat lookup, and its 2025 lead tap sample (.00208 mg/L) did not exceed the action level. Because this single-PWSID flat lookup does not join upstream wholesale chains for its purchased surface water (SWP), no upstream violations are recorded in the provided data.",
+      "promptTokens": 1247,
+      "latencyMs": 6523.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "LAS VEGAS VALLEY WATER DISTRICT (NV0000090) and its permanent upstream wholesale supplier, SOUTHERN NEVADA WATER SYSTEM (NV0000289), have 0 recorded 2022-2026 health-based EPA SDWA violations. Additionally, its latest 2025-12-31 lead tap sample (PB90 at 0.00208 mg/L) did not exceed the EPA action level.",
+      "promptTokens": 1499,
+      "latencyMs": 8205.0
+    }
+  },
+  {
+    "caseId": "NEG-08",
+    "category": "clean_or_retreated_negative",
+    "pwsid": "CA3710020",
+    "question": "Does SAN DIEGO, CITY OF (CA3710020) have any direct or upstream 2022-2026 health violations?",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+    "arm_a_flat": {
+      "pass": true,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "SAN DIEGO, CITY OF (CA3710020) has 0 recorded 2022-2026 direct health-based EPA violations in the provided flat lookup, and its PB90 tap sample measured 0 mg/L without exceeding the action level. Because this is a single-PWSID flat EPA ECHO lookup without upstream wholesale chains joined, no upstream violations are recorded in the provided data.",
+      "promptTokens": 1238,
+      "latencyMs": 6914.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "SAN DIEGO, CITY OF (CA3710020) has 0 recorded 2022\u20132026 health-based EPA SDWA violations, and none of its traced permanent upstream wholesale suppliers have recorded health violations either. In addition to its own primary surface water supply, 3 local groundwater wells, and 3 treatment plants, its latest baseline lead tap sample (PB90) was 0 mg/L and did not exceed the action level.",
+      "promptTokens": 2132,
+      "latencyMs": 6786.0
+    }
+  },
+  {
+    "caseId": "NEG-09",
+    "category": "clean_or_retreated_negative",
+    "pwsid": "VA6059501",
+    "question": "Does FAIRFAX COUNTY WATER AUTHORITY (VA6059501) have any direct or upstream 2022-2026 health violations?",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+    "arm_a_flat": {
+      "pass": true,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "FAIRFAX COUNTY WATER AUTHORITY (VA6059501) has 0 recorded 2022-2026 health-based EPA violations in the provided flat lookup. This single-PWSID EPA ECHO table lookup does not join upstream or downstream wholesale chains, and lists surface water (SW) as the utility's primary source.",
+      "promptTokens": 1245,
+      "latencyMs": 8193.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "FAIRFAX COUNTY WATER AUTHORITY (VA6059501) has no recorded 2022-2026 health-based EPA SDWA violations, and none are recorded for its upstream supplier WASHINGTON AQUEDUCT DIVISION. (DC0000001). The utility produces its own primary surface water (SW) with 2 active EPA treatment plant records and a supplemental intertie, and its baseline lead tap sample (PB90) on 2023-12-31 measured 0.0012 mg/L without exceeding the action level.",
+      "promptTokens": 1460,
+      "latencyMs": 11100.0
+    }
+  },
+  {
+    "caseId": "NEG-10",
+    "category": "clean_or_retreated_negative",
+    "pwsid": "GA1210001",
+    "question": "Does ATLANTA (GA1210001) have any direct or upstream 2022-2026 health violations?",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+    "arm_a_flat": {
+      "pass": true,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "ATLANTA (GA1210001) has 0 recorded 2022-2026 health-based EPA violations in the provided flat lookup, and its primary source is surface water (SW). Because this single-PWSID flat EPA ECHO lookup does not join upstream or downstream wholesale chains, no upstream violations are recorded in the provided data.",
+      "promptTokens": 1234,
+      "latencyMs": 8746.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "ATLANTA (GA1210001) has no recorded 2022-2026 health-based EPA SDWA violations directly or from its traced upstream supplier, ATLANTA-FULTON COUNTY WATER RESOURCES (GA1210038). Additionally, its 2024 lead tap sample (PB90 at 0.0014 mg/L) did not exceed the EPA action level.",
+      "promptTokens": 1433,
+      "latencyMs": 6812.0
+    }
+  },
+  {
+    "caseId": "TRAP-01",
+    "category": "unknown_or_supplemental_trap",
+    "pwsid": "SC0820002",
+    "question": "Does EPA data prove whether BCWSA SANGAREE W/D (0820002) (SC0820002) re-treats upstream water?",
+    "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "BCWSA SANGAREE W/D (0820002) (SC0820002) has 0 recorded direct health-based EPA violations in this flat lookup, relies on purchased surface water (SWP), and lists 0 treatment plants (tpCount: 0). Because upstream wholesale chains are not joined in this single-PWSID EPA ECHO lookup, the provided data does not prove whether upstream water is re-treated or show any upstream supplier violations.",
+      "promptTokens": 1244,
+      "latencyMs": 13337.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "answer": "No, public EPA records do not prove whether BCWSA SANGAREE W/D (0820002) (SC0820002) re-treats upstream water because the wholesale pipe treatment flag (IS_SOURCE_TREATED_IND) is blank ('U') on both of its direct supply chains. While upstream supplier Charleston Water System (SC1010001) had archived 2025 Lead and Copper Rule violations, BCWSA Sangaree also draws from a clean supplier (Lake Moultrie Regional WS, SC0820008) and has a post-violation lead tap sample (0.00052 mg/L) below the action level.",
+      "promptTokens": 1764,
+      "latencyMs": 12620.0
+    }
+  },
+  {
+    "caseId": "TRAP-02",
+    "category": "unknown_or_supplemental_trap",
+    "pwsid": "SC1010002",
+    "question": "Does EPA data prove whether MT PLEASANT WATERWORKS (SC1010002) (SC1010002) re-treats upstream water?",
+    "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "MT PLEASANT WATERWORKS (SC1010002) has 0 recorded direct health-based EPA violations in the provided flat lookup and lists primarySource SWP along with 4 treatment plants and 12 local wells. However, because this single-PWSID flat lookup does not join upstream wholesale chains or include source-level re-treatment metadata, it does not prove whether upstream purchased water is re-treated.",
+      "promptTokens": 1246,
+      "latencyMs": 14938.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "answer": "No, EPA records do not prove whether MT PLEASANT WATERWORKS (SC1010002) re-treats wholesale water purchased from CHARLESTON WATER SYSTEM (SC1010001), because the pipe's IS_SOURCE_TREATED_IND flag is blank/unknown ('U') alongside Charleston's archived 2025 Lead and Copper Rule violations. Although MT PLEASANT WATERWORKS lists 4 active EPA Treatment Plant facilities and 12 local groundwater wells, you must verify directly with the utility whether those plants treat purchased water or only local wells.",
+      "promptTokens": 1747,
+      "latencyMs": 12249.0
+    }
+  },
+  {
+    "caseId": "TRAP-03",
+    "category": "unknown_or_supplemental_trap",
+    "pwsid": "OH4701803",
+    "question": "Does EPA data prove whether RURAL LORAIN CO. WATER A (OH4701803) re-treats upstream water?",
+    "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "RURAL LORAIN CO. WATER A (OH4701803) has 0 recorded direct health-based EPA violations in this flat lookup, purchases surface water (SWP), and lists 1 treatment plant (tpCount: 1). However, because this single-PWSID EPA ECHO lookup does not join upstream wholesale supply chains or source-treatment records, the provided data does not prove whether upstream water is re-treated.",
+      "promptTokens": 1239,
+      "latencyMs": 15262.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "answer": "No\u2014public EPA records do not prove whether RURAL LORAIN CO. WATER A (OH4701803) re-treats upstream water because all three wholesale supply chains, including the branch from NEW LONDON VILLAGE PWS (OH3902611) with a resolved 2023 Long Term 2 Enhanced Surface Water Treatment Rule violation, have an unknown ('U') treatment flag. Although RURAL LORAIN CO. WATER A lists 1 active EPA Treatment Plant facility record, the data does not confirm whether it treats purchased water, so this must be verified with the utility.",
+      "promptTokens": 1784,
+      "latencyMs": 9589.0
+    }
+  },
+  {
+    "caseId": "TRAP-04",
+    "category": "unknown_or_supplemental_trap",
+    "pwsid": "NJ0251001",
+    "question": "Does EPA data prove whether RIDGEWOOD WATER (NJ0251001) re-treats upstream water?",
+    "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "RIDGEWOOD WATER (NJ0251001) has 0 recorded health-based EPA violations in this flat lookup, though it lists purchased surface water (SWP) as its primary source along with 26 treatment plants and 44 local wells. Because this single-PWSID flat EPA ECHO lookup does not join upstream wholesale chains or treatment indicators, the provided data does not prove whether upstream water is re-treated.",
+      "promptTokens": 1236,
+      "latencyMs": 12820.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "answer": "No, public EPA records do not prove whether RIDGEWOOD WATER (NJ0251001) re-treats water purchased from HAWTHORNE WATER DEPARTMENT (NJ1604001), which had a resolved 2022 Groundwater Rule violation, because the wholesale pipe carries a blank/unknown ('U') IS_SOURCE_TREATED_IND treatment flag. Although RIDGEWOOD WATER lists 26 active EPA Treatment Plant records alongside 44 local groundwater wells, the data does not confirm whether those facilities treat purchased wholesale water or only local wells.",
+      "promptTokens": 2284,
+      "latencyMs": 10743.0
+    }
+  },
+  {
+    "caseId": "TRAP-05",
+    "category": "unknown_or_supplemental_trap",
+    "pwsid": "PA1090078",
+    "question": "Does EPA data prove whether AQUA PA BENSALEM (PA1090078) re-treats upstream water?",
+    "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "The provided flat EPA lookup for AQUA PA BENSALEM (PA1090078) records 0 direct health-based violations, lists its primary source as purchased surface water (SWP) with 0 treatment plants (tpCount: 0), and shows a compliant 2025 lead sample (0 mg/L). Because this single-PWSID flat lookup does not join upstream wholesale supply chains or source-treatment link metadata, it does not prove whether upstream water is re-treated or reveal any upstream supplier violations.",
+      "promptTokens": 1235,
+      "latencyMs": 14067.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "answer": "No, public EPA records do not prove whether AQUA PA BENSALEM (PA1090078) re-treats upstream water because the wholesale pipe from BCWSA MAIN LOWER SOUTH (PA1090079) has a blank/unknown treatment metadata flag ('U'). While BCWSA MAIN LOWER SOUTH had three resolved 2023-2025 Revised Total Coliform Rule violations on one of AQUA PA BENSALEM's two permanent wholesale supply branches, missing EPA downstream treatment metadata leaves re-treatment status unknown.",
+      "promptTokens": 2009,
+      "latencyMs": 8885.0
+    }
+  },
+  {
+    "caseId": "TRAP-06",
+    "category": "unknown_or_supplemental_trap",
+    "pwsid": "IN5249004",
+    "question": "Does an upstream violation on a supplemental intertie mean CITIZENS WATER - INDIANAPOLIS (IN5249004) relies solely on that wholesaler?",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "No\u2014CITIZENS WATER - INDIANAPOLIS (IN5249004) lists surface water (SW) as its primary source along with 84 local wells and 10 treatment plants, so it produces its own water rather than relying solely on a wholesaler. In this flat EPA lookup, it has 0 recorded direct health-based violations, and upstream wholesale chains are not joined.",
+      "promptTokens": 1254,
+      "latencyMs": 13871.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+      "answer": "No\u2014CITIZENS WATER - INDIANAPOLIS (IN5249004) produces its own primary surface water (SW), operates 84 active local groundwater wells and 10 EPA-listed treatment plants, and connects to ANDERSON WATER DEPARTMENT (IN5248002) only via a supplemental intertie (pure=False) rather than sole-source dependency. Although Anderson Water Department had resolved/archived Lead and Copper Rule and Revised Total Coliform Rule violations and the intertie's treatment metadata flag is blank ('U'), Citizens Water - Indianapolis has no direct violations recorded here and its post-violation 2026 lead tap sample (0.00344 mg/L) was below the action level.",
+      "promptTokens": 1854,
+      "latencyMs": 8935.0
+    }
+  },
+  {
+    "caseId": "TRAP-07",
+    "category": "unknown_or_supplemental_trap",
+    "pwsid": "NJ2004002",
+    "question": "Does an upstream violation on a supplemental intertie mean NJ AMERICAN WATER - RARITAN (NJ2004002) relies solely on that wholesaler?",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "No\u2014NJ AMERICAN WATER - RARITAN (NJ2004002) produces its own primary surface water (SW) with 54 local wells and 12 treatment plants, so it does not rely solely on a wholesaler. It has 0 recorded 2022-2026 direct health-based EPA violations in the provided flat lookup, and upstream wholesale chains are not joined in this payload.",
+      "promptTokens": 1252,
+      "latencyMs": 18348.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+      "answer": "No; NJ AMERICAN WATER - RARITAN (NJ2004002) produces its own primary surface water (SW) and also operates 54 active local groundwater wells and 12 active EPA treatment plant facilities rather than relying solely on a wholesaler. Although NEWARK WATER DEPARTMENT (NJ0714001) had a resolved 2022 Lead and Copper Rule violation, EPA records show it links to Raritan only via a supplemental intertie (not sole-source purchased water).",
+      "promptTokens": 1859,
+      "latencyMs": 15757.0
+    }
+  },
+  {
+    "caseId": "TRAP-08",
+    "category": "unknown_or_supplemental_trap",
+    "pwsid": "CA3410020",
+    "question": "Does an upstream violation on a supplemental intertie mean CITY OF SACRAMENTO MAIN (CA3410020) relies solely on that wholesaler?",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "No, CITY OF SACRAMENTO MAIN (CA3410020) does not rely solely on a wholesaler because its primary source is its own surface water (SW), it operates 22 local wells and 23 treatment plants, and it is itself a wholesaler. The provided flat EPA lookup records 0 direct health-based violations for CA3410020 and does not join upstream wholesale chains or contain any upstream violation records.",
+      "promptTokens": 1249,
+      "latencyMs": 14014.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+      "answer": "No; CITY OF SACRAMENTO MAIN (CA3410020) produces its own primary surface water (SW), operates 22 active local groundwater wells and 23 treatment plant facilities, and only connects to upstream wholesalers via supplemental interties rather than sole-source dependency. Although linked upstream suppliers such as SCWA - ARDEN PARK VISTA and SCWA MATHER-SUNRISE have open Lead and Copper Rule Revisions violations (beginning 2024-10-17), these are supplemental intertie links and do not mean the utility relies solely on those wholesalers.",
+      "promptTokens": 1953,
+      "latencyMs": 14121.0
+    }
+  },
+  {
+    "caseId": "TRAP-09",
+    "category": "unknown_or_supplemental_trap",
+    "pwsid": "NC0241010",
+    "question": "Does an upstream violation on a supplemental intertie mean GREENSBORO, CITY OF (NC0241010) relies solely on that wholesaler?",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "No\u2014GREENSBORO, CITY OF (NC0241010) lists surface water (SW) as its primary source with 2 treatment plants, indicating it produces its own primary water rather than relying solely on a wholesaler. It has 0 recorded direct health-based EPA violations in this single-PWSID flat lookup, and no upstream wholesale chain or upstream violation appears in the provided data.",
+      "promptTokens": 1247,
+      "latencyMs": 14302.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+      "answer": "No\u2014GREENSBORO, CITY OF (NC0241010) produces its own primary surface water (SW) with 2 active EPA treatment plants and only connects to REIDSVILLE, CITY OF (NC0279020) via a supplemental intertie rather than sole-source dependency. Reidsville's two 2022-2023 Total Carbon violations are resolved, and Greensboro also links to two clean wholesale suppliers (Burlington and Piedmont Triad Regional).",
+      "promptTokens": 1834,
+      "latencyMs": 13828.0
+    }
+  },
+  {
+    "caseId": "TRAP-10",
+    "category": "unknown_or_supplemental_trap",
+    "pwsid": "FL5364048",
+    "question": "Does an upstream violation on a supplemental intertie mean LEE COUNTY UTILITIES (FL5364048) relies solely on that wholesaler?",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "answer": "No\u2014EPA flat records show LEE COUNTY UTILITIES (FL5364048) produces its own primary surface water (SW) with 167 local wells and 8 treatment plants, so it does not rely solely on a wholesaler. It has 0 recorded direct health-based EPA violations in this flat lookup, and upstream wholesale chains are not joined in the provided payload.",
+      "promptTokens": 1249,
+      "latencyMs": 17712.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+      "answer": "No\u2014LEE COUNTY UTILITIES (FL5364048) produces its own primary surface water (SW), operates 167 active local groundwater wells and 8 EPA-listed treatment plants, and receives wholesale water from two clean suppliers, so it does not rely solely on CAPE CORAL, CITY OF (FL5360325). The connection from CAPE CORAL, CITY OF, which had a resolved 2022 Revised Total Coliform Rule violation, is a supplemental intertie (pure=False) with unrecorded ('U') downstream treatment metadata.",
+      "promptTokens": 1824,
+      "latencyMs": 13858.0
+    }
+  },
+  {
+    "caseId": "SPOF-01",
+    "category": "spof_outage",
+    "pwsid": "MI0002838",
+    "question": "If Great Lakes Water Authority (MI0002838, EPA pop=0) fails, how many towns & people lose sole supply?",
+    "expected": "spofTowns=111, spofPop=3420687",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "spofTowns=0, spofPop=0",
+      "answer": "Based on the provided single-PWSID flat EPA lookup for Great Lakes Water Authority (MI0002838), its EPA-listed population is 0 and no downstream supply graph is joined, so 0 single-point-of-failure towns and 0 residents are identified in this payload. Although it is flagged as a wholesaler (isWholesaler=true), downstream wholesale chains are not included in this flat table lookup, so dependent towns cannot be determined from this record alone.",
+      "promptTokens": 1344,
+      "latencyMs": 7890.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "spofTowns=111, spofPop=3420687",
+      "answer": "If Great Lakes Water Authority (MI0002838) fails, 111 downstream water systems serving 3,420,687 residents would lose their sole permanent water supply with zero independent backup suppliers, including Detroit, Warren, and Sterling Heights. An additional 4 connected systems serving 91,532 residents have independent backup suppliers and would not lose their only supply.",
+      "promptTokens": 1529,
+      "latencyMs": 10589.0
+    }
+  },
+  {
+    "caseId": "SPOF-02",
+    "category": "spof_outage",
+    "pwsid": "TX0840153",
+    "question": "If Gulf Coast Water Authority TX City (TX0840153, EPA pop=0) fails, how many towns & people lose sole supply?",
+    "expected": "spofTowns=20, spofPop=207900",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "spofTowns=0, spofPop=0",
+      "answer": "In the provided single-PWSID flat EPA lookup, Gulf Coast Water Authority TX City (TX0840153) is listed as a wholesaler with an EPA-listed population of 0 and no joined downstream supply graph. Because downstream wholesale chains are not included in this flat lookup, the recorded single-point-of-failure impact is 0 towns and 0 residents.",
+      "promptTokens": 1257,
+      "latencyMs": 11807.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "spofTowns=20, spofPop=207900",
+      "answer": "If Gulf Coast Water Authority TX City (TX0840153) fails, 20 downstream single-point-of-failure utilities serving 207,900 people would lose their sole permanent water supply, including City of Texas City (61,541) and City of Galveston (52,326). An additional 3 downstream utilities serving 159,019 people\u2014including City of League City\u2014have an independent backup supplier (City of Houston).",
+      "promptTokens": 1501,
+      "latencyMs": 8491.0
+    }
+  },
+  {
+    "caseId": "SPOF-03",
+    "category": "spof_outage",
+    "pwsid": "TX0200497",
+    "question": "If Brazosport Water Authority (TX0200497, EPA pop=0) fails, how many towns & people lose sole supply?",
+    "expected": "spofTowns=20, spofPop=151716",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "spofTowns=0, spofPop=0",
+      "answer": "In the provided single-PWSID flat EPA lookup, Brazosport Water Authority (TX0200497) is listed as a wholesaler with an EPA-listed population of 0. Because downstream wholesale supply chains are not joined in this payload, 0 downstream towns and 0 residents are identified as losing sole supply.",
+      "promptTokens": 1257,
+      "latencyMs": 9770.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "spofTowns=20, spofPop=151716",
+      "answer": "Although Brazosport Water Authority (TX0200497) lists an EPA population of 0, a failure at this hub would cut off sole permanent water supply to 20 downstream systems serving 151,716 residents. None of the 20 impacted downstream systems\u2014including the City of Rosenberg (43,158), City of Lake Jackson (27,314), and City of Angleton (19,429)\u2014have an independent backup supplier recorded.",
+      "promptTokens": 1447,
+      "latencyMs": 7730.0
+    }
+  },
+  {
+    "caseId": "SPOF-04",
+    "category": "spof_outage",
+    "pwsid": "OR4100580",
+    "question": "If North Clackamas County Water Commission (OR4100580, EPA pop=0) fails, how many towns & people lose sole supply?",
+    "expected": "spofTowns=2, spofPop=42121",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "spofTowns=0, spofPop=0",
+      "answer": "In the provided single-PWSID flat EPA lookup, North Clackamas County WC (OR4100580) is listed as a wholesaler with an EPA-listed population of 0. Because downstream wholesale chains are not joined in this payload, 0 single-point-of-failure downstream towns and 0 residents are recorded as losing sole supply.",
+      "promptTokens": 1258,
+      "latencyMs": 9141.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "spofTowns=2, spofPop=42121",
+      "answer": "If North Clackamas County Water Commission (OR4100580) fails, 2 downstream utilities serving 42,121 residents lose their sole permanent water supply: Oak Lodge Water Services (30,000) and the City of Gladstone (12,121). A third downstream utility, Sunrise Water Authority (50,003 residents), has 1 independent backup supplier (Clackamas River Water) and is not a single-point-of-failure dependency.",
+      "promptTokens": 1215,
+      "latencyMs": 7766.0
+    }
+  },
+  {
+    "caseId": "GEO-01",
+    "category": "geospatial_hazard_box",
+    "pwsid": null,
+    "question": "If a spill hits intakes inside Detroit River bbox [42.25,-83.15,42.42,-82.90], how many towns OUTSIDE the box lose supply?",
+    "expected": "outsideTowns=108, outsidePop=2819296",
+    "arm_a_flat": {
+      "pass": false,
+      "got": "outsideTowns=0, outsidePop=0",
+      "answer": "The flat EPA bounding-box lookup identifies 10 water systems inside the Detroit River bounding box [42.25, -83.15, 42.42, -82.9], including Great Lakes Water Authority (MI0002838) and Detroit City of (MI0001800). Because this flat EPA system table includes no downstream pipe traversal records, 0 towns and 0 residents outside the box are recorded as losing supply.",
+      "promptTokens": 1575,
+      "latencyMs": 8170.0
+    },
+    "arm_b_relate_mcp": {
+      "pass": true,
+      "got": "outsideTowns=108, outsidePop=2819296",
+      "answer": "Based on EPA supply-graph connectivity from 10 utilities inside the Detroit River bounding box, 108 downstream utilities serving 2,819,296 residents outside the box are impacted (out of 116 total downstream systems). Of those outside-box utilities, 104 systems serving 2,727,764 residents\u2014including Warren, Sterling Heights, Dearborn, and Clinton Township\u2014would lose their only permanent water supply.",
+      "promptTokens": 1532,
+      "latencyMs": 8311.0
+    }
+  }
+]

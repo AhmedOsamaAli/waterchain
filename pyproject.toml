@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "waterchain"
+version = "0.1.0"
+description = "Connected US drinking-water wholesale supply-chain graph powered by Relate by Neo4j"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+mcp = ["mcp>=1.0"]
+fast = ["relate-db>=1.5.0"]
+
+[project.scripts]
+waterchain = "waterchain.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["waterchain*", "importers*", "mcp_server*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

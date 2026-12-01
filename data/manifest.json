@@ -1,0 +1,656 @@
+{
+  "project": "WaterChain",
+  "country": "US",
+  "sourceName": "US EPA ECHO SDWA (2026Q3) + US Census 2024 Gazetteer",
+  "epaSubmissionQuarter": "2026Q3",
+  "builtAtUtc": "2026-12-01T21:45:47Z",
+  "minViolationYear": 2022,
+  "minLcrYear": 2020,
+  "rlPath": "data/waterchain_us.rl",
+  "rlSizeBytes": 14696448,
+  "rlSha256": "96a19068f5d16f8f64a06de55cb165a27db66b68b6d1eebb0f716b3958d5bfb5",
+  "wasmBundleSizeBytes": 2788001,
+  "sourceHashes": {
+    "SDWA.zip": "4d92d5f46b423742d5fd608257dc63ef666a832d9211199c28434cd8f41dccb0",
+    "2024_Gaz_zcta_national.zip": "7b85c04a131672f58b38a950eb82855d5fd4054f0bd9bc3f69aa28897a714e3d",
+    "2024_Gaz_place_national.zip": "cf262fc92b2326f7a8c62a89d156a60eb17d64d6d35f7a62310c43bb08972c06",
+    "2024_Gaz_counties_national.zip": "3c337402b5c6e8d5aa26b4278ccf4edc8989f2683765b3ffbf22296cdb2df3a0"
+  },
+  "geocodeBreakdown": {
+    "census_hq_zcta": 9028,
+    "census_state": 45,
+    "census_served_place": 7420,
+    "census_hq_place": 500,
+    "census_served_county": 998,
+    "census_served_zcta": 594,
+    "census_zip3": 8
+  },
+  "counts": {
+    "totalActiveUsSystems": 143024,
+    "wholesaleNetworkSystems": 17196,
+    "majorSelfSuppliedCities": 1397,
+    "waterSystems": 18593,
+    "suppliesEdges": 15129,
+    "mutualAidDirectedEdges": 542,
+    "mutualAidPairs": 271,
+    "multiHopCycleEdges": 6,
+    "waterSources": 10978,
+    "treatmentPlants": 20577,
+    "violations": 11934,
+    "tapSamples": 15478,
+    "contaminants": 36,
+    "filterStandards": 6,
+    "reducedByEdges": 114,
+    "serviceAreas": 10451,
+    "servesAreaEdges": 19762,
+    "spatialTiles": 7136,
+    "coversEdges": 20692
+  },
+  "relateImportReport": {
+    "check": false,
+    "store": "C:\\dev\\waterchain\\data\\waterchain_us.rl",
+    "nodes": 95189,
+    "relationships": 126598,
+    "nodes_by_label": {
+      "Contaminant": 36,
+      "FilterStandard": 6,
+      "ServiceArea": 10451,
+      "SpatialTile": 7136,
+      "TapSample": 15478,
+      "TreatmentPlant": 20577,
+      "Violation": 11934,
+      "WaterSource": 10978,
+      "WaterSystem": 18593
+    },
+    "relationships_by_type": {
+      "COVERS": 20692,
+      "FEEDS_INTAKE": 10978,
+      "FOR_CONTAMINANT": 11934,
+      "HAS_TAP_SAMPLE": 15478,
+      "HAS_VIOLATION": 11934,
+      "OPERATES": 20577,
+      "REDUCED_BY": 114,
+      "SERVES_AREA": 19762,
+      "SUPPLIES": 15129
+    },
+    "indexes": [
+      ":WaterSystem(id)",
+      ":WaterSource(id)",
+      ":TreatmentPlant(id)",
+      ":Violation(id)",
+      ":TapSample(id)",
+      ":Contaminant(id)",
+      ":FilterStandard(id)",
+      ":ServiceArea(id)",
+      ":SpatialTile(key)"
+    ],
+    "schema": [
+      {
+        "kind": "nodes",
+        "tag": "WaterSystem",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\water_systems.csv"
+        ],
+        "columns": [
+          {
+            "name": "id:ID(WS)",
+            "type": "string"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "state",
+            "type": "string"
+          },
+          {
+            "name": "city",
+            "type": "string"
+          },
+          {
+            "name": "zip",
+            "type": "string"
+          },
+          {
+            "name": "pop",
+            "type": "int"
+          },
+          {
+            "name": "pwsType",
+            "type": "string"
+          },
+          {
+            "name": "primarySource",
+            "type": "string"
+          },
+          {
+            "name": "isWholesaler",
+            "type": "boolean"
+          },
+          {
+            "name": "isSchoolOrDaycare",
+            "type": "boolean"
+          },
+          {
+            "name": "hasLocalWells",
+            "type": "boolean"
+          },
+          {
+            "name": "localWellCount",
+            "type": "int"
+          },
+          {
+            "name": "tpCount",
+            "type": "int"
+          },
+          {
+            "name": "serviceAreas",
+            "type": "string"
+          },
+          {
+            "name": "officePhone",
+            "type": "string"
+          },
+          {
+            "name": "country",
+            "type": "string"
+          },
+          {
+            "name": "lat",
+            "type": "float"
+          },
+          {
+            "name": "lon",
+            "type": "float"
+          },
+          {
+            "name": "geoSource",
+            "type": "string"
+          },
+          {
+            "name": "servedCities",
+            "type": "string"
+          },
+          {
+            "name": "servedZips",
+            "type": "string"
+          },
+          {
+            "name": "intakeNames",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "nodes",
+        "tag": "WaterSource",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\water_sources.csv"
+        ],
+        "columns": [
+          {
+            "name": "id:ID(SRC)",
+            "type": "string"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "facilityType",
+            "type": "string"
+          },
+          {
+            "name": "waterType",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "nodes",
+        "tag": "TreatmentPlant",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\treatment_plants.csv"
+        ],
+        "columns": [
+          {
+            "name": "id:ID(TP)",
+            "type": "string"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "nodes",
+        "tag": "Violation",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\violations.csv"
+        ],
+        "columns": [
+          {
+            "name": "id:ID(VIOL)",
+            "type": "string"
+          },
+          {
+            "name": "violationId",
+            "type": "string"
+          },
+          {
+            "name": "contaminantCode",
+            "type": "string"
+          },
+          {
+            "name": "contaminant",
+            "type": "string"
+          },
+          {
+            "name": "category",
+            "type": "string"
+          },
+          {
+            "name": "measure",
+            "type": "string"
+          },
+          {
+            "name": "mcl",
+            "type": "string"
+          },
+          {
+            "name": "unit",
+            "type": "string"
+          },
+          {
+            "name": "beginDate",
+            "type": "string"
+          },
+          {
+            "name": "endDate",
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "name": "rtcDate",
+            "type": "string"
+          },
+          {
+            "name": "enfCode",
+            "type": "string"
+          },
+          {
+            "name": "enfDesc",
+            "type": "string"
+          },
+          {
+            "name": "hasSox",
+            "type": "boolean"
+          },
+          {
+            "name": "hasPublicNotice",
+            "type": "boolean"
+          },
+          {
+            "name": "isOpen",
+            "type": "boolean"
+          },
+          {
+            "name": "pnTier",
+            "type": "string"
+          },
+          {
+            "name": "ruleCode",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "nodes",
+        "tag": "TapSample",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\tap_samples.csv"
+        ],
+        "columns": [
+          {
+            "name": "id:ID(TAP)",
+            "type": "string"
+          },
+          {
+            "name": "sampleId",
+            "type": "string"
+          },
+          {
+            "name": "contaminantCode",
+            "type": "string"
+          },
+          {
+            "name": "measure",
+            "type": "string"
+          },
+          {
+            "name": "measureVal",
+            "type": "float"
+          },
+          {
+            "name": "unit",
+            "type": "string"
+          },
+          {
+            "name": "samplingEndDate",
+            "type": "string"
+          },
+          {
+            "name": "exceedsActionLevel",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "kind": "nodes",
+        "tag": "Contaminant",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\contaminants.csv"
+        ],
+        "columns": [
+          {
+            "name": "id:ID(CONTAM)",
+            "type": "string"
+          },
+          {
+            "name": "code",
+            "type": "string"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "group",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "nodes",
+        "tag": "FilterStandard",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\filter_standards.csv"
+        ],
+        "columns": [
+          {
+            "name": "id:ID(FILT)",
+            "type": "string"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "standardCode",
+            "type": "string"
+          },
+          {
+            "name": "category",
+            "type": "string"
+          },
+          {
+            "name": "summary",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "nodes",
+        "tag": "ServiceArea",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\service_areas.csv"
+        ],
+        "columns": [
+          {
+            "name": "id:ID(SA)",
+            "type": "string"
+          },
+          {
+            "name": "kind",
+            "type": "string"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "state",
+            "type": "string"
+          },
+          {
+            "name": "lat",
+            "type": "float"
+          },
+          {
+            "name": "lon",
+            "type": "float"
+          },
+          {
+            "name": "radiusKm",
+            "type": "float"
+          }
+        ]
+      },
+      {
+        "kind": "nodes",
+        "tag": "SpatialTile",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\spatial_tiles.csv"
+        ],
+        "columns": [
+          {
+            "name": "key:ID(TILE)",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "relationships",
+        "tag": "SUPPLIES",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\supplies.csv"
+        ],
+        "columns": [
+          {
+            "name": ":START_ID(WS)",
+            "type": "string"
+          },
+          {
+            "name": ":END_ID(WS)",
+            "type": "string"
+          },
+          {
+            "name": "avail",
+            "type": "string"
+          },
+          {
+            "name": "buyerTreated",
+            "type": "string"
+          },
+          {
+            "name": "sellerTreatment",
+            "type": "string"
+          },
+          {
+            "name": "facilityName",
+            "type": "string"
+          },
+          {
+            "name": "connCount",
+            "type": "int"
+          },
+          {
+            "name": "isMutualAid",
+            "type": "boolean"
+          },
+          {
+            "name": "isMultiHopCycle",
+            "type": "boolean"
+          }
+        ]
+      },
+      {
+        "kind": "relationships",
+        "tag": "FEEDS_INTAKE",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\feeds_intake.csv"
+        ],
+        "columns": [
+          {
+            "name": ":START_ID(SRC)",
+            "type": "string"
+          },
+          {
+            "name": ":END_ID(WS)",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "relationships",
+        "tag": "OPERATES",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\operates.csv"
+        ],
+        "columns": [
+          {
+            "name": ":START_ID(WS)",
+            "type": "string"
+          },
+          {
+            "name": ":END_ID(TP)",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "relationships",
+        "tag": "HAS_VIOLATION",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\has_violation.csv"
+        ],
+        "columns": [
+          {
+            "name": ":START_ID(WS)",
+            "type": "string"
+          },
+          {
+            "name": ":END_ID(VIOL)",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "relationships",
+        "tag": "FOR_CONTAMINANT",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\for_contaminant.csv"
+        ],
+        "columns": [
+          {
+            "name": ":START_ID(VIOL)",
+            "type": "string"
+          },
+          {
+            "name": ":END_ID(CONTAM)",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "relationships",
+        "tag": "HAS_TAP_SAMPLE",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\has_tap_sample.csv"
+        ],
+        "columns": [
+          {
+            "name": ":START_ID(WS)",
+            "type": "string"
+          },
+          {
+            "name": ":END_ID(TAP)",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "relationships",
+        "tag": "REDUCED_BY",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\reduced_by.csv"
+        ],
+        "columns": [
+          {
+            "name": ":START_ID(CONTAM)",
+            "type": "string"
+          },
+          {
+            "name": ":END_ID(FILT)",
+            "type": "string"
+          },
+          {
+            "name": "works",
+            "type": "boolean"
+          },
+          {
+            "name": "note",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "relationships",
+        "tag": "SERVES_AREA",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\serves_area.csv"
+        ],
+        "columns": [
+          {
+            "name": ":START_ID(WS)",
+            "type": "string"
+          },
+          {
+            "name": ":END_ID(SA)",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "kind": "relationships",
+        "tag": "COVERS",
+        "files": [
+          "C:\\Users\\ELSAYE~1\\AppData\\Local\\Temp\\waterchain_csv_00ym768z\\covers.csv"
+        ],
+        "columns": [
+          {
+            "name": ":START_ID(TILE)",
+            "type": "string"
+          },
+          {
+            "name": ":END_ID(SA)",
+            "type": "string"
+          }
+        ]
+      }
+    ],
+    "rejected": {
+      "total": 0,
+      "rows": [],
+      "truncated": false
+    },
+    "elapsed_ms": 2195,
+    "peak_rss_bytes": null
+  },
+  "elapsedSeconds": 52.09
+}

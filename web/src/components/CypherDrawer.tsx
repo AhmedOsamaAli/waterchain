@@ -1,0 +1,84 @@
+import React, { useEffect, useState } from "react";
+import { relateClient } from "../lib/relateClient";
+import type { WorkerStatus } from "../types";
+
+interface CypherDrawerProps {
+  cypher: string;
+  elapsedMs: number;
+  summaryOutput: string;
+  workerStatus: WorkerStatus;
+}
+
+export const CypherDrawer: React.FC<CypherDrawerProps> = ({
+  cypher,
+  elapsedMs,
+  summaryOutput,
+  workerStatus,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [editableQuery, setEditableQuery] = useState(cypher);
+  const [liveOutput, setLiveOutput] = useState(summaryOutput);
+  const [liveMs, setLiveMs] = useState(elapsedMs);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    setEditableQuery(cypher);
+    setLiveOutput(summaryOutput);
+    setLiveMs(elapsedMs);
+  }, [cypher, summaryOutput, elapsedMs]);
+
+  const handleRun = async () => {
+    setRunning(true);
+    try {
+      const res = await relateClient.runCypher(editableQuery);
+      setLiveMs(Number(res.elapsedMs.toFixed(2)));
+      const preview = res.rows.slice(0, 12);
+      setLiveOutput(
+        `elapsed_ms: ${res.elapsedMs.toFixed(2)} ms · rows: ${res.rows.length}\n` +
+          JSON.stringify(preview, null, 2)
+      );
+    } catch (err: any) {
+      setLiveOutput(`ERROR: ${err?.message || String(err)}`);
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const dotColor =
+    workerStatus.stage === "full"
+      ? "#38C172"
+      : workerStatus.stage === "seed" || workerStatus.stage === "hydrating"
+        ? "#5AC0F8"
+        : workerStatus.stage === "error"
+          ? "#F27468"
+          : "#EEAA5B";
+
+  return (
+    <footer className="relate-bar">
+      <div className="relate-head" onClick={() => setOpen((v) => !v)}>
+        <span className="relate-head-status" title={workerStatus.message}>
+          <span style={{ color: dotColor }}>●</span>{" "}
+          <strong>Relate WASM v1.2</strong> · {workerStatus.message}{" "}
+          <span style={{ color: "#8DA2B5" }}>· {liveMs} ms</span>
+        </span>
+        <span className="relate-head-action">{open ? "Hide Cypher ▼" : "Live Cypher ▲"}</span>
+      </div>
+      {open && (
+        <div className="relate-drawer">
+          <div className="cypher-editor-wrap">
+            <textarea
+              className="cypher-textarea"
+              value={editableQuery}
+              onChange={(e) => setEditableQuery(e.target.value)}
+              spellCheck={false}
+            />
+            <button className="cypher-run-btn" onClick={handleRun} disabled={running}>
+              {running ? "Executing in Relate WASM..." : "Run Cypher 25 in Browser WASM"}
+            </button>
+          </div>
+          <div className="code-blk">{liveOutput}</div>
+        </div>
+      )}
+    </footer>
+  );
+};

@@ -1,0 +1,317 @@
+{
+  "study": "WaterChain Real-LLM A/B Study (Normal AI Flat Lookup vs Same AI + WaterChain Relate MCP TOON)",
+  "provider": "copilot-cli",
+  "model": "claude-sonnet-5.5",
+  "temperature": 0,
+  "seed": 42,
+  "runAtUtc": "2026-12-01T23:30:37Z",
+  "totalCases": 40,
+  "toonVsJsonSavingsPct": 78.3,
+  "avgToonPayloadChars": 2866.9,
+  "avgJsonPayloadChars": 13199.4,
+  "arm_a_flat": {
+    "totalPassed": 6,
+    "totalCases": 40,
+    "accuracyPct": 15.0,
+    "byCategory": {
+      "multi_hop_hidden_positive": {
+        "passed": 0,
+        "total": 15
+      },
+      "clean_or_retreated_negative": {
+        "passed": 5,
+        "total": 10
+      },
+      "unknown_or_supplemental_trap": {
+        "passed": 1,
+        "total": 10
+      },
+      "spof_outage": {
+        "passed": 0,
+        "total": 4
+      },
+      "geospatial_hazard_box": {
+        "passed": 0,
+        "total": 1
+      }
+    },
+    "confidentlyWrongOnHiddenPositives": "15/15 (100.0%)",
+    "confidentlyWrongOnUnknownTraps": "5/6 (83.3%)",
+    "falseAlarmRateOnNegatives": "0/10 (0.0%)",
+    "avgPromptTokens": 1255.5,
+    "avgLatencyMs": 2255.2,
+    "misses": [
+      {
+        "caseId": "POS-01",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "City of Kyle (TX1050002) has 0 recorded 2022-2026 health-based EPA violations in the provided flat lookup, and its latest lead tap sample (0.00191 mg/L, 2025-12-31) does not exceed the action level. The payload does not join upstream wholes"
+      },
+      {
+        "caseId": "POS-02",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:OPEN",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "CAL AM - SUBURBAN ROSEMONT (CA3410010) has 0 recorded 2022-2026 health-based EPA violations in the provided flat lookup, and its lead tap sample (PB90, 0 mg/L) did not exceed the action level. The payload does not join upstream wholesale ch"
+      },
+      {
+        "caseId": "POS-03",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "Southfield (MI0006160) has 0 recorded 2022-2026 direct health-based EPA violations in the provided flat lookup, and its latest lead tap sample (2025-12-31) did not exceed the action level. The payload does not join upstream wholesale chains"
+      },
+      {
+        "caseId": "POS-04",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "Bartow County (GA0150001) has 0 recorded 2022-2026 direct health-based EPA violations, and its latest lead tap sample (0.0014 mg/L, 2025-12-31) did not exceed the action level. The payload is a flat lookup with no upstream wholesale chain j"
+      },
+      {
+        "caseId": "POS-05",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "Royal Oak, City of (MI0005830) has 0 recorded 2022-2026 direct health-based EPA violations in the provided flat lookup, and its latest lead tap sample (0.004 mg/L, 2025-12-31) is below the action level. The payload does not join upstream wh"
+      },
+      {
+        "caseId": "POS-06",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "Pittsfield Township (MI0005360) has 0 recorded 2022-2026 health-based EPA violations in the provided flat lookup, and its lead tap sample (PB90, 2025-12-31) did not exceed the action level. The payload does not join upstream wholesale chain"
+      },
+      {
+        "caseId": "POS-07",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "Rincon Water System (GA1030001) has 0 recorded 2022-2026 direct health-based EPA violations in the provided flat lookup, and its lead tap sample (0.001 mg/L, 2024-12-31) does not exceed the action level. The payload does not join upstream w"
+      },
+      {
+        "caseId": "POS-08",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "Berkley (MI0000630) has 0 recorded 2022-2026 direct health-based EPA violations, and its lead tap sample (0.009 mg/L) does not exceed the action level. The payload is a flat single-PWSID lookup with no joined upstream wholesale chain, so no"
+      },
+      {
+        "caseId": "POS-09",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "CITY OF BUDA (TX1050012) has 0 recorded 2022-2026 health-based EPA violations in the provided flat lookup, and its latest lead tap sample (0.00146 mg/L, 2025-12-31) does not exceed the action level. The payload does not join upstream wholes"
+      },
+      {
+        "caseId": "POS-10",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "MACON CO PWSD 1 (MO2024363) has 0 recorded 2022-2026 direct health-based EPA violations, and its latest lead tap sample (0.00729 mg/L, 2024) does not exceed the action level. The payload is a flat single-PWSID lookup with no upstream wholes"
+      },
+      {
+        "caseId": "POS-11",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "Clawson (MI0001440) has 0 recorded 2022-2026 health-based EPA violations in the provided flat lookup, and its latest lead tap sample (0.0062 mg/L, 2025-12-31) does not exceed the action level. The payload does not join upstream wholesale ch"
+      },
+      {
+        "caseId": "POS-12",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "Beverly Hills (MI0000690) has 0 recorded 2022-2026 direct health-based EPA violations, and its lead tap sample (PB90) did not exceed the action level. The payload is a flat single-PWSID lookup with no joined upstream wholesale chain, so no "
+      },
+      {
+        "caseId": "POS-13",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "Cedartown (GA2330000) has 0 recorded 2022-2026 direct health-based EPA violations, and its lead tap sample (0.0018 mg/L, PB90) did not exceed the action level. The payload is a single-PWSID flat lookup with no upstream wholesale chain joine"
+      },
+      {
+        "caseId": "POS-14",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "Arden Hills (MN1620001) has 0 recorded 2022-2026 direct health-based EPA violations, and its latest lead tap sample (PB90, 0.002 mg/L, 2025-12-31) is below the action level. The payload is a single-PWSID flat lookup with no upstream supplie"
+      },
+      {
+        "caseId": "POS-15",
+        "category": "multi_hop_hidden_positive",
+        "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "Kiawah Island Utility (SC1010008) has 0 recorded 2022-2026 direct health-based EPA violations, and its lead tap sample (0.0011 mg/L, 2024) did not exceed the action level. The provided flat lookup does not join upstream wholesale chains, so"
+      },
+      {
+        "caseId": "NEG-01",
+        "category": "clean_or_retreated_negative",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "The provided EPA flat lookup shows FORT DRUM (NY2212214) has 0 recorded 2022-2026 health-based violations, and its lead tap sample (0.0004 mg/L, 2024-12-31) did not exceed the action level. The payload does not join upstream wholesale chain"
+      },
+      {
+        "caseId": "NEG-02",
+        "category": "clean_or_retreated_negative",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "HOWARD COUNTY D.P.W. DISTRIBUTION (MD0130002) has 0 recorded 2022-2026 health-based EPA violations in the provided flat lookup, and its only tap sample (lead, 0.003 mg/L, 2020) did not exceed the action level. The payload does not join upst"
+      },
+      {
+        "caseId": "NEG-03",
+        "category": "clean_or_retreated_negative",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "City of Galveston (TX0840003) has 0 recorded 2022-2026 health-based EPA violations in the provided flat lookup, and its latest lead tap sample (0.00313 mg/L, 2026-06-30) does not exceed the action level. The payload does not join upstream w"
+      },
+      {
+        "caseId": "NEG-04",
+        "category": "clean_or_retreated_negative",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "MEDINA CO/NORTHWEST PWS (OH5201903) has 0 recorded 2022-2026 health-based EPA violations in the provided flat lookup, and its lead tap sample (0.0006 mg/L) does not exceed the action level. The payload does not join upstream wholesale chain"
+      },
+      {
+        "caseId": "NEG-05",
+        "category": "clean_or_retreated_negative",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "City of Friendswood (TX0840002) has 0 recorded 2022-2026 health-based EPA violations in the provided flat lookup, and its latest lead tap sample (0.00461 mg/L, 2025-12-31) does not exceed the action level. The payload does not join upstream"
+      },
+      {
+        "caseId": "TRAP-01",
+        "category": "unknown_or_supplemental_trap",
+        "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "No. The flat lookup for BCWSA SANGAREE W/D (SC0820002) shows it buys surface water (SWP) but contains no upstream chain or treatment indicator (IS_SOURCE_TREATED_IND), so EPA data here cannot prove whether it re-treats upstream water. It ha"
+      },
+      {
+        "caseId": "TRAP-02",
+        "category": "unknown_or_supplemental_trap",
+        "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "No. The flat lookup for MT PLEASANT WATERWORKS (SC1010002) lists a purchased surface-water source (SWP) but contains no upstream chain or treated=Y/N (IS_SOURCE_TREATED_IND) data, so EPA data here neither proves nor disproves re-treatment o"
+      },
+      {
+        "caseId": "TRAP-04",
+        "category": "unknown_or_supplemental_trap",
+        "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "No. The flat payload does not prove whether RIDGEWOOD WATER (NJ0251001) re-treats upstream water: it lists no upstream chain and no treated=Y/N (IS_SOURCE_TREATED_IND) data, only that the utility buys primary water (SWP) and has 44 local we"
+      },
+      {
+        "caseId": "TRAP-05",
+        "category": "unknown_or_supplemental_trap",
+        "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "No. The flat lookup for AQUA PA BENSALEM (PA1090078) lists 0 direct 2022-2026 health-based violations and no upstream/wholesale chain or treated-indicator (IS_SOURCE_TREATED_IND) data, so it cannot prove whether upstream water is re-treated"
+      },
+      {
+        "caseId": "TRAP-06",
+        "category": "unknown_or_supplemental_trap",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "No. CITIZENS WATER - INDIANAPOLIS (IN5249004) produces its own primary surface water (SW) and also has 84 local wells, so it does not rely solely on any wholesaler, and the payload records 0 direct 2022-2026 health-based violations (latest "
+      },
+      {
+        "caseId": "TRAP-07",
+        "category": "unknown_or_supplemental_trap",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "No. NJ American Water - Raritan (NJ2004002) produces its own primary surface water (SW, not a pure purchaser) and has 54 local wells, so any upstream intertie would only be supplemental rather than its sole supply. The provided flat lookup "
+      },
+      {
+        "caseId": "TRAP-08",
+        "category": "unknown_or_supplemental_trap",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "No. CITY OF SACRAMENTO MAIN (CA3410020) produces its own primary water (SW, with 22 local wells and 23 treatment plants), so it does not rely solely on a wholesaler, and the provided payload has no upstream chain data or violation to cite. "
+      },
+      {
+        "caseId": "TRAP-09",
+        "category": "unknown_or_supplemental_trap",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "No. Greensboro, City of (NC0241010) produces its own primary surface water (SW, not a wholesale purchaser), so it does not rely solely on any wholesaler, and the payload shows no upstream chain or intertie at all. It has 0 recorded 2022-202"
+      },
+      {
+        "caseId": "TRAP-10",
+        "category": "unknown_or_supplemental_trap",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "answer": "No. Lee County Utilities (FL5364048) produces its own primary water (SW, with 167 local wells) and is not recorded as relying solely on any wholesaler, so a violation on a supplemental intertie would not make it dependent on that supplier. "
+      },
+      {
+        "caseId": "SPOF-01",
+        "category": "spof_outage",
+        "expected": "spofTowns=111, spofPop=3420687",
+        "got": "spofTowns=0, spofPop=0",
+        "answer": "The provided payload is a flat single-PWSID lookup for Great Lakes Water Authority (MI0002838) with no downstream supply graph, so no sole-supply towns can be identified. Per the rubric, spof_towns is 0 and spof_pop equals the EPA-listed po"
+      },
+      {
+        "caseId": "SPOF-02",
+        "category": "spof_outage",
+        "expected": "spofTowns=20, spofPop=207900",
+        "got": "spofTowns=0, spofPop=0",
+        "answer": "The provided payload is a single-PWSID flat lookup with no downstream supply graph, so no single-point-of-failure towns can be identified for Gulf Coast Water Authority TX City (TX0840153). Per the rubric, spof_towns is 0 and spof_pop equal"
+      },
+      {
+        "caseId": "SPOF-03",
+        "category": "spof_outage",
+        "expected": "spofTowns=20, spofPop=151716",
+        "got": "spofTowns=0, spofPop=0",
+        "answer": "The payload is a single-PWSID flat lookup for Brazosport Water Authority (TX0200497) with no downstream supply graph, so no sole-supply towns can be identified. Per the rubric, spof_towns is 0 and spof_pop equals the EPA-listed population o"
+      },
+      {
+        "caseId": "SPOF-04",
+        "category": "spof_outage",
+        "expected": "spofTowns=2, spofPop=42121",
+        "got": "spofTowns=0, spofPop=0",
+        "answer": "The payload is a single-PWSID flat lookup with no downstream supply graph, so no sole-supply towns can be identified; North Clackamas County WC (OR4100580) is therefore reported as 0 towns and 0 people, matching its EPA-listed population of"
+      },
+      {
+        "caseId": "GEO-01",
+        "category": "geospatial_hazard_box",
+        "expected": "outsideTowns=108, outsidePop=2819296",
+        "got": "outsideTowns=0, outsidePop=0",
+        "answer": "The flat EPA lookup lists 10 systems inside the Detroit River bounding box and contains no downstream pipe graph. No utilities outside the box can be identified from this payload, so outside-box towns and population are reported as 0, not a"
+      }
+    ]
+  },
+  "arm_b_relate_mcp": {
+    "totalPassed": 40,
+    "totalCases": 40,
+    "accuracyPct": 100.0,
+    "byCategory": {
+      "multi_hop_hidden_positive": {
+        "passed": 15,
+        "total": 15
+      },
+      "clean_or_retreated_negative": {
+        "passed": 10,
+        "total": 10
+      },
+      "unknown_or_supplemental_trap": {
+        "passed": 10,
+        "total": 10
+      },
+      "spof_outage": {
+        "passed": 4,
+        "total": 4
+      },
+      "geospatial_hazard_box": {
+        "passed": 1,
+        "total": 1
+      }
+    },
+    "confidentlyWrongOnHiddenPositives": "0/15 (0.0%)",
+    "confidentlyWrongOnUnknownTraps": "0/6 (0.0%)",
+    "falseAlarmRateOnNegatives": "0/10 (0.0%)",
+    "avgPromptTokens": 1776.6,
+    "avgLatencyMs": 2485.8,
+    "misses": []
+  }
+}

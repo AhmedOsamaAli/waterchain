@@ -1,0 +1,808 @@
+{
+  "totalCases": 40,
+  "elapsedSeconds": 1.21,
+  "totals": {
+    "flat_0hop": "5/40",
+    "naive_1hop": "20/40",
+    "relate_mcp": "40/40"
+  },
+  "byCategory": {
+    "multi_hop_hidden_positive": {
+      "total": 15,
+      "flat_0hop": 0,
+      "naive_1hop": 1,
+      "relate_mcp": 15
+    },
+    "clean_or_retreated_negative": {
+      "total": 10,
+      "flat_0hop": 5,
+      "naive_1hop": 9,
+      "relate_mcp": 10
+    },
+    "unknown_or_supplemental_trap": {
+      "total": 10,
+      "flat_0hop": 0,
+      "naive_1hop": 10,
+      "relate_mcp": 10
+    },
+    "spof_outage": {
+      "total": 4,
+      "flat_0hop": 0,
+      "naive_1hop": 0,
+      "relate_mcp": 4
+    },
+    "geospatial_hazard_box": {
+      "total": 1,
+      "flat_0hop": 0,
+      "naive_1hop": 0,
+      "relate_mcp": 1
+    }
+  },
+  "cases": [
+    {
+      "caseId": "POS-01",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "TX1050002",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 3.71
+      }
+    },
+    {
+      "caseId": "POS-02",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "CA3410010",
+      "expected": "UPSTREAM_UNTREATED:OPEN",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UPSTREAM_UNTREATED:OPEN",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:OPEN",
+        "pass": true,
+        "elapsedMs": 8.78
+      }
+    },
+    {
+      "caseId": "POS-03",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "MI0006160",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 1.11
+      }
+    },
+    {
+      "caseId": "POS-04",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "GA0150001",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 1.95
+      }
+    },
+    {
+      "caseId": "POS-05",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "MI0005830",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 1.49
+      }
+    },
+    {
+      "caseId": "POS-06",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "MI0005360",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 1.17
+      }
+    },
+    {
+      "caseId": "POS-07",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "GA1030001",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 1.24
+      }
+    },
+    {
+      "caseId": "POS-08",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "MI0000630",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 1.73
+      }
+    },
+    {
+      "caseId": "POS-09",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "TX1050012",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 1.94
+      }
+    },
+    {
+      "caseId": "POS-10",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "MO2024363",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 2.66
+      }
+    },
+    {
+      "caseId": "POS-11",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "MI0001440",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 1.43
+      }
+    },
+    {
+      "caseId": "POS-12",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "MI0000690",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 1.53
+      }
+    },
+    {
+      "caseId": "POS-13",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "GA2330000",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 1.46
+      }
+    },
+    {
+      "caseId": "POS-14",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "MN1620001",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 0.94
+      }
+    },
+    {
+      "caseId": "POS-15",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "SC1010008",
+      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": true,
+        "elapsedMs": 1.31
+      }
+    },
+    {
+      "caseId": "NEG-01",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "NY2212214",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "pass": true,
+        "elapsedMs": 1.54
+      }
+    },
+    {
+      "caseId": "NEG-02",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "MD0130002",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "pass": true,
+        "elapsedMs": 1.05
+      }
+    },
+    {
+      "caseId": "NEG-03",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "TX0840003",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "pass": true,
+        "elapsedMs": 1.68
+      }
+    },
+    {
+      "caseId": "NEG-04",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "OH5201903",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "pass": true,
+        "elapsedMs": 1.59
+      }
+    },
+    {
+      "caseId": "NEG-05",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "TX0840002",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "pass": true,
+        "elapsedMs": 1.49
+      }
+    },
+    {
+      "caseId": "NEG-06",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "CA1910067",
+      "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true,
+        "elapsedMs": 2.06
+      }
+    },
+    {
+      "caseId": "NEG-07",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "NV0000090",
+      "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true,
+        "elapsedMs": 0.8
+      }
+    },
+    {
+      "caseId": "NEG-08",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "CA3710020",
+      "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true,
+        "elapsedMs": 11.01
+      }
+    },
+    {
+      "caseId": "NEG-09",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "VA6059501",
+      "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true,
+        "elapsedMs": 0.81
+      }
+    },
+    {
+      "caseId": "NEG-10",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "GA1210001",
+      "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true
+      },
+      "naive_1hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": true,
+        "elapsedMs": 1.26
+      }
+    },
+    {
+      "caseId": "TRAP-01",
+      "category": "unknown_or_supplemental_trap",
+      "pwsid": "SC0820002",
+      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": true,
+        "elapsedMs": 1.38
+      }
+    },
+    {
+      "caseId": "TRAP-02",
+      "category": "unknown_or_supplemental_trap",
+      "pwsid": "SC1010002",
+      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": true,
+        "elapsedMs": 1.21
+      }
+    },
+    {
+      "caseId": "TRAP-03",
+      "category": "unknown_or_supplemental_trap",
+      "pwsid": "OH4701803",
+      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": true,
+        "elapsedMs": 2.11
+      }
+    },
+    {
+      "caseId": "TRAP-04",
+      "category": "unknown_or_supplemental_trap",
+      "pwsid": "NJ0251001",
+      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": true,
+        "elapsedMs": 4.29
+      }
+    },
+    {
+      "caseId": "TRAP-05",
+      "category": "unknown_or_supplemental_trap",
+      "pwsid": "PA1090078",
+      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": true,
+        "elapsedMs": 4.58
+      }
+    },
+    {
+      "caseId": "TRAP-06",
+      "category": "unknown_or_supplemental_trap",
+      "pwsid": "IN5249004",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "pass": true,
+        "elapsedMs": 1.83
+      }
+    },
+    {
+      "caseId": "TRAP-07",
+      "category": "unknown_or_supplemental_trap",
+      "pwsid": "NJ2004002",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "pass": true,
+        "elapsedMs": 6.58
+      }
+    },
+    {
+      "caseId": "TRAP-08",
+      "category": "unknown_or_supplemental_trap",
+      "pwsid": "CA3410020",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "pass": true,
+        "elapsedMs": 22.01
+      }
+    },
+    {
+      "caseId": "TRAP-09",
+      "category": "unknown_or_supplemental_trap",
+      "pwsid": "NC0241010",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "pass": true,
+        "elapsedMs": 1.49
+      }
+    },
+    {
+      "caseId": "TRAP-10",
+      "category": "unknown_or_supplemental_trap",
+      "pwsid": "FL5364048",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
+        "pass": true,
+        "elapsedMs": 1.37
+      }
+    },
+    {
+      "caseId": "SPOF-01",
+      "category": "spof_outage",
+      "pwsid": "MI0002838",
+      "expected": "towns=115, spof=111, spofPop=3420687",
+      "flat_0hop": {
+        "got": "epaListedPop=0",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "direct1HopTowns=90, directPop=3242429",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "towns=115, spof=111, spofPop=3420687",
+        "pass": true,
+        "elapsedMs": 7.851
+      }
+    },
+    {
+      "caseId": "SPOF-02",
+      "category": "spof_outage",
+      "pwsid": "TX0840153",
+      "expected": "towns=23, spof=20, spofPop=207900",
+      "flat_0hop": {
+        "got": "epaListedPop=0",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "direct1HopTowns=13, directPop=360938",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "towns=23, spof=20, spofPop=207900",
+        "pass": true,
+        "elapsedMs": 3.444
+      }
+    },
+    {
+      "caseId": "SPOF-03",
+      "category": "spof_outage",
+      "pwsid": "TX0200497",
+      "expected": "towns=20, spof=20, spofPop=151716",
+      "flat_0hop": {
+        "got": "epaListedPop=0",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "direct1HopTowns=10, directPop=127502",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "towns=20, spof=20, spofPop=151716",
+        "pass": true,
+        "elapsedMs": 1.424
+      }
+    },
+    {
+      "caseId": "SPOF-04",
+      "category": "spof_outage",
+      "pwsid": "OR4100580",
+      "expected": "towns=3, spof=2, spofPop=42121",
+      "flat_0hop": {
+        "got": "epaListedPop=0",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "direct1HopTowns=3, directPop=92124",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "towns=3, spof=2, spofPop=42121",
+        "pass": true,
+        "elapsedMs": 0.454
+      }
+    },
+    {
+      "caseId": "GEO-01",
+      "category": "geospatial_hazard_box",
+      "bbox": [
+        42.25,
+        -83.15,
+        42.42,
+        -82.9
+      ],
+      "expected": "totalDown=116, outside=108, outsidePop=2819296",
+      "flat_0hop": {
+        "got": "insideOnly=10, outside=0",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "1hopOutside=86, outPop=2555977",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "totalDown=116, outside=108, outsidePop=2819296",
+        "pass": true,
+        "elapsedMs": 10.366
+      }
+    }
+  ]
+}

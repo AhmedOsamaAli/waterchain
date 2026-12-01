@@ -1,0 +1,799 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { relateClient } from "./lib/relateClient";
+import type {
+  AppMode,
+  BlindspotRow,
+  HazardBoxResult,
+  NearestSystemHit,
+  OutageResult,
+  SearchHit,
+  TraceResult,
+  WorkerStatus,
+} from "./types";
+import { HydraulicMap } from "./components/HydraulicMap";
+import { InspectorCard, type LocationMatchBadge } from "./components/InspectorCard";
+import { AuditView } from "./components/AuditView";
+import { CypherDrawer } from "./components/CypherDrawer";
+import { BrandDropIcon, SearchLensIcon } from "./icons/InfraIcons";
+import { resolveSourceWaterHighlight } from "./data/sourceWaterRivers";
+import type { ServedZoneCircle } from "./types";
+
+const SHOWCASE_CASES = [
+  { id: "TX1050002", label: "Kyle, TX", dot: "var(--alert)" },
+  { id: "MI0006160", label: "Detroit, MI", dot: "var(--alert)" },
+  { id: "CA3410010", label: "Sacramento, CA", dot: "var(--alert)" },
+  { id: "NY2212214", label: "Fort Drum, NY", dot: "var(--safe)" },
+];
+
+export const App: React.FC = () => {
+  const [mode, setMode] = useState<AppMode>("trace");
+  const [compareMode, setCompareMode] = useState<"flat" | "graph">("graph");
+  const [activePwsid, setActivePwsid] = useState<string>("TX1050002");
+  const [outageHubId, setOutageHubId] = useState<string>("TX1050001");
+  const [selectedStationIdx, setSelectedStationIdx] = useState<number>(0);
+
+  const [trace, setTrace] = useState<TraceResult | null>(null);
+  const [outage, setOutage] = useState<OutageResult | null>(null);
+  const [outageCut, setOutageCut] = useState<boolean>(false);
+  const [focusedOutageTownId, setFocusedOutageTownId] = useState<string | null>(null);
+  const [outageContextNote, setOutageContextNote] = useState<string | null>(null);
+  const [usOverviewActive, setUsOverviewActive] = useState<boolean>(false);
+  const [hazardBox, setHazardBox] = useState<HazardBoxResult | null>(null);
+  const [drawingBBox, setDrawingBBox] = useState<boolean>(false);
+  const [blindspots, setBlindspots] = useState<BlindspotRow[]>([]);
+  const [blindspotMs, setBlindspotMs] = useState<number>(0);
+  const [blindspotCypher, setBlindspotCypher] = useState<string>("");
+
+  const [locationMatchBadge, setLocationMatchBadge] = useState<LocationMatchBadge | null>(null);
+  const [servedZoneCircle, setServedZoneCircle] = useState<ServedZoneCircle | null>(null);
+  const [nearbyUtilities, setNearbyUtilities] = useState<NearestSystemHit[]>([]);
+  const [mapToast, setMapToast] = useState<{ text: string; pos: { x: number; y: number } } | null>(null);
+  const [showOnboardingHint, setShowOnboardingHint] = useState<boolean>(true);
+  const [fullReportOpen, setFullReportOpen] = useState<boolean>(false);
+
+  const [baseMapStatus, setBaseMapStatus] = useState<"local" | "loading_remote" | "remote_ready" | "offline_fallback">("local");
+  const [retryTilesToken, setRetryTilesToken] = useState<number>(0);
+  const [sheetExpanded, setSheetExpanded] = useState<boolean>(false);
+  const [showSchematicTip, setShowSchematicTip] = useState<boolean>(false);
+
+  const [searchText, setSearchText] = useState<string>("");
+  const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
+  const [searchSeedOnly, setSearchSeedOnly] = useState<boolean>(true);
+  // Bumped STRICTLY AFTER async trace/outage resolves so camera NEVER jumps back to stale town!
+  const [cameraFitToken, setCameraFitToken] = useState<number>(0);
+  const [flyAllUsToken, setFlyAllUsToken] = useState<number>(0);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [workerStatus, setWorkerStatus] = useState<WorkerStatus>({
+    stage: "booting",
+    progressPct: 0,
+    systemsLoaded: 0,
+    message: "Booting Relate WASM...",
+  });
+
+  const traceSeqRef = useRef<number>(0);
+  const outageSeqRef = useRef<number>(0);
+  const tapSeqRef = useRef<number>(0);
+  const prevStageRef = useRef<WorkerStatus["stage"]>("booting");
+  const activePwsidRef = useRef<string>(activePwsid);
+  const modeRef = useRef<AppMode>(mode);
+  const outageHubIdRef = useRef<string>(outageHubId);
+  const toastTimerRef = useRef<number | null>(null);
+
+  activePwsidRef.current = activePwsid;
+  modeRef.current = mode;
+  outageHubIdRef.current = outageHubId;
+
+  useEffect(() => relateClient.onStatus(setWorkerStatus), []);
+
+  // Escape key exits Full Report reading view cleanly
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setFullReportOpen(false);
+        setDrawingBBox(false);
+        setShowSchematicTip(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const currentOriginHubId = useMemo(() => {
+    if (!trace) return null;
+    const idx = trace.verdict.primaryChainIndex;
+    const chosen =
+      (idx != null && trace.upstreamChains[idx]) ||
+      trace.upstreamChains[0] ||
+      null;
+    return chosen ? chosen.upstreamId : trace.target.id;
+  }, [trace]);
+
+  const loadTrace = useCallback(async (pwsid: string, shouldFly: boolean) => {
+    const seq = ++traceSeqRef.current;
+    setErrorBanner(null);
+    try {
+      const res = await relateClient.trace(pwsid);
+      if (seq !== traceSeqRef.current) return; // stale async response ignored
+      setTrace(res);
+      setSelectedStationIdx(0);
+      if (shouldFly && res.target.id === pwsid.trim().toUpperCase()) {
+        setCameraFitToken((n) => n + 1);
+      }
+    } catch (err: any) {
+      if (seq === traceSeqRef.current) {
+        setErrorBanner(err?.message || String(err));
+      }
+    }
+  }, []);
+
+  const loadOutage = useCallback(async (hubId: string, shouldFly: boolean) => {
+    const seq = ++outageSeqRef.current;
+    setErrorBanner(null);
+    try {
+      const res = await relateClient.outage(hubId);
+      if (seq !== outageSeqRef.current) return;
+      setOutage(res);
+      if (shouldFly && res.hub.id === hubId.trim().toUpperCase()) {
+        setCameraFitToken((n) => n + 1);
+      }
+    } catch (err: any) {
+      if (seq === outageSeqRef.current) {
+        setErrorBanner(err?.message || String(err));
+      }
+    }
+  }, []);
+
+  const loadBlindspots = useCallback(async () => {
+    try {
+      const res = await relateClient.blindspots();
+      setBlindspots(res.rows);
+      setBlindspotMs(res.elapsedMs);
+      setBlindspotCypher(res.cypher);
+    } catch {}
+  }, []);
+
+  // Initial load of default Kyle TX (fits camera once loaded)
+  useEffect(() => {
+    loadTrace("TX1050002", true);
+  }, [loadTrace]);
+
+  // Refresh blindspots & active data ONLY on real Stage-1 / Stage-2 transitions (NEVER on every click!)
+  useEffect(() => {
+    const prev = prevStageRef.current;
+    prevStageRef.current = workerStatus.stage;
+    if (prev === workerStatus.stage) return;
+    if (workerStatus.stage === "seed" || workerStatus.stage === "full") {
+      loadBlindspots();
+      if (workerStatus.stage === "full") {
+        loadTrace(activePwsidRef.current, false);
+        if (modeRef.current === "outage") loadOutage(outageHubIdRef.current, false);
+      }
+    }
+  }, [workerStatus.stage, loadBlindspots, loadTrace, loadOutage]);
+
+  // Live search strictly backed by the active atomic index
+  useEffect(() => {
+    const q = searchText.trim();
+    if (q.length < 2) {
+      setSearchHits([]);
+      return;
+    }
+    let cancelled = false;
+    relateClient
+      .search(q)
+      .then((res) => {
+        if (!cancelled) {
+          setSearchHits(res.hits);
+          setSearchSeedOnly(res.seedOnly);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [searchText, workerStatus.stage]);
+
+  // Selective real source-water river/lake highlighting dynamically for ANY US utility (spatially bounded to originCoord!)
+  const watershedHighlight = useMemo(() => {
+    if (usOverviewActive) return null;
+    if (mode === "outage" && outage) {
+      const originCoord: [number, number] | null =
+        outage.hub.lon != null && outage.hub.lat != null ? [outage.hub.lon, outage.hub.lat] : null;
+      const hasSurfaceIntake = outage.hubWaterSources.some((s) => s.facilityType !== "WL");
+      return resolveSourceWaterHighlight(
+        [outage.hub.id],
+        [outage.hub.intakeNames, ...outage.hubWaterSources.map((s) => s.name)],
+        outage.hub.primarySource,
+        originCoord,
+        hasSurfaceIntake
+      );
+    }
+    if (!trace) return null;
+    const pIdx = trace.verdict.primaryChainIndex;
+    const primaryChain =
+      (pIdx != null && trace.upstreamChains[pIdx]) ||
+      trace.upstreamChains[0] ||
+      null;
+    const originNode = primaryChain ? primaryChain.chainNodes[0] : trace.target;
+    const originCoord: [number, number] | null =
+      originNode.lon != null && originNode.lat != null
+        ? [originNode.lon, originNode.lat]
+        : trace.target.lon != null && trace.target.lat != null
+          ? [trace.target.lon, trace.target.lat]
+          : null;
+    const originIds = primaryChain ? [primaryChain.upstreamId, trace.target.id] : [trace.target.id];
+    const hasSurfaceIntake =
+      trace.originWaterSources.some((s) => s.facilityType !== "WL") ||
+      trace.waterSources.some((s) => s.facilityType !== "WL");
+    const intakeStrings = [
+      ...(primaryChain?.chainNodes.map((n) => n.intakeNames) || []),
+      trace.target.intakeNames,
+      ...trace.originWaterSources.map((s) => s.name),
+      ...trace.waterSources.map((s) => s.name),
+    ];
+    return resolveSourceWaterHighlight(originIds, intakeStrings, originNode.primarySource, originCoord, hasSurfaceIntake);
+  }, [usOverviewActive, mode, trace, outage]);
+
+  const showTimedToast = useCallback((text: string, pos: { x: number; y: number }) => {
+    setMapToast({ text, pos });
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setMapToast(null), 4500);
+  }, []);
+
+  const handleSelectTraceSystem = useCallback(
+    (
+      pwsid: string,
+      badge: LocationMatchBadge | null = null,
+      nearby: NearestSystemHit[] = [],
+      zoneCircle: ServedZoneCircle | null = null,
+      shouldFly: boolean = true
+    ) => {
+      setUsOverviewActive(false);
+      setFocusedOutageTownId(null);
+      setMapToast(null);
+      setLocationMatchBadge(badge);
+      setServedZoneCircle(zoneCircle);
+      setNearbyUtilities(nearby);
+      setCompareMode("graph");
+      setMode("trace");
+      setActivePwsid(pwsid);
+      loadTrace(pwsid, shouldFly);
+    },
+    [loadTrace]
+  );
+
+  // Clicking "All US" cleanly resets to US overview and clears all map overlays (pipes, markers, rivers, rings)!
+  const handleFlyAllUs = useCallback(() => {
+    setUsOverviewActive(true);
+    setDrawingBBox(false);
+    setMapToast(null);
+    setServedZoneCircle(null);
+    setLocationMatchBadge(null);
+    setFocusedOutageTownId(null);
+    setHazardBox(null);
+    setFlyAllUsToken((n) => n + 1);
+  }, []);
+
+  // Clicking the WaterChain brand logo exits Full Report and returns cleanly to US Map Overview!
+  const handleLogoReset = () => {
+    setFullReportOpen(false);
+    setSearchText("");
+    setSearchHits([]);
+    setMode("trace");
+    handleFlyAllUs();
+  };
+
+  // Switching tabs PRESERVES current map camera AND stays strictly on the current town's origin wholesaler!
+  const handleSwitchMode = (nextMode: AppMode) => {
+    setMode(nextMode);
+    setFullReportOpen(false);
+    setDrawingBBox(false);
+    setMapToast(null);
+    setFocusedOutageTownId(null);
+    if (nextMode === "outage") {
+      setUsOverviewActive(false);
+      setHazardBox(null);
+      setOutageCut(false);
+      setOutageContextNote(null);
+      const targetHub = currentOriginHubId || outageHubId;
+      setOutageHubId(targetHub);
+      loadOutage(targetHub, false); // strictly preserve current camera!
+    } else if (nextMode === "audit") {
+      loadBlindspots();
+    }
+  };
+
+  const handleSelectOutageHub = useCallback(
+    (hubId: string, shouldFly: boolean = true, contextNote: string | null = null) => {
+      setUsOverviewActive(false);
+      setMode("outage");
+      setFullReportOpen(false);
+      setHazardBox(null);
+      setOutageCut(false);
+      setFocusedOutageTownId(null);
+      setOutageContextNote(contextNote);
+      setOutageHubId(hubId);
+      loadOutage(hubId, shouldFly);
+    },
+    [loadOutage]
+  );
+
+  // Click or tap ANYWHERE on the clean US map:
+  // 100% OFFLINE Graph-Native O(1) Relate Spatial-Tile Index (SpatialTile -> ServiceArea <- WaterSystem)!
+  // Respects current mode: Mode 1 traces that place; Mode 2 stays in Tab 2 and inspects that place's plant!
+  const handleMapTap = useCallback(
+    async (lat: number, lon: number, screenPos: { x: number; y: number }) => {
+      const tapSeq = ++tapSeqRef.current;
+      setShowOnboardingHint(false);
+      setMapToast(null);
+      try {
+        const res = await relateClient.nearestSystem(lat, lon, 80);
+        if (tapSeq !== tapSeqRef.current) return;
+        if (!res.hits || res.hits.length === 0) {
+          const loadingNote =
+            workerStatus.stage !== "full"
+              ? "Full 50-state graph is still hydrating — wait a moment or try clicking near a major city."
+              : "No indexed US water system within 50 mi of this rural spot — try clicking near a town or city.";
+          showTimedToast(loadingNote, screenPos);
+          return;
+        }
+
+        const dedupedHits: NearestSystemHit[] = [];
+        const seenHitIds = new Set<string>();
+        for (const h of res.hits) {
+          if (!seenHitIds.has(h.id)) {
+            seenHitIds.add(h.id);
+            dedupedHits.push(h);
+          }
+        }
+        const best = dedupedHits[0];
+
+        // If user is in Tab 2 ("2. If a Plant Fails"), STAY IN TAB 2! Never bounce back to Tab 1!
+        if (mode === "outage") {
+          setUsOverviewActive(false);
+          setFocusedOutageTownId(null);
+          setHazardBox(null);
+          setOutageCut(false);
+          try {
+            const tr = await relateClient.trace(best.id);
+            if (tapSeq !== tapSeqRef.current) return;
+            if (tr.downstreamTotalCount > 0) {
+              handleSelectOutageHub(best.id, false, null);
+              return;
+            }
+            const pIdx = tr.verdict.primaryChainIndex;
+            const up =
+              (pIdx != null && tr.upstreamChains[pIdx]) ||
+              tr.upstreamChains[0] ||
+              null;
+            if (up) {
+              handleSelectOutageHub(
+                up.upstreamId,
+                false,
+                `Showing wholesale plant supplying ${best.name} (${best.city || best.state}).`
+              );
+              return;
+            }
+            handleSelectOutageHub(best.id, false, null);
+          } catch {
+            if (tapSeq === tapSeqRef.current) handleSelectOutageHub(best.id, false, null);
+          }
+          return;
+        }
+
+        const placeLbl = best.matchedPlace || best.city || best.name;
+        const kindLbl = best.matchKind || "City";
+        const zoneCircle: ServedZoneCircle | null =
+          best.insideServedZone && best.areaLat != null && best.areaLon != null && best.areaRadiusKm
+            ? {
+                lat: best.areaLat,
+                lon: best.areaLon,
+                radiusKm: best.areaRadiusKm,
+                name: placeLbl,
+                kind: kindLbl,
+              }
+            : null;
+
+        const badge: LocationMatchBadge = best.insideServedZone
+          ? {
+              kind: "boundary",
+              label: `Matched via 100% Offline Relate Spatial-Tile Index (EPA Served ${kindLbl}: ${placeLbl} · ${res.elapsedMs} ms — approximate city/ZIP zone, not parcel GPS)`,
+            }
+          : {
+              kind: "centroid",
+              label: `Matched via 100% Offline Relate Spatial-Tile Index (nearest EPA Served ${kindLbl}: ${placeLbl}, ${best.distanceKm} km · ${res.elapsedMs} ms — not an exact parcel boundary)`,
+            };
+
+        handleSelectTraceSystem(best.id, badge, dedupedHits, zoneCircle, true);
+      } catch (err: any) {
+        showTimedToast(err?.message || "Could not query that location.", screenPos);
+      }
+    },
+    [mode, workerStatus.stage, showTimedToast, handleSelectTraceSystem, handleSelectOutageHub]
+  );
+
+  // Switching among nearby utilities PRESERVES the full nearbyUtilities list and avoids yanking the map camera!
+  const handleSelectNearbyUtility = useCallback(
+    (hit: NearestSystemHit) => {
+      const placeLbl = hit.matchedPlace || hit.city || hit.name;
+      const kindLbl = hit.matchKind || "City";
+      const zoneCircle: ServedZoneCircle | null =
+        hit.insideServedZone && hit.areaLat != null && hit.areaLon != null && hit.areaRadiusKm
+          ? {
+              lat: hit.areaLat,
+              lon: hit.areaLon,
+              radiusKm: hit.areaRadiusKm,
+              name: placeLbl,
+              kind: kindLbl,
+            }
+          : null;
+      const badge: LocationMatchBadge = hit.insideServedZone
+        ? {
+            kind: "boundary",
+            label: `Matched via 100% Offline Relate Spatial-Tile Index (EPA Served ${kindLbl}: ${placeLbl} — approximate city/ZIP zone, not parcel GPS)`,
+          }
+        : {
+            kind: "centroid",
+            label: `Matched via 100% Offline Relate Spatial-Tile Index (nearest EPA Served ${kindLbl}: ${placeLbl}, ${hit.distanceKm} km — not an exact parcel boundary)`,
+          };
+      // Pass shouldFly=false so switching utilities in the same town NEVER yanks the viewport away!
+      handleSelectTraceSystem(hit.id, badge, nearbyUtilities, zoneCircle, false);
+    },
+    [handleSelectTraceSystem, nearbyUtilities]
+  );
+
+  const handleFinishDrawBBox = async (minLat: number, minLon: number, maxLat: number, maxLon: number) => {
+    setDrawingBBox(false);
+    try {
+      const res = await relateClient.hazardBox(minLat, minLon, maxLat, maxLon);
+      setHazardBox(res);
+      setCameraFitToken((n) => n + 1);
+    } catch (err: any) {
+      setErrorBanner(err?.message || String(err));
+    }
+  };
+
+  const activeCypher =
+    mode === "audit"
+      ? blindspotCypher || "MATCH (w:WaterSystem) RETURN count(w) AS systems"
+      : mode === "outage"
+        ? hazardBox?.cypher || outage?.cypher || ""
+        : trace?.cypher || "";
+
+  const activeElapsedMs =
+    mode === "audit"
+      ? blindspotMs
+      : mode === "outage"
+        ? hazardBox?.elapsedMs ?? outage?.elapsedMs ?? 0
+        : trace?.elapsedMs ?? 0;
+
+  const activeSummaryOut =
+    mode === "audit"
+      ? `elapsed_ms: ${blindspotMs} ms · pop=0 blindspots: ${blindspots.length}`
+      : mode === "outage"
+        ? hazardBox
+          ? `elapsed_ms: ${hazardBox.elapsedMs} ms · inBox: ${hazardBox.insideCount} · totalDownstream: ${hazardBox.totalDownstreamCount} · outsideBox: ${hazardBox.outsideCount} (${hazardBox.outsidePop.toLocaleString()} pop)`
+          : outage
+            ? `elapsed_ms: ${outage.elapsedMs} ms · hub: ${outage.hub.id} · spofTowns: ${outage.spofTowns} (${outage.spofPop.toLocaleString()} pop) · survivingBackup: ${outage.backupTowns}`
+            : "Loading..."
+        : trace
+          ? `elapsed_ms: ${trace.elapsedMs} ms · target: ${trace.target.id} · verdict: ${trace.verdict.tier} (${trace.verdict.subStatus}) · upstream: ${trace.upstreamChains.length} · downstream: ${trace.downstreamTotalCount}`
+          : "Loading...";
+
+  const handleSelectSearchHit = useCallback(
+    async (hit: SearchHit) => {
+      const tapSeq = ++tapSeqRef.current;
+      setSearchText("");
+      setSearchHits([]);
+      if (mode === "outage") {
+        setUsOverviewActive(false);
+        setFocusedOutageTownId(null);
+        try {
+          const tr = await relateClient.trace(hit.id);
+          if (tapSeq !== tapSeqRef.current) return;
+          if (tr.downstreamTotalCount > 0) {
+            handleSelectOutageHub(hit.id, true, null);
+            return;
+          }
+          const pIdx = tr.verdict.primaryChainIndex;
+          const up =
+            (pIdx != null && tr.upstreamChains[pIdx]) ||
+            tr.upstreamChains[0] ||
+            null;
+          if (up) {
+            handleSelectOutageHub(
+              up.upstreamId,
+              true,
+              `Showing wholesale plant supplying ${hit.name} (${hit.city || hit.state}).`
+            );
+            return;
+          }
+          handleSelectOutageHub(hit.id, true, null);
+        } catch {
+          if (tapSeq === tapSeqRef.current) handleSelectOutageHub(hit.id, true, null);
+        }
+        return;
+      }
+      handleSelectTraceSystem(hit.id, null, [], null, true);
+    },
+    [mode, handleSelectOutageHub, handleSelectTraceSystem]
+  );
+
+  return (
+    <div className="shell">
+      <HydraulicMap
+        mode={mode}
+        compareMode={compareMode}
+        trace={trace}
+        selectedStationIdx={selectedStationIdx}
+        onSelectStation={setSelectedStationIdx}
+        outage={outage}
+        outageCut={outageCut}
+        focusedOutageTownId={focusedOutageTownId}
+        onFocusOutageTown={setFocusedOutageTownId}
+        onToggleOutageCut={() => setOutageCut((prev) => !prev)}
+        hazardBox={hazardBox}
+        drawingBBox={drawingBBox}
+        onFinishDrawBBox={handleFinishDrawBBox}
+        watershedHighlight={watershedHighlight}
+        servedZoneCircle={servedZoneCircle}
+        usOverviewActive={usOverviewActive}
+        cameraFitToken={cameraFitToken}
+        flyToAllUsToken={flyAllUsToken}
+        onPickSystemFromMap={(id) => {
+          if (mode === "outage") {
+            setFocusedOutageTownId(id);
+          } else {
+            handleSelectTraceSystem(id, null, [], null, true);
+          }
+        }}
+        onMapTap={handleMapTap}
+        onBaseMapStatus={setBaseMapStatus}
+        retryTilesToken={retryTilesToken}
+      />
+
+      {/* Unified Top HUD Container — normal flex flow prevents ANY overlap across desktop/tablet/mobile! */}
+      {!fullReportOpen && (
+        <div className="hud-top-area">
+          <header className="top-bar">
+            <div className="top-left">
+              <button
+                type="button"
+                className="brand-pill"
+                onClick={handleLogoReset}
+                title="Return to US Map Overview"
+              >
+                <BrandDropIcon size={18} />
+                <span className="brand-name">WaterChain</span>
+                <span className="brand-sub">US EPA SDWA · Relate Graph</span>
+              </button>
+            </div>
+
+            <div className="top-right-controls">
+              <nav className="mode-pills" aria-label="WaterChain views">
+                <button className={mode === "trace" ? "active" : ""} onClick={() => handleSwitchMode("trace")}>
+                  1. Check My Tap
+                </button>
+                <button className={mode === "outage" ? "active" : ""} onClick={() => handleSwitchMode("outage")}>
+                  2. If a Plant Fails
+                </button>
+                <button className={mode === "audit" ? "active" : ""} onClick={() => handleSwitchMode("audit")}>
+                  <span className="tab-full-lbl">3. National Audit &amp; Proof</span>
+                  <span className="tab-short-lbl">3. Audit &amp; Proof</span>
+                </button>
+              </nav>
+            </div>
+          </header>
+
+          {mode !== "audit" && (
+            <div className="search-stack">
+              <div className="search-wrap">
+                <SearchLensIcon size={15} color="#6C7784" />
+                <input
+                  type="text"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="Search utility on your bill, city, ZIP, or click map..."
+                  aria-label="Search US drinking water system"
+                />
+                <button className="us-btn" onClick={handleFlyAllUs}>
+                  All US
+                </button>
+              </div>
+
+              {searchHits.length > 0 && (
+                <div className="search-dropdown">
+                  {searchSeedOnly && (
+                    <div className="search-seed-banner">
+                      Featured regions ready · Full 50-state search (18,593 systems) hydrating...
+                    </div>
+                  )}
+                  {searchHits.map((hit) => (
+                    <button
+                      key={hit.id}
+                      className="search-item"
+                      onClick={() => handleSelectSearchHit(hit)}
+                    >
+                      <div>
+                        <div className="search-item-title">{hit.name}</div>
+                        <div className="search-item-sub">
+                          {hit.city}, {hit.state} {hit.zip} · {hit.id}
+                        </div>
+                      </div>
+                      <div className="search-item-sub">{hit.pop.toLocaleString()} →</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {mode === "trace" && (
+                <div className="case-chips">
+                  {SHOWCASE_CASES.map((c) => (
+                    <button
+                      key={c.id}
+                      className={`case-chip ${activePwsid === c.id ? "active" : ""}`}
+                      onClick={() => handleSelectTraceSystem(c.id, null, [], null)}
+                    >
+                      <span className="dot" style={{ background: c.dot }} />
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {showOnboardingHint && mode === "trace" && (
+                <div className="map-onboarding-hint">
+                  <span>Click or tap anywhere on the US map to trace that place&apos;s drinking water</span>
+                  <button
+                    type="button"
+                    className="hint-dismiss"
+                    onClick={() => setShowOnboardingHint(false)}
+                    aria-label="Dismiss hint"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
+
+              {baseMapStatus === "offline_fallback" && (
+                <div className="map-status-pill">
+                  <span>Local US vector map active (remote tiles unreachable)</span>
+                  <button onClick={() => setRetryTilesToken((n) => n + 1)}>Retry</button>
+                </div>
+              )}
+
+              {errorBanner && (
+                <div className="caveat-box" style={{ background: "var(--alert-soft)", color: "var(--alert)" }}>
+                  {errorBanner}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Inline Map Toast when tapping remote rural spot >50 mi from any wholesale-linked utility */}
+      {mapToast && !fullReportOpen && (
+        <div
+          className="map-toast"
+          style={{
+            left: Math.max(14, Math.min(mapToast.pos.x - 130, window.innerWidth - 310)),
+            top: Math.max(96, Math.min(mapToast.pos.y - 52, window.innerHeight - 120)),
+          }}
+        >
+          <span>{mapToast.text}</span>
+          <button type="button" className="hint-dismiss" onClick={() => setMapToast(null)} aria-label="Close notice">
+            ×
+          </button>
+        </div>
+      )}
+
+      {/* Compact Single-Line Bottom-Left Legend + Schematic Tooltip */}
+      {mode !== "audit" && !fullReportOpen && (
+        <div className="bottom-left">
+          {mode === "trace" && (
+            <div className="compare-bar">
+              <button
+                className={compareMode === "flat" ? "active flat" : ""}
+                onClick={() => setCompareMode("flat")}
+              >
+                Flat EPA
+              </button>
+              <button
+                className={compareMode === "graph" ? "active graph" : ""}
+                onClick={() => setCompareMode("graph")}
+              >
+                Relate Graph
+              </button>
+            </div>
+          )}
+          <div className="slim-legend-row">
+            <span className="leg-item">
+              <span className="dot" style={{ background: "var(--alert)" }} />
+              Violation / Cut
+            </span>
+            <span className="leg-item">
+              <span className="dot" style={{ background: "var(--amber)" }} />
+              Relay / Unknown
+            </span>
+            <span className="leg-item">
+              <span className="dot" style={{ background: "var(--water)" }} />
+              Tap / River
+            </span>
+            <span className="leg-item">
+              <span className="dot" style={{ background: "var(--safe)" }} />
+              Treated / Backup
+            </span>
+            <button
+              type="button"
+              className="schematic-tip-btn"
+              title="Verified EPA supply links (schematic route between real towns, not buried pipe GPS)"
+              onClick={() => setShowSchematicTip((v) => !v)}
+            >
+              i · Schematic
+            </button>
+            {showSchematicTip && (
+              <div className="schematic-popover">
+                Verified EPA supply links (schematic route between real towns, not buried pipe GPS). Click or tap anywhere on the map to trace that place.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Right Editorial Inspector Card (Desktop) / Collapsible Sheet (Mobile) / Full-Screen 2-Col Report */}
+      {mode !== "audit" && (
+        <InspectorCard
+          mode={mode}
+          trace={trace}
+          selectedStationIdx={selectedStationIdx}
+          onSelectStation={setSelectedStationIdx}
+          outage={outage}
+          outageCut={outageCut}
+          focusedOutageTownId={focusedOutageTownId}
+          outageContextNote={outageContextNote}
+          onFocusOutageTown={setFocusedOutageTownId}
+          onToggleOutageCut={() => setOutageCut((prev) => !prev)}
+          onSelectOutageHub={(hid) => handleSelectOutageHub(hid, true, null)}
+          hazardBox={hazardBox}
+          drawingBBox={drawingBBox}
+          onToggleDrawBBox={() => setDrawingBBox((v) => !v)}
+          onClearHazardBox={() => {
+            setHazardBox(null);
+            setFocusedOutageTownId(null);
+            setDrawingBBox(false);
+          }}
+          onInspectSystem={(pwsid) => handleSelectTraceSystem(pwsid, null, [], null, true)}
+          onSelectNearbyUtility={handleSelectNearbyUtility}
+          watershedHighlight={watershedHighlight}
+          locationMatchBadge={locationMatchBadge}
+          nearbyUtilities={nearbyUtilities}
+          sheetExpanded={sheetExpanded}
+          onToggleSheet={() => setSheetExpanded((v) => !v)}
+          fullReportOpen={fullReportOpen}
+          onOpenFullReport={() => setFullReportOpen(true)}
+          onCloseFullReport={() => setFullReportOpen(false)}
+          onLogoReset={handleLogoReset}
+        />
+      )}
+
+      {/* View 3: National Audit & Proof */}
+      {mode === "audit" && (
+        <AuditView
+          blindspots={blindspots}
+          elapsedMs={blindspotMs}
+          onInspectOnMap={(pwsid) => handleSelectTraceSystem(pwsid, null, [], null)}
+          onSimulateWholesaler={(hid) => handleSelectOutageHub(hid)}
+        />
+      )}
+
+      {/* Collapsible Live Relate WASM Cypher 25 Drawer */}
+      <CypherDrawer
+        cypher={activeCypher}
+        elapsedMs={activeElapsedMs}
+        summaryOutput={activeSummaryOut}
+        workerStatus={workerStatus}
+      />
+    </div>
+  );
+};
