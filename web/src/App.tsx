@@ -865,22 +865,20 @@ export const App: React.FC = () => {
             type="button"
             className={`mobile-legend-btn ${showMobileLegend ? "active" : ""}`}
             onClick={() => setShowMobileLegend((v) => !v)}
-            aria-label="Show map color legend"
+            aria-label="Map color key"
             aria-expanded={showMobileLegend}
             title="Map color key"
           >
-            <span className="mobile-legend-dots" aria-hidden="true">
-              <i style={{ background: "var(--alert)" }} />
-              <i style={{ background: "var(--amber)" }} />
-              <i style={{ background: "var(--safe)" }} />
-              <i style={{ background: "var(--water)" }} />
-            </span>
-            <span className="mobile-legend-i">i</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" />
+              <line x1="12" y1="11" x2="12" y2="16.5" />
+              <circle cx="12" cy="7.5" r="0.8" fill="currentColor" stroke="none" />
+            </svg>
           </button>
           {showMobileLegend && (
             <div className="mobile-legend-popover" role="dialog" aria-label="Map color key">
               <div className="mobile-legend-head">
-                <strong>{usOverviewActive ? "US Water Systems Key" : "Map Color Key"}</strong>
+                <strong>{usOverviewActive ? "Map Color Key" : "Route Color Key"}</strong>
                 <button
                   type="button"
                   className="hint-dismiss"
@@ -893,21 +891,21 @@ export const App: React.FC = () => {
               </div>
               {usOverviewActive ? (
                 <div className="mobile-legend-items">
-                  <div><span className="dot" style={{ background: "var(--alert)" }} /> <strong>Red:</strong> Open violation or hidden upstream</div>
-                  <div><span className="dot" style={{ background: "var(--amber)" }} /> <strong>Amber:</strong> Resolved, PFAS &gt; 2024 MCL, or mixed</div>
-                  <div><span className="dot" style={{ background: "var(--safe)" }} /> <strong>Green:</strong> Verified downstream re-treatment</div>
-                  <div><span className="dot" style={{ background: "var(--water)" }} /> <strong>Blue:</strong> Clean water (2022–2026)</div>
+                  <div><span className="dot" style={{ background: "var(--alert)" }} /> <strong>Red</strong> · Open or hidden upstream violation</div>
+                  <div><span className="dot" style={{ background: "var(--amber)" }} /> <strong>Amber</strong> · Resolved, PFAS &gt; MCL, or mixed</div>
+                  <div><span className="dot" style={{ background: "var(--safe)" }} /> <strong>Green</strong> · Verified re-treatment</div>
+                  <div><span className="dot" style={{ background: "var(--water)" }} /> <strong>Blue</strong> · Clean water (2022–2026)</div>
                 </div>
               ) : (
                 <div className="mobile-legend-items">
-                  <div><span className="dot" style={{ background: "var(--alert)" }} /> <strong>Red:</strong> Violation / Cut off</div>
-                  <div><span className="dot" style={{ background: "var(--amber)" }} /> <strong>Amber:</strong> Caution / Relay</div>
-                  <div><span className="dot" style={{ background: "var(--safe)" }} /> <strong>Green:</strong> Re-treated / Backup</div>
-                  <div><span className="dot" style={{ background: "var(--water)" }} /> <strong>Blue:</strong> Clean water / Source river</div>
+                  <div><span className="dot" style={{ background: "var(--alert)" }} /> <strong>Red</strong> · Violation or cut off</div>
+                  <div><span className="dot" style={{ background: "var(--amber)" }} /> <strong>Amber</strong> · Caution or relay</div>
+                  <div><span className="dot" style={{ background: "var(--safe)" }} /> <strong>Green</strong> · Re-treated or backup</div>
+                  <div><span className="dot" style={{ background: "var(--water)" }} /> <strong>Blue</strong> · Clean water or source river</div>
                 </div>
               )}
               <div className="mobile-legend-note">
-                Verified EPA supply links (schematic arcs between towns, not buried pipe GPS).
+                Verified EPA links (schematic arcs, not buried pipe GPS).
               </div>
             </div>
           )}

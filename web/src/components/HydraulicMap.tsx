@@ -755,6 +755,7 @@ function ensureCustomLayers(
     (window as any).__waterchainDotsRenderedCount = showDots
       ? Number((map as any).__waterchainDotsLoadedCount || 0)
       : 0;
+    map.triggerRepaint();
   } catch (err) {
     console.warn("MapLibre layer update note:", err);
   }
@@ -1085,6 +1086,27 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
         );
       });
 
+      // Ironclad fallback: if MapLibre fires `styledata` without `style.load` after setStyle(), re-attach custom layers immediately!
+      map.on("styledata", () => {
+        if (!map.getStyle()) return;
+        styleParsedRef.current = true;
+        if (!map.getLayer("us-overview-dots-layer") || !map.getSource("us-overview-dots")) {
+          (map as any).__waterchainDotsLoadedCount = 0;
+          ensureCustomLayers(
+            map,
+            watershedRef.current,
+            showRiverRef.current,
+            boundaryRef.current,
+            usOverviewRef.current,
+            modeRef.current,
+            hazardBoxRef.current,
+            lastSourceWaterSigRef,
+            overviewGeoRef.current,
+            true
+          );
+        }
+      });
+
       // Safety net: if dots decoded while a style transition was settling, attach them on idle immediately!
       const refreshBoundedSourceWater = () => {
         if (
@@ -1183,6 +1205,7 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
         return;
       }
       (window as any).__waterchainTilesReady = false;
+      (window as any).__waterchainDotsRenderedCount = 0;
       (window as any).__waterchainRemoteStyleLoaded = true;
       styleParsedRef.current = false;
       map.setStyle(styleJson, { diff: false });
