@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { relateClient } from "./lib/relateClient";
 import type {
   AppMode,
@@ -12,11 +12,12 @@ import type {
 } from "./types";
 import { HydraulicMap } from "./components/HydraulicMap";
 import { InspectorCard, type LocationMatchBadge } from "./components/InspectorCard";
-import { AuditView } from "./components/AuditView";
 import { CypherDrawer } from "./components/CypherDrawer";
 import { BrandDropIcon, SearchLensIcon } from "./icons/InfraIcons";
 import { resolveSourceWaterHighlight } from "./data/sourceWaterRivers";
 import type { ServedZoneCircle } from "./types";
+
+const AuditView = lazy(() => import("./components/AuditView").then((m) => ({ default: m.AuditView })));
 
 const SHOWCASE_CASES = [
   { id: "TX1050002", label: "Kyle, TX", dot: "var(--alert)" },
@@ -81,7 +82,6 @@ export const App: React.FC = () => {
   const [searchText, setSearchText] = useState<string>("");
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
   const [searchSeedOnly, setSearchSeedOnly] = useState<boolean>(true);
-  const [overviewGeoJson, setOverviewGeoJson] = useState<GeoJSON.FeatureCollection | null>(null);
   // Bumped STRICTLY AFTER async trace/outage resolves so camera NEVER jumps back to stale town!
   const [cameraFitToken, setCameraFitToken] = useState<number>(0);
   const [flyAllUsToken, setFlyAllUsToken] = useState<number>(0);
@@ -207,17 +207,11 @@ export const App: React.FC = () => {
     window.history.replaceState(null, "", nextRelative);
   }, [mode, activePwsid, outageHubId]);
 
-  // Load the 18,593-point GPU US overview constellation once worker is ready & refresh on OPFS upgrade
+  // Refresh active view ONLY if user explicitly upgrades to full OPFS store while viewing a system
   useEffect(() => {
     const prev = prevStageRef.current;
     prevStageRef.current = workerStatus.stage;
     if (prev === workerStatus.stage) return;
-    if (workerStatus.stage === "seed" || workerStatus.stage === "full") {
-      relateClient
-        .getGeoPoints()
-        .then((res) => setOverviewGeoJson(res.geojson))
-        .catch(() => {});
-    }
     if (workerStatus.stage === "full") {
       if (modeRef.current === "audit") loadBlindspots();
       if (activePwsidRef.current) loadTrace(activePwsidRef.current, false);
@@ -610,7 +604,6 @@ export const App: React.FC = () => {
         onBaseMapStatus={setBaseMapStatus}
         retryTilesToken={retryTilesToken}
         paused={fullReportOpen || mode === "audit"}
-        overviewGeoJson={overviewGeoJson}
       />
 
       {/* Unified Top HUD Container — ALWAYS visible with ONE consistent Expand/Minimize button in the exact same slot */}
@@ -861,14 +854,24 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* View 3: National Audit & Proof */}
+      {/* View 3: National Audit & Proof (code-split via React.lazy so initial phone bundle stays lean) */}
       {mode === "audit" && (
-        <AuditView
-          blindspots={blindspots}
-          elapsedMs={blindspotMs}
-          onInspectOnMap={(pwsid) => handleSelectTraceSystem(pwsid, null, [], null)}
-          onSimulateWholesaler={(hid) => handleSelectOutageHub(hid)}
-        />
+        <Suspense
+          fallback={
+            <section className="audit-overlay">
+              <div className="audit-inner">
+                <p className="hero-lead">Loading National Audit &amp; Scientific Benchmark...</p>
+              </div>
+            </section>
+          }
+        >
+          <AuditView
+            blindspots={blindspots}
+            elapsedMs={blindspotMs}
+            onInspectOnMap={(pwsid) => handleSelectTraceSystem(pwsid, null, [], null)}
+            onSimulateWholesaler={(hid) => handleSelectOutageHub(hid)}
+          />
+        </Suspense>
       )}
 
       {/* Collapsible Live Relate WASM Cypher 25 Drawer */}

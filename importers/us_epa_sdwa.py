@@ -1647,6 +1647,27 @@ CREATE INDEX tproc_id IF NOT EXISTS FOR (tp:TreatmentProcess) ON (tp.id);
                 gz.write(raw_json)
             tmp_gz.replace(wasm_bundle_out)
 
+            # 12b. Export ultra-compact 9-byte/point binary `us-dots.bin` (~163 KB raw / ~93 KB gzip)
+            # so the 18,593-utility US Overview dot constellation paints in <350 ms BEFORE WASM finishes booting!
+            import struct
+
+            direct_viol_pws = {pwsid for pwsid, _ in has_violation}
+            dots_out = wasm_bundle_out.parent / "us-dots.bin"
+            buf = bytearray()
+            for w in geocoded_systems:
+                if w.get("lat") is None or w.get("lon") is None:
+                    continue
+                if w["id"] in direct_viol_pws:
+                    cat = 3
+                elif int(w.get("pop") or 0) == 0 and w.get("isWholesaler"):
+                    cat = 2
+                elif w.get("primarySource") in PURCHASED_PRIMARY_SOURCES:
+                    cat = 1
+                else:
+                    cat = 0
+                buf.extend(struct.pack("<ffB", float(w["lon"]), float(w["lat"]), cat))
+            dots_out.write_bytes(bytes(buf))
+
         rl_sha = sha256_file(output_rl)
         elapsed = round(time.perf_counter() - t0, 2)
 

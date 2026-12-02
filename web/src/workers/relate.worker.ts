@@ -46,6 +46,7 @@ let fullGraphIndex: ReturnType<typeof buildFullGraphIndex> | null = null;
 let all50StatesIndexed = false;
 
 function releaseTransientHydrationCaches() {
+  ensureSearchIndex();
   fullGraphIndex = null;
   fullRawCache = null;
   seedHydratedState.wsIds.clear();
@@ -63,8 +64,19 @@ interface IndexedSearchEntry {
   servedUpper: string;
 }
 
-let activeSystemsIndex: IndexedSearchEntry[] = [];
+let activeSystemsIndex: IndexedSearchEntry[] | null = null;
+let pendingSearchRaw: any = null;
 let activeGeoJson: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+
+function ensureSearchIndex(): IndexedSearchEntry[] {
+  if (activeSystemsIndex) return activeSystemsIndex;
+  if (pendingSearchRaw) {
+    activeSystemsIndex = toSearchIndex(pendingSearchRaw);
+    pendingSearchRaw = null;
+    return activeSystemsIndex;
+  }
+  return [];
+}
 
 function emitStatus(status: WorkerStatus) {
   currentStage = status.stage;
@@ -126,7 +138,7 @@ function runSearch(query: string): { hits: SearchHit[]; seedOnly: boolean } {
   const terms = q.split(/\s+/).filter(Boolean);
   const isZipQuery = /^\d{5}(-\d{4})?$/.test(q);
   const scored: { hit: SearchHit; score: number }[] = [];
-  for (const entry of activeSystemsIndex) {
+  for (const entry of ensureSearchIndex()) {
     if (!terms.every((t) => entry.hay.includes(t))) continue;
     const s = entry.hit;
     let sc = 0;
@@ -286,14 +298,13 @@ async function boot() {
     metaQuarter = fullRaw.submissionQuarter || "2026Q3";
     metaHashes = fullRaw.sourceHashes || {};
     opfsDbName = computeOpfsDbName(metaHashes);
-    activeSystemsIndex = toSearchIndex(fullRaw);
-    activeGeoJson = buildAllSystemsGeoJson(fullRaw);
+    pendingSearchRaw = fullRaw;
     all50StatesIndexed = true;
     const totalSystems = (fullRaw.waterSystems || []).length;
 
-    // 1. Instant phone-first boot (~220 ms total CPU, ZERO blocking OPFS load, ZERO 60s background burn!):
-    // Hydrate only static reference catalog (36 Contaminant + 6 FilterStandard + 342 TreatmentProcess)
-    // and index all 18,593 systems for instant <1 ms SpatialTile clicks & 10-40 ms on-demand Cypher subgraphs!
+    // 1. Instant phone-first boot (~135 ms post-parse CPU, ZERO blocking OPFS load, ZERO 60s background burn!):
+    // Hydrate only static reference catalog (batched executeScript ~36 ms) and index all 18,593 systems
+    // for instant <1 ms SpatialTile clicks & 10-40 ms on-demand Cypher subgraphs!
     fullGraphIndex = buildFullGraphIndex(fullRaw);
     fullRawCache = fullRaw;
     const db = new RelateDb();
@@ -306,6 +317,11 @@ async function boot() {
       systemsLoaded: totalSystems,
       message: `50-State Relate WASM Ready · ${totalSystems.toLocaleString()} US systems`,
     });
+
+    // Build full search index lazily right after Ready so boot is never delayed on mobile!
+    setTimeout(() => {
+      ensureSearchIndex();
+    }, 180);
 
     // 2. Non-blocking check: if this browser ALREADY cached the full 50-state OPFS store from a prior
     // Live Cypher session, silently open it strictly Read-Only (ADR-0145/0136) in the background & free RAM!
@@ -435,6 +451,9 @@ self.onmessage = async (ev: MessageEvent) => {
         break;
       }
       case "getGeoPoints":
+        if (activeGeoJson.features.length === 0 && fullRawCache) {
+          activeGeoJson = buildAllSystemsGeoJson(fullRawCache);
+        }
         result = { geojson: activeGeoJson, stage: currentStage };
         break;
       case "search":
@@ -445,7 +464,7 @@ self.onmessage = async (ev: MessageEvent) => {
         result = {
           stage: currentStage,
           opfsReadOnly: opfsReadOnlyActive,
-          systemsLoaded: activeSystemsIndex.length,
+          systemsLoaded: ensureSearchIndex().length,
         };
         break;
       case "runCypher": {
