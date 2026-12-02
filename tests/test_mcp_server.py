@@ -174,7 +174,10 @@ def test_domain_mcp_server_stdio_protocol_and_toon_savings():
                         if "id" in msg:
                             by_id[msg["id"]] = msg
     finally:
-        proc.stdin.close()
+        try:
+            proc.stdin.close()
+        except BrokenPipeError:
+            pass
         try:
             proc.wait(timeout=5)
         except subprocess.TimeoutExpired:

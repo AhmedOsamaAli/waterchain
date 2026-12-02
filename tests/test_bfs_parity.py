@@ -379,7 +379,9 @@ def test_offline_spatial_tile_index_and_self_supplied_cities():
         db_path=DEFAULT_DB_PATH,
         params={"tileKeys": tile_keys(42.8864, -78.8784), "lat": 42.8864, "lon": -78.8784},
     )
-    assert "RANGE INDEX t:SpatialTile(key)" in plan, f"Expected RANGE INDEX seek on SpatialTile(key), got:\n{plan}"
+    assert (
+        "NodeByLabelSeek" in plan and "RANGE INDEX" in plan and "t:SpatialTile(key)" in plan
+    ), f"Expected RANGE INDEX seek on SpatialTile(key), got:\n{plan}"
     assert "MissingIndex" not in plan, f"Unexpected MissingIndex notification:\n{plan}"
 
     r_kyle = run_cypher(

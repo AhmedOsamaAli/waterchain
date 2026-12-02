@@ -196,10 +196,15 @@ def tool_run_readonly_cypher(cypher: str, mode: str = "toon", db_path: Path = DE
 
 
 def run_stdio_server(db_path: Path = DEFAULT_DB_PATH) -> None:
-    """Start the MCP stdio server using the official `mcp` FastMCP runtime."""
-    from mcp.server.fastmcp import FastMCP
+    """Start the MCP stdio server using the official `mcp` runtime (compatible with mcp 1.x and 2.x)."""
+    try:
+        from mcp.server.fastmcp import FastMCP
 
-    mcp = FastMCP("waterchain-relate")
+        mcp = FastMCP("waterchain-relate")
+    except ImportError:
+        from mcp.server.mcpserver import MCPServer
+
+        mcp = MCPServer("waterchain-relate")
 
     @mcp.tool()
     def search_water_systems(query: str) -> str:
