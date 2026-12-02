@@ -87,14 +87,16 @@ const raw = JSON.parse(zlib.gunzipSync(fs.readFileSync(WASM_GZ)).toString("utf8"
 await hydrateBundleIntoDb(db, raw, { yieldBetweenChunks: false });
 console.log(`Production full-graph hydration completed in ${((performance.now() - tStart) / 1000).toFixed(2)}s.`);
 
-const checks = [
+  const checks = [
   {
-    name: "Full Graph Node & Relationship Counts (including TreatmentPlant & FOR_CONTAMINANT)",
+    name: "Full Graph Node & Relationship Counts (including TreatmentPlant, TreatmentProcess & FOR_CONTAMINANT)",
     cypher: `
       MATCH (w:WaterSystem) WITH count(w) AS ws
       MATCH (tp:TreatmentPlant) WITH ws, count(tp) AS tps
-      MATCH (:Violation)-[fc:FOR_CONTAMINANT]->(:Contaminant) WITH ws, tps, count(fc) AS fcs
-      MATCH (src:WaterSource) RETURN ws, tps, fcs, count(src) AS srcs
+      MATCH (tproc:TreatmentProcess) WITH ws, tps, count(tproc) AS tprocs
+      MATCH (:WaterSystem)-[htp:HAS_TREATMENT_PROCESS]->(:TreatmentProcess) WITH ws, tps, tprocs, count(htp) AS htps
+      MATCH (:Violation)-[fc:FOR_CONTAMINANT]->(:Contaminant) WITH ws, tps, tprocs, htps, count(fc) AS fcs
+      MATCH (src:WaterSource) RETURN ws, tps, tprocs, htps, fcs, count(src) AS srcs
     `,
     params: {},
   },

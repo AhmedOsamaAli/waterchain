@@ -6,6 +6,31 @@ import { getMarkerSvgMarkup } from "../icons/InfraIcons";
 import type { SourceWaterHighlight } from "../data/sourceWaterRivers";
 import { US_STATES_GEOJSON } from "../data/usStates";
 
+// Eagerly prefetch OpenFreeMap Positron style at module load (t = 0 ms, parallel with WASM!)
+// Eliminates double setStyle() blank flash and cuts first-tile map paint by ~1.5-2.5 seconds on mobile & desktop.
+let cachedPositronStyle: any = null;
+function fetchPositronStyle(timeoutMs = 7000): Promise<any | null> {
+  if (cachedPositronStyle) return Promise.resolve(cachedPositronStyle);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  return fetch("https://tiles.openfreemap.org/styles/positron", { signal: ctrl.signal })
+    .then((r) => {
+      clearTimeout(timer);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
+    .then((styleJson) => {
+      cachedPositronStyle = styleJson;
+      return styleJson;
+    })
+    .catch(() => {
+      clearTimeout(timer);
+      return null;
+    });
+}
+const initialPositronPromise: Promise<any | null> =
+  typeof window !== "undefined" ? fetchPositronStyle(7000) : Promise.resolve(null);
+
 export interface MapPickedCandidate {
   id: string;
   name: string;
@@ -107,6 +132,8 @@ interface HydraulicMapProps {
   onMapTap: (lat: number, lon: number, screenPos: { x: number; y: number }) => void;
   onBaseMapStatus: (status: "local" | "loading_remote" | "remote_ready" | "offline_fallback") => void;
   retryTilesToken: number;
+  paused?: boolean;
+  overviewGeoJson?: GeoJSON.FeatureCollection | null;
 }
 
 function sampleArc(p1: [number, number], p2: [number, number], bend = 0.16, steps = 54): [number, number][] {
@@ -548,7 +575,8 @@ function ensureCustomLayers(
   usOverview: boolean,
   mode: AppMode,
   hazardBox: HazardBoxResult | null,
-  lastSourceWaterSigRef: React.MutableRefObject<string>
+  lastSourceWaterSigRef: React.MutableRefObject<string>,
+  overviewGeoJson: GeoJSON.FeatureCollection | null
 ) {
   try {
     if (map.getLayer("background") && map.getLayer("water")) {
@@ -663,6 +691,58 @@ function ensureCustomLayers(
         paint: { "line-color": "#C93326", "line-width": 2.4, "line-dasharray": [4, 3] },
       });
     }
+
+    // Subtle persistent US state outlines at national zoom (prevents blank flash while remote Positron tiles load on phones!)
+    if (!map.getSource("us-states-outline")) {
+      map.addSource("us-states-outline", {
+        type: "geojson",
+        data: US_STATES_GEOJSON as any,
+      });
+    }
+    if (!map.getLayer("us-states-outline-line")) {
+      map.addLayer({
+        id: "us-states-outline-line",
+        type: "line",
+        source: "us-states-outline",
+        maxzoom: 6.2,
+        paint: { "line-color": "#BEB6A6", "line-width": 1.0, "line-opacity": 0.65 },
+      });
+    }
+
+    // 50-state living GPU dot constellation on US Overview landing (zero DOM overhead, clears when tracing!)
+    const dotsData = usOverview && mode === "trace" && overviewGeoJson ? overviewGeoJson : EMPTY_FC;
+    if (!map.getSource("us-overview-dots")) {
+      map.addSource("us-overview-dots", {
+        type: "geojson",
+        data: dotsData as any,
+      });
+    } else {
+      (map.getSource("us-overview-dots") as maplibregl.GeoJSONSource).setData(dotsData as any);
+    }
+    if (!map.getLayer("us-overview-dots-layer")) {
+      map.addLayer({
+        id: "us-overview-dots-layer",
+        type: "circle",
+        source: "us-overview-dots",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 2.3, 1.5, 4.5, 2.5, 7, 4.0],
+          "circle-color": [
+            "match",
+            ["get", "riskCat"],
+            "alert",
+            "#C93326",
+            "amber",
+            "#B8650A",
+            "water",
+            "#0F6FB8",
+            "#157E53",
+          ],
+          "circle-opacity": 0.68,
+          "circle-stroke-width": 0.4,
+          "circle-stroke-color": "rgba(253, 251, 247, 0.55)",
+        },
+      });
+    }
   } catch (err) {
     console.warn("MapLibre layer update note:", err);
   }
@@ -691,12 +771,17 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
   onMapTap,
   onBaseMapStatus,
   retryTilesToken,
+  paused = false,
+  overviewGeoJson = null,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const pipeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const pipesRef = useRef<ActivePipe[]>([]);
+  const syncPipeLoopRef = useRef<(() => void) | null>(null);
+  const pausedRef = useRef<boolean>(paused);
+  const overviewGeoRef = useRef<GeoJSON.FeatureCollection | null>(overviewGeoJson);
   const modeRef = useRef<AppMode>(mode);
   const drawingRef = useRef<boolean>(drawingBBox);
   const watershedRef = useRef<SourceWaterHighlight | null>(watershedHighlight);
@@ -720,6 +805,8 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
   const [dragCurr, setDragCurr] = useState<{ x: number; y: number } | null>(null);
 
   modeRef.current = mode;
+  pausedRef.current = paused;
+  overviewGeoRef.current = overviewGeoJson;
   drawingRef.current = drawingBBox;
   watershedRef.current = watershedHighlight;
   boundaryRef.current = servedZoneCircle;
@@ -730,14 +817,19 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
   // 1. Initialize clean editorial MapLibre GL with ZERO-DELAY local US States style + imperative StrictMode-safe pipe canvas!
   useEffect(() => {
     if (!mapContainerRef.current) return;
+    const isMob = window.innerWidth <= 820;
+    const bootedWithRemote = Boolean(cachedPositronStyle);
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
-      style: LOCAL_INSTANT_STYLE,
-      center: [-97.86, 29.85],
-      zoom: 9.2,
+      style: cachedPositronStyle || LOCAL_INSTANT_STYLE,
+      center: isMob ? [-96.5, 38.5] : [-88.5, 38.4],
+      zoom: isMob ? 2.35 : 3.7,
+      fadeDuration: 0,
       preserveDrawingBuffer: true,
       attributionControl: false,
     });
+    (window as any).__waterchainTilesReady = false;
+    (window as any).__waterchainRemoteStyleLoaded = bootedWithRemote;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-left");
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 100, unit: "imperial" }), "bottom-left");
     mapRef.current = map;
@@ -749,6 +841,115 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
 
     let rafId = 0;
     const t0 = performance.now();
+    const reducedMotionMq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+
+    const drawPipesFrame = (now: number, animate: boolean) => {
+      const c = pipeCanvasRef.current;
+      const ctx = c?.getContext("2d");
+      if (!ctx || !c) return;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      if (modeRef.current === "audit" || pausedRef.current || pipesRef.current.length === 0) return;
+
+      const elapsed = animate ? (now - t0) / 1000 : 0;
+      for (const pipe of pipesRef.current) {
+        const pts = pipe.coords.map((ll) => map.project(ll));
+        if (pts.length < 2) continue;
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y + 2);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y + 2);
+        ctx.strokeStyle = "rgba(19,26,34,0.16)";
+        ctx.lineWidth = 10.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.strokeStyle = pipe.state === "dry" ? "#8E877B" : "#22303D";
+        ctx.lineWidth = 8.8;
+        ctx.stroke();
+
+        ctx.strokeStyle = pipe.state === "dry" ? "#ECE8DE" : "#F3F8FC";
+        ctx.lineWidth = 5.8;
+        ctx.stroke();
+
+        if (pipe.state === "dry") {
+          ctx.setLineDash([5, 7]);
+          ctx.strokeStyle = "rgba(201,51,38,0.72)";
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          ctx.strokeStyle = pipe.color;
+          ctx.lineWidth = 4.6;
+          ctx.stroke();
+
+          ctx.setLineDash([12, 16]);
+          ctx.lineDashOffset = animate ? -(elapsed * 52) : 0;
+          ctx.strokeStyle = pipe.glow;
+          ctx.lineWidth = 2.3;
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const chevrons = 3;
+          for (let k = 0; k < chevrons; k++) {
+            const t = animate ? (elapsed * pipe.speed + k / chevrons) % 1 : (0.2 + k * 0.3);
+            if (t < 0.08 || t > 0.92) continue;
+            const s = samplePointAndAngle(pts, t);
+            ctx.save();
+            ctx.translate(s.x, s.y);
+            ctx.rotate(s.angle);
+            ctx.beginPath();
+            ctx.moveTo(-5.2, -4.0);
+            ctx.lineTo(4.4, 0);
+            ctx.lineTo(-5.2, 4.0);
+            ctx.lineTo(-2.0, 0);
+            ctx.closePath();
+            ctx.fillStyle = "#FDFBF7";
+            ctx.fill();
+            ctx.lineWidth = 1.1;
+            ctx.strokeStyle = pipe.color;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      }
+    };
+
+    const shouldAnimate = () =>
+      !document.hidden &&
+      !pausedRef.current &&
+      modeRef.current !== "audit" &&
+      !(reducedMotionMq && reducedMotionMq.matches) &&
+      pipesRef.current.some((p) => p.state !== "dry");
+
+    const tick = (now: number) => {
+      if (!shouldAnimate()) {
+        rafId = 0;
+        drawPipesFrame(now, false);
+        return;
+      }
+      drawPipesFrame(now, true);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const syncPipeLoop = () => {
+      if (shouldAnimate()) {
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      } else {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        drawPipesFrame(performance.now(), false);
+      }
+    };
+    syncPipeLoopRef.current = syncPipeLoop;
 
     const resizeCanvas = () => {
       const c = pipeCanvasRef.current;
@@ -758,8 +959,11 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
       c.height = Math.max(1, Math.floor(window.innerHeight * dpr));
       const ctx = c.getContext("2d");
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!rafId) drawPipesFrame(performance.now(), false);
     };
     window.addEventListener("resize", resizeCanvas);
+    document.addEventListener("visibilitychange", syncPipeLoop);
+    reducedMotionMq?.addEventListener?.("change", syncPipeLoop);
 
     const mountPipeCanvas = () => {
       const mapEl = mapContainerRef.current;
@@ -769,6 +973,10 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
       }
       resizeCanvas();
     };
+
+    map.on("move", () => {
+      if (!rafId) drawPipesFrame(performance.now(), false);
+    });
 
     map.on("load", () => {
       mountPipeCanvas();
@@ -781,91 +989,12 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
         usOverviewRef.current,
         modeRef.current,
         hazardBoxRef.current,
-        lastSourceWaterSigRef
+        lastSourceWaterSigRef,
+        overviewGeoRef.current
       );
       setMapReady(true);
-      onBaseMapStatus("local");
-
-      const renderPipes = (now: number) => {
-        const c = pipeCanvasRef.current;
-        const ctx = c?.getContext("2d");
-        if (ctx && c) {
-          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-          if (modeRef.current !== "audit" && pipesRef.current.length > 0) {
-            const elapsed = (now - t0) / 1000;
-            for (const pipe of pipesRef.current) {
-              const pts = pipe.coords.map((ll) => map.project(ll));
-              if (pts.length < 2) continue;
-
-              ctx.save();
-              ctx.lineCap = "round";
-              ctx.lineJoin = "round";
-
-              ctx.beginPath();
-              ctx.moveTo(pts[0].x, pts[0].y + 2);
-              for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y + 2);
-              ctx.strokeStyle = "rgba(19,26,34,0.16)";
-              ctx.lineWidth = 10.5;
-              ctx.stroke();
-
-              ctx.beginPath();
-              ctx.moveTo(pts[0].x, pts[0].y);
-              for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-              ctx.strokeStyle = pipe.state === "dry" ? "#8E877B" : "#22303D";
-              ctx.lineWidth = 8.8;
-              ctx.stroke();
-
-              ctx.strokeStyle = pipe.state === "dry" ? "#ECE8DE" : "#F3F8FC";
-              ctx.lineWidth = 5.8;
-              ctx.stroke();
-
-              if (pipe.state === "dry") {
-                ctx.setLineDash([5, 7]);
-                ctx.strokeStyle = "rgba(201,51,38,0.72)";
-                ctx.lineWidth = 2.4;
-                ctx.stroke();
-                ctx.setLineDash([]);
-              } else {
-                ctx.strokeStyle = pipe.color;
-                ctx.lineWidth = 4.6;
-                ctx.stroke();
-
-                ctx.setLineDash([12, 16]);
-                ctx.lineDashOffset = -(elapsed * 52);
-                ctx.strokeStyle = pipe.glow;
-                ctx.lineWidth = 2.3;
-                ctx.stroke();
-                ctx.setLineDash([]);
-
-                const chevrons = 3;
-                for (let k = 0; k < chevrons; k++) {
-                  const t = (elapsed * pipe.speed + k / chevrons) % 1;
-                  if (t < 0.08 || t > 0.92) continue;
-                  const s = samplePointAndAngle(pts, t);
-                  ctx.save();
-                  ctx.translate(s.x, s.y);
-                  ctx.rotate(s.angle);
-                  ctx.beginPath();
-                  ctx.moveTo(-5.2, -4.0);
-                  ctx.lineTo(4.4, 0);
-                  ctx.lineTo(-5.2, 4.0);
-                  ctx.lineTo(-2.0, 0);
-                  ctx.closePath();
-                  ctx.fillStyle = "#FDFBF7";
-                  ctx.fill();
-                  ctx.lineWidth = 1.1;
-                  ctx.strokeStyle = pipe.color;
-                  ctx.stroke();
-                  ctx.restore();
-                }
-              }
-              ctx.restore();
-            }
-          }
-        }
-        rafId = requestAnimationFrame(renderPipes);
-      };
-      rafId = requestAnimationFrame(renderPipes);
+      onBaseMapStatus(bootedWithRemote ? "remote_ready" : "local");
+      syncPipeLoop();
     });
 
     map.on("style.load", () => {
@@ -880,12 +1009,16 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
         usOverviewRef.current,
         modeRef.current,
         hazardBoxRef.current,
-        lastSourceWaterSigRef
+        lastSourceWaterSigRef,
+        overviewGeoRef.current
       );
     });
 
     // Re-extract spatially-bounded river/lake GeoJSON after vector tiles settle — memoized by signature so ZERO infinite idle loops!
     const refreshBoundedSourceWater = () => {
+      if ((window as any).__waterchainRemoteStyleLoaded && map.areTilesLoaded()) {
+        (window as any).__waterchainTilesReady = true;
+      }
       if (!map.getSource("source-water-geojson")) return;
       const feats = extractBoundedSourceWater(
         map,
@@ -921,8 +1054,11 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
 
     return () => {
       if (sdTimer) window.clearTimeout(sdTimer);
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
+      syncPipeLoopRef.current = null;
       window.removeEventListener("resize", resizeCanvas);
+      document.removeEventListener("visibilitychange", syncPipeLoop);
+      reducedMotionMq?.removeEventListener?.("change", syncPipeLoop);
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
       pipeCanvas.remove();
@@ -932,33 +1068,30 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
     };
   }, []);
 
-  // 2. Progressively upgrade to OpenFreeMap Positron vector tiles (never blocks initial render!)
+  // 2. Progressively upgrade to OpenFreeMap Positron vector tiles using the t=0ms prefetched promise!
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
+    if ((window as any).__waterchainRemoteStyleLoaded && retryTilesToken === 0) {
+      onBaseMapStatus("remote_ready");
+      return;
+    }
     let cancelled = false;
     onBaseMapStatus("loading_remote");
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 7000);
-    fetch("https://tiles.openfreemap.org/styles/positron", { signal: ctrl.signal })
-      .then((r) => {
-        clearTimeout(timer);
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((styleJson) => {
-        if (cancelled || !mapRef.current) return;
-        map.setStyle(styleJson);
-        onBaseMapStatus("remote_ready");
-      })
-      .catch(() => {
-        clearTimeout(timer);
-        if (!cancelled) onBaseMapStatus("offline_fallback");
-      });
+    const stylePromise = retryTilesToken === 0 ? initialPositronPromise : fetchPositronStyle(7000);
+    stylePromise.then((styleJson) => {
+      if (cancelled || !mapRef.current) return;
+      if (!styleJson) {
+        onBaseMapStatus("offline_fallback");
+        return;
+      }
+      (window as any).__waterchainTilesReady = false;
+      (window as any).__waterchainRemoteStyleLoaded = true;
+      map.setStyle(styleJson);
+      onBaseMapStatus("remote_ready");
+    });
     return () => {
       cancelled = true;
-      clearTimeout(timer);
-      ctrl.abort();
     };
   }, [mapReady, retryTilesToken]);
 
@@ -975,15 +1108,17 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
       usOverviewActive,
       mode,
       hazardBox,
-      lastSourceWaterSigRef
+      lastSourceWaterSigRef,
+      overviewGeoJson
     );
-  }, [mapReady, watershedHighlight, servedZoneCircle, usOverviewActive, mode, compareMode, hazardBox]);
+  }, [mapReady, watershedHighlight, servedZoneCircle, usOverviewActive, mode, compareMode, hazardBox, overviewGeoJson]);
 
   // 4. Fly to full US overview when user clicks "All US" or WaterChain logo (and clear overlays immediately!)
   useEffect(() => {
     if (!mapReady || !mapRef.current || flyToAllUsToken === 0) return;
     setSourceWaterFeatures(mapRef.current, [], lastSourceWaterSigRef, false);
-    mapRef.current.flyTo({ center: [-96.0, 38.6], zoom: 3.7, duration: 850 });
+    const isMob = window.innerWidth <= 820;
+    mapRef.current.flyTo({ center: isMob ? [-96.5, 38.5] : [-88.5, 38.4], zoom: isMob ? 2.35 : 3.7, duration: 850 });
   }, [flyToAllUsToken, mapReady]);
 
   // 4b. Gentle pan ONLY if a focused Tab-2 town is outside the current map viewport (never yanks on-screen towns!)
@@ -1508,7 +1643,8 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
     }
 
     fitBoundsIfRequested(bounds);
-  }, [mapReady, mode, compareMode, trace, selectedStationIdx, outage, outageCut, focusedOutageTownId, hazardBox, usOverviewActive, cameraFitToken]);
+    syncPipeLoopRef.current?.();
+  }, [mapReady, mode, compareMode, trace, selectedStationIdx, outage, outageCut, focusedOutageTownId, hazardBox, usOverviewActive, cameraFitToken, paused]);
 
   // Unified Pointer Events (mouse + touch!) for Geospatial Hazard Box drawing
   const handlePointerDown = (e: React.PointerEvent) => {

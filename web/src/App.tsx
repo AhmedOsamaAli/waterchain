@@ -14,7 +14,7 @@ import { HydraulicMap } from "./components/HydraulicMap";
 import { InspectorCard, type LocationMatchBadge } from "./components/InspectorCard";
 import { AuditView } from "./components/AuditView";
 import { CypherDrawer } from "./components/CypherDrawer";
-import { BrandDropIcon, CollapseMapIcon, ExpandMapIcon, SearchLensIcon } from "./icons/InfraIcons";
+import { BrandDropIcon, SearchLensIcon } from "./icons/InfraIcons";
 import { resolveSourceWaterHighlight } from "./data/sourceWaterRivers";
 import type { ServedZoneCircle } from "./types";
 
@@ -25,11 +25,31 @@ const SHOWCASE_CASES = [
   { id: "TX0840003", label: "Galveston, TX", dot: "var(--safe)" },
 ];
 
+const VALID_PWSID_RE = /^[A-Z0-9]{5,12}$/i;
+
+function readInitialUrlState(): {
+  mode: AppMode;
+  pwsid: string | null;
+  hub: string | null;
+} {
+  if (typeof window === "undefined") return { mode: "trace", pwsid: null, hub: null };
+  const sp = new URLSearchParams(window.location.search);
+  const rawMode = (sp.get("mode") || "").toLowerCase();
+  const rawPwsid = (sp.get("pwsid") || "").trim().toUpperCase();
+  const rawHub = (sp.get("hub") || "").trim().toUpperCase();
+  const pwsid = VALID_PWSID_RE.test(rawPwsid) ? rawPwsid : null;
+  const hub = VALID_PWSID_RE.test(rawHub) ? rawHub : null;
+  if (rawMode === "audit") return { mode: "audit", pwsid, hub };
+  if (rawMode === "outage" || hub) return { mode: "outage", pwsid, hub: hub || pwsid || "MI0002838" };
+  return { mode: "trace", pwsid, hub: null };
+}
+
 export const App: React.FC = () => {
-  const [mode, setMode] = useState<AppMode>("trace");
+  const initialUrl = useMemo(() => readInitialUrlState(), []);
+  const [mode, setMode] = useState<AppMode>(initialUrl.mode);
   const [compareMode, setCompareMode] = useState<"flat" | "graph">("graph");
-  const [activePwsid, setActivePwsid] = useState<string>("TX1050002");
-  const [outageHubId, setOutageHubId] = useState<string>("TX1050001");
+  const [activePwsid, setActivePwsid] = useState<string | null>(initialUrl.pwsid);
+  const [outageHubId, setOutageHubId] = useState<string>(initialUrl.hub || "MI0002838");
   const [selectedStationIdx, setSelectedStationIdx] = useState<number>(0);
 
   const [trace, setTrace] = useState<TraceResult | null>(null);
@@ -37,7 +57,9 @@ export const App: React.FC = () => {
   const [outageCut, setOutageCut] = useState<boolean>(false);
   const [focusedOutageTownId, setFocusedOutageTownId] = useState<string | null>(null);
   const [outageContextNote, setOutageContextNote] = useState<string | null>(null);
-  const [usOverviewActive, setUsOverviewActive] = useState<boolean>(false);
+  const [usOverviewActive, setUsOverviewActive] = useState<boolean>(
+    initialUrl.mode === "trace" && initialUrl.pwsid === null
+  );
   const [hazardBox, setHazardBox] = useState<HazardBoxResult | null>(null);
   const [drawingBBox, setDrawingBBox] = useState<boolean>(false);
   const [blindspots, setBlindspots] = useState<BlindspotRow[]>([]);
@@ -59,6 +81,7 @@ export const App: React.FC = () => {
   const [searchText, setSearchText] = useState<string>("");
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
   const [searchSeedOnly, setSearchSeedOnly] = useState<boolean>(true);
+  const [overviewGeoJson, setOverviewGeoJson] = useState<GeoJSON.FeatureCollection | null>(null);
   // Bumped STRICTLY AFTER async trace/outage resolves so camera NEVER jumps back to stale town!
   const [cameraFitToken, setCameraFitToken] = useState<number>(0);
   const [flyAllUsToken, setFlyAllUsToken] = useState<number>(0);
@@ -74,7 +97,7 @@ export const App: React.FC = () => {
   const outageSeqRef = useRef<number>(0);
   const tapSeqRef = useRef<number>(0);
   const prevStageRef = useRef<WorkerStatus["stage"]>("booting");
-  const activePwsidRef = useRef<string>(activePwsid);
+  const activePwsidRef = useRef<string | null>(activePwsid);
   const modeRef = useRef<AppMode>(mode);
   const outageHubIdRef = useRef<string>(outageHubId);
   const toastTimerRef = useRef<number | null>(null);
@@ -152,22 +175,53 @@ export const App: React.FC = () => {
     } catch {}
   }, []);
 
-  // Initial load of default Kyle TX (fits camera once loaded)
+  // Deep-link initial URL state ONLY when a specific pwsid/hub/audit is requested;
+  // otherwise open directly onto the clean, unobstructed Full US Map (zero initial trace lag on phones!).
   useEffect(() => {
-    loadTrace("TX1050002", true);
-  }, [loadTrace]);
+    if (initialUrl.mode === "audit") {
+      loadBlindspots();
+    } else if (initialUrl.mode === "outage" && initialUrl.hub) {
+      loadOutage(initialUrl.hub, true);
+    } else if (initialUrl.pwsid) {
+      loadTrace(initialUrl.pwsid, true);
+    }
+  }, [initialUrl, loadTrace, loadOutage, loadBlindspots]);
 
-  // Refresh blindspots & active data ONLY on real Stage-1 / Stage-2 transitions (NEVER on every click!)
+  // Keep browser URL cleanly shareable (?pwsid=... / ?mode=outage&hub=... / ?mode=audit)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("mode");
+    url.searchParams.delete("pwsid");
+    url.searchParams.delete("hub");
+    if (mode === "audit") {
+      url.searchParams.set("mode", "audit");
+    } else if (mode === "outage") {
+      url.searchParams.set("mode", "outage");
+      if (outageHubId) url.searchParams.set("hub", outageHubId);
+    } else if (activePwsid) {
+      url.searchParams.set("pwsid", activePwsid);
+    }
+    const nextSearch = url.searchParams.toString();
+    const nextRelative = `${url.pathname}${nextSearch ? `?${nextSearch}` : ""}${url.hash}`;
+    window.history.replaceState(null, "", nextRelative);
+  }, [mode, activePwsid, outageHubId]);
+
+  // Load the 18,593-point GPU US overview constellation once worker is ready & refresh on OPFS upgrade
   useEffect(() => {
     const prev = prevStageRef.current;
     prevStageRef.current = workerStatus.stage;
     if (prev === workerStatus.stage) return;
     if (workerStatus.stage === "seed" || workerStatus.stage === "full") {
-      loadBlindspots();
-      if (workerStatus.stage === "full") {
-        loadTrace(activePwsidRef.current, false);
-        if (modeRef.current === "outage") loadOutage(outageHubIdRef.current, false);
-      }
+      relateClient
+        .getGeoPoints()
+        .then((res) => setOverviewGeoJson(res.geojson))
+        .catch(() => {});
+    }
+    if (workerStatus.stage === "full") {
+      if (modeRef.current === "audit") loadBlindspots();
+      if (activePwsidRef.current) loadTrace(activePwsidRef.current, false);
+      if (modeRef.current === "outage") loadOutage(outageHubIdRef.current, false);
     }
   }, [workerStatus.stage, loadBlindspots, loadTrace, loadOutage]);
 
@@ -262,15 +316,21 @@ export const App: React.FC = () => {
     [loadTrace]
   );
 
-  // Clicking "All US" cleanly resets to US overview and clears all map overlays (pipes, markers, rivers, rings)!
+  // Clicking "All US" cleanly resets to the blank US overview map and closes open inspector panels!
   const handleFlyAllUs = useCallback(() => {
     setUsOverviewActive(true);
+    setFullReportOpen(false);
     setDrawingBBox(false);
     setMapToast(null);
     setServedZoneCircle(null);
     setLocationMatchBadge(null);
+    setNearbyUtilities([]);
     setFocusedOutageTownId(null);
     setHazardBox(null);
+    setActivePwsid(null);
+    setTrace(null);
+    setOutage(null);
+    setMode("trace");
     setFlyAllUsToken((n) => n + 1);
   }, []);
 
@@ -295,9 +355,9 @@ export const App: React.FC = () => {
       setHazardBox(null);
       setOutageCut(false);
       setOutageContextNote(null);
-      const targetHub = currentOriginHubId || outageHubId;
+      const targetHub = currentOriginHubId || outageHubId || "MI0002838";
       setOutageHubId(targetHub);
-      loadOutage(targetHub, false); // strictly preserve current camera!
+      loadOutage(targetHub, !outage); // fly only on first outage load from blank map, preserve camera otherwise!
     } else if (nextMode === "audit") {
       loadBlindspots();
     }
@@ -549,6 +609,8 @@ export const App: React.FC = () => {
         onMapTap={handleMapTap}
         onBaseMapStatus={setBaseMapStatus}
         retryTilesToken={retryTilesToken}
+        paused={fullReportOpen || mode === "audit"}
+        overviewGeoJson={overviewGeoJson}
       />
 
       {/* Unified Top HUD Container — ALWAYS visible with ONE consistent Expand/Minimize button in the exact same slot */}
@@ -582,38 +644,6 @@ export const App: React.FC = () => {
                 <span className="tab-short-lbl">3. Audit</span>
               </button>
             </nav>
-
-            <button
-              type="button"
-              className={`global-expand-btn ${fullReportOpen || mode === "audit" ? "active" : ""}`}
-              onClick={() => {
-                if (mode === "audit") {
-                  setMode("trace");
-                  setFullReportOpen(false);
-                } else {
-                  setFullReportOpen((v) => !v);
-                }
-              }}
-              title={
-                fullReportOpen || mode === "audit"
-                  ? "Minimize back to interactive map (Esc)"
-                  : "Expand panel to full screen"
-              }
-              aria-label={
-                fullReportOpen || mode === "audit"
-                  ? "Minimize panel to map"
-                  : "Expand panel to full screen"
-              }
-            >
-              {fullReportOpen || mode === "audit" ? (
-                <CollapseMapIcon size={15} />
-              ) : (
-                <ExpandMapIcon size={15} />
-              )}
-              <span className="global-expand-lbl">
-                {fullReportOpen || mode === "audit" ? "Minimize" : "Full Screen"}
-              </span>
-            </button>
           </div>
         </header>
 
@@ -790,11 +820,13 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* Right Editorial Inspector Card (Desktop) / Collapsible Sheet (Mobile) / Full-Screen 2-Col Report */}
+      {/* Right Editorial Inspector Card (Desktop) / Collapsible Sheet (Mobile) / Full-Screen 2-Col Report —
+          on initial load opens US Overview card (no specific city route pre-selected yet!) */}
       {mode !== "audit" && (
         <InspectorCard
           mode={mode}
           trace={trace}
+          activePwsid={activePwsid}
           selectedStationIdx={selectedStationIdx}
           onSelectStation={setSelectedStationIdx}
           outage={outage}
@@ -823,6 +855,7 @@ export const App: React.FC = () => {
           sheetExpanded={sheetExpanded}
           onToggleSheet={() => setSheetExpanded((v) => !v)}
           fullReportOpen={fullReportOpen}
+          onToggleFullReport={() => setFullReportOpen((v) => !v)}
           onCloseFullReport={() => setFullReportOpen(false)}
           onLogoReset={handleLogoReset}
         />

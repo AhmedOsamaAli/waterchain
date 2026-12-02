@@ -1,6 +1,6 @@
 {
   "totalCases": 40,
-  "elapsedSeconds": 7.61,
+  "elapsedSeconds": 1.4,
   "totals": {
     "flat_0hop": "5/40",
     "naive_1hop": "14/40",
@@ -55,7 +55,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 20.46
+        "elapsedMs": 5.81
       }
     },
     {
@@ -74,7 +74,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:OPEN",
         "pass": true,
-        "elapsedMs": 53.2
+        "elapsedMs": 11.68
       }
     },
     {
@@ -93,7 +93,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 4.98
+        "elapsedMs": 1.39
       }
     },
     {
@@ -112,7 +112,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 11.38
+        "elapsedMs": 3.72
       }
     },
     {
@@ -131,7 +131,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 11.4
+        "elapsedMs": 1.94
       }
     },
     {
@@ -150,7 +150,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 8.91
+        "elapsedMs": 1.74
       }
     },
     {
@@ -169,7 +169,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 7.64
+        "elapsedMs": 1.57
       }
     },
     {
@@ -188,7 +188,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 7.54
+        "elapsedMs": 1.39
       }
     },
     {
@@ -207,7 +207,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 9.51
+        "elapsedMs": 1.64
       }
     },
     {
@@ -226,7 +226,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 12.75
+        "elapsedMs": 6.05
       }
     },
     {
@@ -245,7 +245,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 14.43
+        "elapsedMs": 1.06
       }
     },
     {
@@ -264,7 +264,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 6.74
+        "elapsedMs": 2.25
       }
     },
     {
@@ -283,7 +283,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 10.82
+        "elapsedMs": 1.68
       }
     },
     {
@@ -302,7 +302,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 6.69
+        "elapsedMs": 1.08
       }
     },
     {
@@ -321,7 +321,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 6.48
+        "elapsedMs": 1.72
       }
     },
     {
@@ -340,7 +340,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 10.4
+        "elapsedMs": 1.5
       }
     },
     {
@@ -359,7 +359,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 7.38
+        "elapsedMs": 1.81
       }
     },
     {
@@ -378,7 +378,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
         "pass": true,
-        "elapsedMs": 6.64
+        "elapsedMs": 0.98
       }
     },
     {
@@ -397,7 +397,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
         "pass": true,
-        "elapsedMs": 9.28
+        "elapsedMs": 1.11
       }
     },
     {
@@ -416,7 +416,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
         "pass": true,
-        "elapsedMs": 11.58
+        "elapsedMs": 2.4
       }
     },
     {
@@ -435,7 +435,7 @@
       "relate_mcp": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": true,
-        "elapsedMs": 7.22
+        "elapsedMs": 1.12
       }
     },
     {
@@ -454,7 +454,7 @@
       "relate_mcp": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": true,
-        "elapsedMs": 5.72
+        "elapsedMs": 0.62
       }
     },
     {
@@ -473,7 +473,7 @@
       "relate_mcp": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": true,
-        "elapsedMs": 62.57
+        "elapsedMs": 11.4
       }
     },
     {
@@ -492,7 +492,7 @@
       "relate_mcp": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": true,
-        "elapsedMs": 3.76
+        "elapsedMs": 1.27
       }
     },
     {
@@ -511,7 +511,7 @@
       "relate_mcp": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": true,
-        "elapsedMs": 6.62
+        "elapsedMs": 0.66
       }
     },
     {
@@ -530,7 +530,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 5.8
+        "elapsedMs": 0.98
       }
     },
     {
@@ -549,7 +549,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
         "pass": true,
-        "elapsedMs": 6.9
+        "elapsedMs": 2.39
       }
     },
     {
@@ -568,7 +568,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
         "pass": true,
-        "elapsedMs": 6.09
+        "elapsedMs": 1.15
       }
     },
     {
@@ -587,7 +587,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
         "pass": true,
-        "elapsedMs": 17.58
+        "elapsedMs": 5.36
       }
     },
     {
@@ -606,7 +606,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 14.14
+        "elapsedMs": 4.09
       }
     },
     {
@@ -625,7 +625,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
         "pass": true,
-        "elapsedMs": 9.9
+        "elapsedMs": 2.9
       }
     },
     {
@@ -644,7 +644,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
         "pass": true,
-        "elapsedMs": 40.8
+        "elapsedMs": 6.81
       }
     },
     {
@@ -663,7 +663,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
         "pass": true,
-        "elapsedMs": 118.15
+        "elapsedMs": 24.36
       }
     },
     {
@@ -682,7 +682,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
         "pass": true,
-        "elapsedMs": 6.81
+        "elapsedMs": 1.74
       }
     },
     {
@@ -701,7 +701,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
         "pass": true,
-        "elapsedMs": 8.24
+        "elapsedMs": 1.19
       }
     },
     {
@@ -720,7 +720,7 @@
       "relate_mcp": {
         "got": "towns=115, spof=111, spofPop=3420687",
         "pass": true,
-        "elapsedMs": 45.972
+        "elapsedMs": 11.38
       }
     },
     {
@@ -739,7 +739,7 @@
       "relate_mcp": {
         "got": "towns=23, spof=20, spofPop=207900",
         "pass": true,
-        "elapsedMs": 12.814
+        "elapsedMs": 3.98
       }
     },
     {
@@ -758,7 +758,7 @@
       "relate_mcp": {
         "got": "towns=20, spof=20, spofPop=151716",
         "pass": true,
-        "elapsedMs": 11.615
+        "elapsedMs": 2.062
       }
     },
     {
@@ -777,7 +777,7 @@
       "relate_mcp": {
         "got": "towns=3, spof=2, spofPop=42121",
         "pass": true,
-        "elapsedMs": 3.624
+        "elapsedMs": 0.612
       }
     },
     {
@@ -801,7 +801,7 @@
       "relate_mcp": {
         "got": "totalDown=116, outside=108, outsidePop=2819296",
         "pass": true,
-        "elapsedMs": 49.223
+        "elapsedMs": 10.993
       }
     }
   ]

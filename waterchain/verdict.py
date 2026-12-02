@@ -89,16 +89,30 @@ def assess_downstream_treatment(target: Dict[str, Any], ch: Dict[str, Any], viol
                 proc_names.append(pn_s)
 
     has_proc_data = bool(objs or procs)
-    primary_v = viols[0] if viols else {}
+    sorted_viols = sort_violations_deterministically(viols or [])
+    uncovered_viols: List[Dict[str, Any]] = []
+    uncovered_classes: List[str] = []
+    for v in sorted_viols:
+        v_cls = classify_chem_class(v.get("contaminantCode", ""), v.get("contaminant", ""))
+        req_objs, req_procs = _CHEM_TARGET_RULES[v_cls]
+        covered = bool((objs & req_objs) or (procs & req_procs))
+        if not covered:
+            uncovered_viols.append(v)
+            if v_cls not in uncovered_classes:
+                uncovered_classes.append(v_cls)
+
+    primary_v = uncovered_viols[0] if uncovered_viols else (sorted_viols[0] if sorted_viols else {})
     chem_cls = classify_chem_class(primary_v.get("contaminantCode", ""), primary_v.get("contaminant", ""))
-    req_objs, req_procs = _CHEM_TARGET_RULES[chem_cls]
-    targets_primary = bool((objs & req_objs) or (procs & req_procs))
+    targets_primary = bool(has_proc_data and len(uncovered_viols) == 0)
 
     return {
         "hasDownstreamTp": has_down_tp,
         "hasProcessData": has_proc_data,
         "targetsPrimary": targets_primary,
         "chemClass": chem_cls,
+        "uncoveredViolation": uncovered_viols[0] if uncovered_viols else None,
+        "uncoveredHasOpen": any(bool(v.get("isOpen")) for v in uncovered_viols),
+        "uncoveredClasses": uncovered_classes,
         "processNames": proc_names[:6],
         "objectiveCodes": sorted(objs),
     }
@@ -275,8 +289,8 @@ def classify_verdict(
                 retreated_chains.append((idx, ch, "TARGETED_TREATMENT", t_info))
             elif t_info["hasProcessData"] and not t_info["targetsPrimary"]:
                 # Downstream EPA sdwis.treatment confirms it runs ONLY non-targeted processes
-                # (e.g., Fluoridation + Chlorine against HAA5/TTHM/Lead/Arsenic)!
-                bucket = untreated_open if has_open else untreated_resolved
+                # for at least one upstream contaminant class (e.g., Chlorination vs HAA5/TTHM/Lead/Arsenic)!
+                bucket = untreated_open if t_info["uncoveredHasOpen"] else untreated_resolved
                 bucket.append((idx, ch, "NON_TARGETED_TREATMENT_ONLY", t_info))
             elif not t_info["hasDownstreamTp"]:
                 # EPA reporting trap (e.g., Howard County MD): 'Y' reflects seller filtration,
@@ -291,12 +305,12 @@ def classify_verdict(
         elif has_partial_p:
             # Zero-assumption check on parallel-pipe ('P') connections:
             # if downstream has NO treatment plant AND NO sdwis.treatment rows, OR its processes
-            # do not chemically target the upstream contaminant, neither pipe removes it!
+            # do not chemically target every upstream contaminant class, neither pipe removes it!
             if not t_info["hasDownstreamTp"] and not t_info["hasProcessData"]:
                 bucket = untreated_open if has_open else untreated_resolved
                 bucket.append((idx, ch, "SELLER_TREATED_FLAG_NO_LOCAL_TP", t_info))
             elif t_info["hasProcessData"] and not t_info["targetsPrimary"]:
-                bucket = untreated_open if has_open else untreated_resolved
+                bucket = untreated_open if t_info["uncoveredHasOpen"] else untreated_resolved
                 bucket.append((idx, ch, "NON_TARGETED_TREATMENT_ONLY", t_info))
             else:
                 unknown_chains.append((idx, ch, "PARTIAL_PIPE_TREATMENT", t_info))
@@ -305,7 +319,7 @@ def classify_verdict(
             if t_info["hasProcessData"] and t_info["targetsPrimary"]:
                 retreated_chains.append((idx, ch, "TARGETED_TREATMENT", t_info))
             elif t_info["hasProcessData"] and not t_info["targetsPrimary"]:
-                bucket = untreated_open if has_open else untreated_resolved
+                bucket = untreated_open if t_info["uncoveredHasOpen"] else untreated_resolved
                 bucket.append((idx, ch, "BLANK_FLAG_NON_TARGETED_TP", t_info))
             elif not t_info["hasDownstreamTp"]:
                 bucket = untreated_open if has_open else untreated_resolved
@@ -314,7 +328,11 @@ def classify_verdict(
                 unknown_chains.append((idx, ch, "UPSTREAM_TREATMENT_UNKNOWN", t_info))
 
     def _untreated_summary(top: Dict[str, Any], reason: str, t_info: Dict[str, Any], is_open: bool) -> str:
-        top_v = (top.get("violations") or [{}])[0]
+        top_v = (
+            t_info.get("uncoveredViolation")
+            if reason in ("NON_TARGETED_TREATMENT_ONLY", "BLANK_FLAG_NON_TARGETED_TP") and t_info.get("uncoveredViolation")
+            else (top.get("violations") or [{}])[0]
+        )
         contam = top_v.get("contaminant") or "a regulated contaminant"
         state_word = "an open/unaddressed" if is_open else "a resolved 2022-2026"
         hops_txt = f"{top['hops']} hop{'s' if top['hops'] != 1 else ''} away"

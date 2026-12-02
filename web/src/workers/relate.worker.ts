@@ -10,6 +10,7 @@ import {
   execDb,
   hasSystemQuery,
   hydrateBundleIntoDb,
+  hydrateCatalogIntoDb,
   hydrateSubgraphIntoDb,
   runBlindspotsQuery,
   runHazardBoxQuery,
@@ -17,30 +18,42 @@ import {
   runOutageQuery,
   runSpatialTileIndexLookup,
   runTraceQuery,
+  validateReadOnlyCypher,
 } from "./relateEngine.mjs";
 
 let activeDb: RelateDb | null = null;
 let currentStage: WorkerStatus["stage"] = "booting";
 let metaQuarter = "2026Q3";
 let metaHashes: Record<string, string> = {};
+let opfsDbName = "waterchain_us_v3";
+let opfsReadOnlyActive = false;
+let fullRawCache: any = null;
+let fullHydrationPromise: Promise<void> | null = null;
 
 function isFullReady(): boolean {
   return currentStage === "full";
 }
 
-// On-demand subgraph hydration state for Stage-1 seedDb (zero duplicates, zero "still hydrating" errors!)
+// On-demand subgraph hydration state (zero duplicates, ~200 ms phone boot, zero idle CPU burn!)
 const seedHydratedState = {
   wsIds: new Set<string>(),
   supKeys: new Set<string>(),
   emergKeys: new Set<string>(),
   expandedRoots: new Set<string>(),
+  blindspotsHydrated: false,
 };
 let fullGraphIndex: ReturnType<typeof buildFullGraphIndex> | null = null;
-let fullIndexReadyResolve: (() => void) | null = null;
-const fullIndexReadyPromise = new Promise<void>((resolve) => {
-  fullIndexReadyResolve = resolve;
-});
 let all50StatesIndexed = false;
+
+function releaseTransientHydrationCaches() {
+  fullGraphIndex = null;
+  fullRawCache = null;
+  seedHydratedState.wsIds.clear();
+  seedHydratedState.supKeys.clear();
+  seedHydratedState.emergKeys.clear();
+  seedHydratedState.expandedRoots.clear();
+  seedHydratedState.blindspotsHydrated = false;
+}
 // Strictly tied to `activeDb`: never exposes unhydrated systems before atomic Stage-2 swap!
 interface IndexedSearchEntry {
   hit: SearchHit;
@@ -171,127 +184,169 @@ function resolveDataUrl(filename: string): string {
   return new URL(`/data/${filename}`, self.location.origin).href;
 }
 
-async function boot() {
-  try {
-    emitStatus({ stage: "booting", progressPct: 5, systemsLoaded: 0, message: "Initializing Relate WASM..." });
+function computeOpfsDbName(hashes: Record<string, string>): string {
+  const h1 = String(hashes["SDWA.zip"] || "us").replace(/[^A-Za-z0-9]/g, "").slice(0, 8) || "us";
+  const h2 = String(hashes["epa_sdwis_treatments.json"] || "tr").replace(/[^A-Za-z0-9]/g, "").slice(0, 8) || "tr";
+  return `waterchain_${h1}_${h2}_v3`;
+}
 
-    // Start WASM init, fast seed, AND 50-state 3.0 MB gzip download IN PARALLEL at t = 0 ms!
-    const fullFetchPromise = fetchJsonGzip(resolveDataUrl("waterchain-wasm.json.gz")).catch((err) => {
-      console.error("Full 50-state bundle download failed:", err);
-      return null;
+async function ensureFullStoreLoaded(): Promise<void> {
+  if (isFullReady()) return;
+  if (fullHydrationPromise) return fullHydrationPromise;
+
+  fullHydrationPromise = (async () => {
+    const raw = fullRawCache || (await fetchJsonGzip(resolveDataUrl("waterchain-wasm.json.gz")));
+    const totalSystems = (raw.waterSystems || []).length;
+    emitStatus({
+      stage: "hydrating",
+      progressPct: 12,
+      systemsLoaded: totalSystems,
+      message: "Caching full 50-state Relate store to browser OPFS (one-time)...",
     });
-    const seedFetchPromise = fetch(resolveDataUrl("waterchain-fast.json")).then((r) => {
-      if (!r.ok) throw new Error("Failed to load fast seed graph");
-      return r.json();
-    });
 
-    await init({ module_or_path: wasmUrl });
-    const seedRaw = await seedFetchPromise;
-
-    const seedDb = new RelateDb();
-    await hydrateBundleIntoDb(seedDb, seedRaw, { yieldBetweenChunks: false });
-    for (const w of seedRaw.waterSystems || []) seedHydratedState.wsIds.add(w.id);
-    for (const e of seedRaw.supplies || []) seedHydratedState.supKeys.add(`${e.start}->${e.end}`);
-    for (const e of seedRaw.emergencyBackups || []) seedHydratedState.emergKeys.add(`${e.start}->${e.end}`);
-    // Pre-mark complete pre-baked seed hubs so clicking GLWA / MWD / Chicago never wastes time re-BFSing!
-    for (const hub of [
-      "MI0002838", "CA1910087", "IL0316000", "TX0840153", "TX0200497",
-      "OR4100580", "TX1050001", "CA3410029", "NY2202346", "TX0150562",
-    ]) {
-      seedHydratedState.expandedRoots.add(hub);
+    let targetDb: RelateDb | null = null;
+    let usingOpfs = false;
+    try {
+      const opfsWritable = await RelateDb.open(`opfs://${opfsDbName}`, false);
+      try {
+        opfsWritable.reset();
+      } catch {}
+      await hydrateBundleIntoDb(opfsWritable, raw, {
+        yieldBetweenChunks: true,
+        onProgress: (pct: number, msg: string) => {
+          if (pct < 100) {
+            emitStatus({
+              stage: "hydrating",
+              progressPct: Math.max(12, Math.min(99, Math.round(pct))),
+              systemsLoaded: totalSystems,
+              message: `Caching OPFS · ${msg}`,
+            });
+          }
+        },
+      });
+      opfsWritable.free();
+      // Re-open strictly read-only at the Rust engine level (ADR-0136)!
+      targetDb = await RelateDb.open(`opfs://${opfsDbName}`, true);
+      usingOpfs = true;
+    } catch {
+      // Fallback for browsers/private contexts without OPFS worker support
+      const memDb = new RelateDb();
+      await hydrateBundleIntoDb(memDb, raw, {
+        yieldBetweenChunks: true,
+        onProgress: (pct: number, msg: string) => {
+          if (pct < 100) {
+            emitStatus({
+              stage: "hydrating",
+              progressPct: Math.max(12, Math.min(99, Math.round(pct))),
+              systemsLoaded: totalSystems,
+              message: `Full store · ${msg}`,
+            });
+          }
+        },
+      });
+      targetDb = memDb;
+      usingOpfs = false;
     }
 
-    // Atomic Stage-1 publish (<400 ms)
-    activeDb = seedDb;
-    metaQuarter = seedRaw.submissionQuarter || "2026Q3";
-    metaHashes = seedRaw.sourceHashes || {};
-    activeSystemsIndex = toSearchIndex(seedRaw);
-    activeGeoJson = buildAllSystemsGeoJson(seedRaw);
+    const prev = activeDb;
+    activeDb = targetDb;
+    opfsReadOnlyActive = usingOpfs;
+    if (prev && prev !== targetDb) {
+      try {
+        prev.free();
+      } catch {}
+    }
+    // Reclaim ~40-60 MB transient JS adjacency/bundle RAM immediately after atomic swap!
+    releaseTransientHydrationCaches();
+
+    emitStatus({
+      stage: "full",
+      progressPct: 100,
+      systemsLoaded: totalSystems,
+      message: usingOpfs
+        ? `50-State Relate OPFS (Read-Only) · ${totalSystems.toLocaleString()} US systems`
+        : `50-State Relate WASM Ready · ${totalSystems.toLocaleString()} US systems`,
+    });
+  })().finally(() => {
+    fullHydrationPromise = null;
+  });
+
+  return fullHydrationPromise;
+}
+
+async function boot() {
+  try {
+    emitStatus({ stage: "booting", progressPct: 10, systemsLoaded: 0, message: "Loading Relate WASM..." });
+
+    // Phone-first single download: init WASM + fetch the 3.1 MB gzipped 50-state graph in parallel (no redundant seed fetch!).
+    const fullFetchPromise = fetchJsonGzip(resolveDataUrl("waterchain-wasm.json.gz"));
+    await init({ module_or_path: wasmUrl });
+    const fullRaw = await fullFetchPromise;
+
+    metaQuarter = fullRaw.submissionQuarter || "2026Q3";
+    metaHashes = fullRaw.sourceHashes || {};
+    opfsDbName = computeOpfsDbName(metaHashes);
+    activeSystemsIndex = toSearchIndex(fullRaw);
+    activeGeoJson = buildAllSystemsGeoJson(fullRaw);
+    all50StatesIndexed = true;
+    const totalSystems = (fullRaw.waterSystems || []).length;
+
+    // 1. Instant phone-first boot (~220 ms total CPU, ZERO blocking OPFS load, ZERO 60s background burn!):
+    // Hydrate only static reference catalog (36 Contaminant + 6 FilterStandard + 342 TreatmentProcess)
+    // and index all 18,593 systems for instant <1 ms SpatialTile clicks & 10-40 ms on-demand Cypher subgraphs!
+    fullGraphIndex = buildFullGraphIndex(fullRaw);
+    fullRawCache = fullRaw;
+    const db = new RelateDb();
+    hydrateCatalogIntoDb(db, fullRaw);
+    activeDb = db;
 
     emitStatus({
       stage: "seed",
-      progressPct: 24,
-      systemsLoaded: seedRaw.waterSystems.length,
-      message: `Relate WASM Live · Loading 50-state US index...`,
+      progressPct: 100,
+      systemsLoaded: totalSystems,
+      message: `50-State Relate WASM Ready · ${totalSystems.toLocaleString()} US systems`,
     });
 
-    // Stage 2: Publish COMPLETE 50-state search + map + on-demand Relate hydrator immediately (~1s),
-    // then complete full 50-state Cypher store in the background!
-    const fullRaw = await fullFetchPromise;
-    if (!fullRaw) {
-      fullIndexReadyResolve?.();
-      emitStatus({
-        stage: "seed",
-        progressPct: 100,
-        systemsLoaded: seedRaw.waterSystems.length,
-        message: `Relate WASM Active (${seedRaw.waterSystems.length} featured US systems)`,
-      });
-      return;
-    }
-
-    // Build complete 50-state search, map points & on-demand Relate subgraph index (~30 ms) —
-    // EVERY US town, ZIP, map click, outage & disaster box now works immediately with zero waits!
-    const fullIndex = toSearchIndex(fullRaw);
-    const fullGeo = buildAllSystemsGeoJson(fullRaw);
-    fullGraphIndex = buildFullGraphIndex(fullRaw);
-    activeSystemsIndex = fullIndex;
-    activeGeoJson = fullGeo;
-    all50StatesIndexed = true;
-    metaQuarter = fullRaw.submissionQuarter || metaQuarter;
-    metaHashes = fullRaw.sourceHashes || metaHashes;
-    fullIndexReadyResolve?.();
-
-    emitStatus({
-      stage: "hydrating",
-      progressPct: 45,
-      systemsLoaded: fullRaw.waterSystems.length,
-      message: `50-State Map & Search Ready (${fullRaw.waterSystems.length.toLocaleString()} systems) · Indexing full Cypher store...`,
-    });
-
+    // 2. Non-blocking check: if this browser ALREADY cached the full 50-state OPFS store from a prior
+    // Live Cypher session, silently open it strictly Read-Only (ADR-0145/0136) in the background & free RAM!
     setTimeout(async () => {
       try {
-        const fullDb = new RelateDb();
-        await hydrateBundleIntoDb(fullDb, fullRaw, {
-          yieldBetweenChunks: true,
-          onProgress: (pct: number, msg: string) => {
-            if (pct < 100) {
-              emitStatus({
-                stage: "hydrating",
-                progressPct: Math.min(99, Math.round(45 + pct * 0.54)),
-                systemsLoaded: fullRaw.waterSystems.length,
-                message: `All 50 states clickable · ${msg}`,
-              });
-            }
-          },
-        });
-
-        // ATOMIC SWAP to full 50-state RelateDb
-        const prev = activeDb;
-        activeDb = fullDb;
-        if (prev && prev !== fullDb) {
-          try {
-            prev.free();
-          } catch {}
+        if (!self.navigator?.storage?.getDirectory) return;
+        const rootDir = await self.navigator.storage.getDirectory();
+        let hasCachedFile = false;
+        for await (const [entryName] of (rootDir as any).entries()) {
+          if (String(entryName).includes(opfsDbName)) {
+            hasCachedFile = true;
+            break;
+          }
         }
-
-        emitStatus({
-          stage: "full",
-          progressPct: 100,
-          systemsLoaded: fullRaw.waterSystems.length,
-          message: `50-State Relate WASM Ready · ${fullRaw.waterSystems.length.toLocaleString()} US systems`,
-        });
-      } catch (err) {
-        console.error("Stage 2 hydration error:", err);
-        emitStatus({
-          stage: "seed",
-          progressPct: 100,
-          systemsLoaded: fullRaw.waterSystems.length,
-          message: `50-State Relate WASM Ready (${fullRaw.waterSystems.length.toLocaleString()} systems · on-demand)`,
-        });
+        if (!hasCachedFile || isFullReady() || fullHydrationPromise) return;
+        const opfsRo = await RelateDb.open(`opfs://${opfsDbName}`, true);
+        const cntRes = execDb(opfsRo, "MATCH (w:WaterSystem) RETURN count(w) AS c");
+        if (Number(cntRes.rows?.[0]?.c || 0) >= totalSystems) {
+          const prev = activeDb;
+          activeDb = opfsRo;
+          opfsReadOnlyActive = true;
+          if (prev && prev !== opfsRo) {
+            try {
+              prev.free();
+            } catch {}
+          }
+          releaseTransientHydrationCaches();
+          emitStatus({
+            stage: "full",
+            progressPct: 100,
+            systemsLoaded: totalSystems,
+            message: `50-State Relate OPFS (Read-Only) · ${totalSystems.toLocaleString()} US systems`,
+          });
+        } else {
+          opfsRo.free();
+        }
+      } catch {
+        // OPFS directory inspection unsupported or no cached DB — stay on instant on-demand Relate WASM.
       }
-    }, 20);
+    }, 120);
   } catch (err: any) {
-    fullIndexReadyResolve?.();
     emitStatus({
       stage: "error",
       progressPct: 0,
@@ -309,16 +364,9 @@ self.onmessage = async (ev: MessageEvent) => {
       case "trace": {
         if (!activeDb) throw new Error("Relate WASM is still initializing");
         const pid = String(payload.pwsid || "").trim().toUpperCase();
-        if (!isFullReady() && !seedHydratedState.expandedRoots.has(pid)) {
-          // If already in Stage-1 core seed (e.g. initial Kyle TX boot), serve immediately without blocking;
-          // otherwise await the ~0.8s 50-state index and expand its exact 5-hop Relate subgraph in ~15 ms!
-          if (!seedHydratedState.wsIds.has(pid)) {
-            await fullIndexReadyPromise;
-          }
-          if (!isFullReady() && fullGraphIndex && activeDb) {
-            hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, [pid]);
-            seedHydratedState.expandedRoots.add(pid);
-          }
+        if (!isFullReady() && fullGraphIndex && !seedHydratedState.expandedRoots.has(pid)) {
+          hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, [pid]);
+          seedHydratedState.expandedRoots.add(pid);
         }
         result = runTraceQuery(activeDb, pid, {
           submissionQuarter: metaQuarter,
@@ -329,37 +377,31 @@ self.onmessage = async (ev: MessageEvent) => {
       case "outage": {
         if (!activeDb) throw new Error("Relate WASM is still initializing");
         const hid = String(payload.wholesalerId || "").trim().toUpperCase();
-        if (!isFullReady() && !seedHydratedState.expandedRoots.has(hid)) {
-          await fullIndexReadyPromise;
-          if (!isFullReady() && fullGraphIndex && activeDb) {
-            hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, [hid]);
-            seedHydratedState.expandedRoots.add(hid);
-          }
+        if (!isFullReady() && fullGraphIndex && !seedHydratedState.expandedRoots.has(hid)) {
+          hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, [hid]);
+          seedHydratedState.expandedRoots.add(hid);
         }
         result = runOutageQuery(activeDb, hid);
         break;
       }
       case "hazardBox": {
         if (!activeDb) throw new Error("Relate WASM is still initializing");
-        if (!isFullReady()) {
-          await fullIndexReadyPromise;
-          if (!isFullReady() && fullGraphIndex && activeDb) {
-            const boxIds: string[] = [];
-            for (const w of fullGraphIndex.wsById.values()) {
-              if (
-                w.lat != null &&
-                w.lon != null &&
-                w.lat >= payload.minLat &&
-                w.lat <= payload.maxLat &&
-                w.lon >= payload.minLon &&
-                w.lon <= payload.maxLon
-              ) {
-                boxIds.push(w.id);
-              }
+        if (!isFullReady() && fullGraphIndex) {
+          const boxIds: string[] = [];
+          for (const w of fullGraphIndex.wsById.values()) {
+            if (
+              w.lat != null &&
+              w.lon != null &&
+              w.lat >= payload.minLat &&
+              w.lat <= payload.maxLat &&
+              w.lon >= payload.minLon &&
+              w.lon <= payload.maxLon
+            ) {
+              boxIds.push(w.id);
             }
-            if (boxIds.length > 0) {
-              hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, boxIds);
-            }
+          }
+          if (boxIds.length > 0) {
+            hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, boxIds);
           }
         }
         result = runHazardBoxQuery(activeDb, payload.minLat, payload.minLon, payload.maxLat, payload.maxLon);
@@ -367,58 +409,68 @@ self.onmessage = async (ev: MessageEvent) => {
       }
       case "blindspots":
         if (!activeDb) throw new Error("Relate WASM is still initializing");
+        if (!isFullReady() && fullGraphIndex && !seedHydratedState.blindspotsHydrated) {
+          hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, fullGraphIndex.pop0ViolatingIds);
+          seedHydratedState.blindspotsHydrated = true;
+        }
         result = runBlindspotsQuery(activeDb);
         break;
       case "hasSystem": {
         if (!activeDb) throw new Error("Relate WASM is still initializing");
         const pid = String(payload.pwsid || "").trim().toUpperCase();
-        if (!isFullReady()) {
-          await fullIndexReadyPromise;
-          result = { exists: Boolean(fullGraphIndex?.wsById.has(pid) || hasSystemQuery(activeDb, pid)) };
-        } else {
-          result = { exists: hasSystemQuery(activeDb, pid) };
-        }
+        result = {
+          exists: isFullReady()
+            ? hasSystemQuery(activeDb, pid)
+            : Boolean(fullGraphIndex?.wsById.has(pid) || hasSystemQuery(activeDb, pid)),
+        };
         break;
       }
       case "nearestSystem": {
         if (!activeDb) throw new Error("Relate WASM is still initializing");
-        if (isFullReady()) {
+        if (isFullReady() || !fullGraphIndex) {
           result = runNearestSystemQuery(activeDb, payload.lat, payload.lon, payload.maxDistanceKm ?? 80);
         } else {
-          await fullIndexReadyPromise;
-          if (isFullReady()) {
-            result = runNearestSystemQuery(activeDb, payload.lat, payload.lon, payload.maxDistanceKm ?? 80);
-          } else if (fullGraphIndex) {
-            result = runSpatialTileIndexLookup(fullGraphIndex, payload.lat, payload.lon, payload.maxDistanceKm ?? 80);
-          } else {
-            result = runNearestSystemQuery(activeDb, payload.lat, payload.lon, payload.maxDistanceKm ?? 80);
-          }
+          result = runSpatialTileIndexLookup(fullGraphIndex, payload.lat, payload.lon, payload.maxDistanceKm ?? 80);
         }
         break;
       }
       case "getGeoPoints":
         result = { geojson: activeGeoJson, stage: currentStage };
         break;
-      case "search": {
-        let sres = runSearch(payload.query);
-        if (!all50StatesIndexed && sres.hits.length === 0) {
-          await fullIndexReadyPromise;
-          sres = runSearch(payload.query);
-        }
-        result = sres;
+      case "search":
+        result = runSearch(payload.query);
         break;
-      }
+      case "hydrateFullStore":
+        await ensureFullStoreLoaded();
+        result = {
+          stage: currentStage,
+          opfsReadOnly: opfsReadOnlyActive,
+          systemsLoaded: activeSystemsIndex.length,
+        };
+        break;
       case "runCypher": {
         if (!activeDb) throw new Error("Relate WASM is not ready yet");
         const q = String(payload.cypher || "");
-        if (/\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|LOAD\s+CSV|CALL\s+DBMS)\b/i.test(q)) {
-          throw new Error("Read-only explorer: write Cypher statements are disabled in the browser.");
+        validateReadOnlyCypher(q);
+        // If custom query targets a single already-hydrated PWSID, run instantly;
+        // for arbitrary nationwide label scans, hydrate/cache the full 50-state OPFS store first!
+        if (!isFullReady()) {
+          const singleIdMatch = q.match(/\{\s*id\s*:\s*['"]([A-Z0-9]{5,12})['"]\s*\}/i);
+          const targetedId = singleIdMatch ? singleIdMatch[1].toUpperCase() : null;
+          if (targetedId && fullGraphIndex && fullGraphIndex.wsById.has(targetedId)) {
+            if (!seedHydratedState.expandedRoots.has(targetedId)) {
+              hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, [targetedId]);
+              seedHydratedState.expandedRoots.add(targetedId);
+            }
+          } else {
+            await ensureFullStoreLoaded();
+          }
         }
         result = execDb(activeDb, q, payload.params || null);
         break;
       }
       case "getStage":
-        result = { stage: currentStage };
+        result = { stage: currentStage, opfsReadOnly: opfsReadOnlyActive };
         break;
       default:
         throw new Error(`Unknown worker action: ${action}`);

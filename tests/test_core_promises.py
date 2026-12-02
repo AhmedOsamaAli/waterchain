@@ -439,3 +439,101 @@ def test_status_aware_recommendations_and_puget_sound_ground_truth():
         assert tr["upstreamChains"][pidx]["upstreamId"] == "WA5377050", f"{pid} did not select Seattle Public Utilities as primary origin!"
         orig_intakes = tr["upstreamChains"][pidx]["chainNodes"][0].get("intakeNames") or ""
         assert "CEDAR RIVER" in orig_intakes.upper() and "TOLT RIVER" in orig_intakes.upper()
+
+
+def test_multi_contaminant_chain_chemistry_catches_uncovered_class():
+    """Verify downstream chemistry is checked against EVERY upstream violation class (not just viols[0])."""
+    from waterchain.verdict import assess_downstream_treatment
+
+    # Real US school (090400049 Dishchii Bikoh Community School): upstream has Groundwater Rule (microbial)
+    # AND OPEN Lead & Copper Rule Revisions (lead_copper). Downstream disinfection covers microbial ONLY —
+    # must NEVER be falsely marked TARGETED_TREATMENT!
+    tr = trace_system("090400049", db_path=DEFAULT_DB_PATH)
+    assert tr["verdict"]["tier"] == "UPSTREAM_UNTREATED"
+    assert tr["verdict"]["subStatus"] == "OPEN"
+    assert tr["verdict"]["treatmentReason"] in ("NON_TARGETED_TREATMENT_ONLY", "BLANK_FLAG_NON_TARGETED_TP")
+
+    # Unit check: Chlorine disinfection covers microbial viol[0] but misses TTHM viol[1] -> targetsPrimary=False
+    ch = {
+        "chainNodes": [
+            {"id": "SRC", "tpCount": 1, "treatmentObjectives": "", "treatmentProcessCodes": "", "treatmentProcesses": ""},
+            {"id": "DST", "tpCount": 1, "treatmentObjectives": "D", "treatmentProcessCodes": "420", "treatmentProcesses": "Hypochlorination, Post"},
+        ]
+    }
+    viols = [
+        {"violationId": "1", "contaminantCode": "0200", "contaminant": "Surface Water Treatment Rule", "isOpen": False, "beginDate": "2025-06-01"},
+        {"violationId": "2", "contaminantCode": "2950", "contaminant": "TTHM", "isOpen": True, "beginDate": "2025-05-01"},
+    ]
+    res = assess_downstream_treatment({"tpCount": 1}, ch, viols)
+    assert res["targetsPrimary"] is False
+    assert res["uncoveredHasOpen"] is True
+    assert res["uncoveredViolation"]["contaminantCode"] == "2950"
+
+
+def test_readonly_cypher_sanitizer_allows_literals_and_blocks_writes():
+    """Comment/literal-aware Cypher read-only validator allows quoted words & fulltext CALL, blocks mutations."""
+    from mcp_server.server import validate_readonly_cypher
+
+    # Safe queries that contain write-looking words inside string literals or comments must PASS
+    validate_readonly_cypher("MATCH (w:WaterSystem) WHERE w.name CONTAINS 'SET' RETURN count(w)")
+    validate_readonly_cypher("// create summary\nMATCH (w:WaterSystem) RETURN w.id LIMIT 5")
+    validate_readonly_cypher("CALL db.index.fulltext.queryNodes('ws_search', 'Kyle') YIELD node RETURN node.id")
+
+    # Mutating statements & disallowed CALL procedures must FAIL
+    for bad in (
+        "CREATE (:WaterSystem {id: 'EVIL'})",
+        "MATCH (w:WaterSystem)\nDELETE w",
+        "ALTER TABLE WaterSystem DROP COLUMN id",
+        "LOAD CSV FROM 'file:///etc/passwd' AS row RETURN row",
+        "CALL dbms.components() YIELD name RETURN name",
+        "CALL apoc.export.json.all('x.json', {})",
+    ):
+        with pytest.raises(ValueError):
+            validate_readonly_cypher(bad)
+
+
+def test_sync_epa_http_hardening_and_size_cap(monkeypatch):
+    """fetch_live_epa_violations caps response bytes and turns HTTP 429 into clean RuntimeError."""
+    import io
+    import urllib.error
+    import urllib.request
+    from waterchain.sync_epa import MAX_ENVIROFACTS_BYTES, fetch_live_epa_violations
+
+    class _TooBigResp:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self, n=-1): return b"x" * (MAX_ENVIROFACTS_BYTES + 1)
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=20: _TooBigResp())
+    with pytest.raises(RuntimeError, match="safety limit"):
+        fetch_live_epa_violations("TX1050001")
+
+    def _raise_429(req, timeout=20):
+        raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, io.BytesIO(b""))
+
+    monkeypatch.setattr(urllib.request, "urlopen", _raise_429)
+    with pytest.raises(RuntimeError, match="rate-limited"):
+        fetch_live_epa_violations("TX1050001")
+
+
+def test_manifest_doc_drift_gate():
+    """Prevent weekly refresh-epa.yml updates from silently drifting README/ARCHITECTURE/SOURCES numbers."""
+    import json
+
+    manifest = json.loads((REPO_ROOT / "data" / "manifest.json").read_text(encoding="utf-8"))
+    nodes = f"{manifest['relateImportReport']['nodes']:,}"
+    rels = f"{manifest['relateImportReport']['relationships']:,}"
+    tprocs = str(manifest["counts"]["treatmentProcesses"])
+    htps = f"{manifest['counts']['hasTreatmentProcessEdges']:,}"
+    treat_sha = manifest["sourceHashes"]["epa_sdwis_treatments.json"]
+
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    arch = (REPO_ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+    sources = (REPO_ROOT / "docs" / "SOURCES.md").read_text(encoding="utf-8")
+
+    assert nodes in readme and rels in readme, f"README drifted from manifest ({nodes} nodes, {rels} rels)"
+    assert tprocs in readme and htps in readme, f"README drifted on TreatmentProcess ({tprocs} / {htps})"
+    assert nodes in arch and rels in arch, f"ARCHITECTURE.md drifted from manifest ({nodes} / {rels})"
+    assert tprocs in arch and htps in arch, f"ARCHITECTURE.md drifted on TreatmentProcess ({tprocs} / {htps})"
+    assert treat_sha in sources, f"SOURCES.md drifted on epa_sdwis_treatments.json SHA-256 ({treat_sha})"
+

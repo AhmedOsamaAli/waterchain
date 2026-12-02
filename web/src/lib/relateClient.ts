@@ -123,6 +123,10 @@ class RelateWasmClient {
   runCypher(cypher: string): Promise<{ rows: Record<string, any>[]; elapsedMs: number }> {
     return this.call("runCypher", { cypher });
   }
+
+  hydrateFullStore(): Promise<{ stage: WorkerStatus["stage"]; opfsReadOnly: boolean; systemsLoaded: number }> {
+    return this.call("hydrateFullStore");
+  }
 }
 
 export const relateClient = new RelateWasmClient();

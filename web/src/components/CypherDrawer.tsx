@@ -20,6 +20,7 @@ export const CypherDrawer: React.FC<CypherDrawerProps> = ({
   const [liveOutput, setLiveOutput] = useState(summaryOutput);
   const [liveMs, setLiveMs] = useState(elapsedMs);
   const [running, setRunning] = useState(false);
+  const [cachingOpfs, setCachingOpfs] = useState(false);
 
   useEffect(() => {
     setEditableQuery(cypher);
@@ -41,6 +42,21 @@ export const CypherDrawer: React.FC<CypherDrawerProps> = ({
       setLiveOutput(`ERROR: ${err?.message || String(err)}`);
     } finally {
       setRunning(false);
+    }
+  };
+
+  const handleCacheOpfs = async () => {
+    setCachingOpfs(true);
+    try {
+      const r = await relateClient.hydrateFullStore();
+      setLiveOutput(
+        `Full 50-state Relate store cached (${r.systemsLoaded.toLocaleString()} systems, ` +
+          `${r.opfsReadOnly ? "OPFS Read-Only ADR-0145/0136 active" : "in-memory"}).`
+      );
+    } catch (err: any) {
+      setLiveOutput(`ERROR: ${err?.message || String(err)}`);
+    } finally {
+      setCachingOpfs(false);
     }
   };
 
@@ -77,9 +93,23 @@ export const CypherDrawer: React.FC<CypherDrawerProps> = ({
               onChange={(e) => setEditableQuery(e.target.value)}
               spellCheck={false}
             />
-            <button className="cypher-run-btn" onClick={handleRun} disabled={running}>
-              {running ? "Executing in Relate WASM..." : "Run Cypher 25 in Browser WASM"}
-            </button>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <button className="cypher-run-btn" onClick={handleRun} disabled={running || cachingOpfs}>
+                {running ? "Executing in Relate WASM..." : "Run Cypher 25 in Browser WASM"}
+              </button>
+              {workerStatus.stage !== "full" && (
+                <button
+                  type="button"
+                  className="cypher-run-btn"
+                  style={{ background: "#243447", border: "1px solid #3A5068" }}
+                  onClick={handleCacheOpfs}
+                  disabled={running || cachingOpfs}
+                  title="Persist all 95,531 nodes to browser OPFS (read-only) for instant nationwide ad-hoc Cypher across reloads"
+                >
+                  {cachingOpfs ? "Caching to OPFS..." : "Cache Full 50-State OPFS"}
+                </button>
+              )}
+            </div>
           </div>
           <div className="code-blk">{liveOutput}</div>
         </div>

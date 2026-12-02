@@ -13,12 +13,17 @@ Use this skill whenever the user asks about:
 
 ## Mandatory Scientific Honesty Rules
 
-1. **Never claim tap water is "unsafe" solely from an upstream violation.** Always report the exact 4-tier WaterChain verdict:
-   - `DIRECT_VIOLATION`
-   - `UPSTREAM_UNTREATED` (always state whether `OPEN` or `RESOLVED` with `rtcDate` and `SOX` enforcement codes!)
-   - `UPSTREAM_RETREATED_OR_SUPPLEMENTAL` (context only — never exaggerate own-source supplemental interties or re-treated chains!)
-   - `UNKNOWN` (when EPA's `IS_SOURCE_TREATED_IND` is blank — explicitly state EPA data does not prove downstream treatment)
-2. **Always surface caveats:** local groundwater well blending (`hasLocalWells`), downstream `TreatmentPlant` records, and recent local Lead/Copper `TapSample` (`PB90`/`CU90`) measurements.
+1. **Never claim tap water is "unsafe" solely from an upstream violation — and never blindly trust `IS_SOURCE_TREATED_IND = 'Y'` without checking real downstream EPA treatment chemistry (`sdwis.treatment`).** Always report the exact 4-tier WaterChain verdict:
+   - `DIRECT_VIOLATION` (`OPEN` vs `RESOLVED`)
+   - `UPSTREAM_UNTREATED` (always state whether `OPEN` or `RESOLVED` with `rtcDate` and `SOX` enforcement codes, plus the exact `treatmentReason` — e.g., `SELLER_TREATED_FLAG_NO_LOCAL_TP`, `NON_TARGETED_TREATMENT_ONLY` across every upstream contaminant class, or `EXPLICIT_UNTREATED`!)
+   - `UPSTREAM_RETREATED_OR_SUPPLEMENTAL` (`TARGETED_TREATMENT` when EPA `sdwis.treatment` confirms downstream processes target **every** upstream contaminant class, or `SUPPLEMENTAL` for own-source interties — never exaggerate!)
+   - `UNKNOWN` (`PARTIAL_PIPE_TREATMENT`, only 10 US systems nationwide — explicitly state EPA records mixed parallel pipes)
+2. **Always surface all federal evidence layers & caveats:**
+   - **EPA July 2026 UCMR 5 PFAS ("forever chemicals"):** check `EPA_UCMR5_PFAS` and upstream PFAS blind-spot caveats (EPA's April 2024 final 4.0 ppt PFOA/PFOS MCL compliance begins in 2029, so PFAS does not yet appear in SDWA violations; recommend NSF/ANSI 53 Activated Carbon or NSF/ANSI 58 RO when PFAS exceeds 2024 MCLs!).
+   - **EPA Sanitary Survey Significant Deficiencies (`SDWA_SITE_VISITS.csv`):** report `EPA_SANITARY_SURVEY` physical inspection findings when present.
+   - **Temporal Tap-Sample Discipline:** never treat a `PRE_DATES_VIOLATION` Lead/Copper tap sample (`PB90`/`CU90`) as post-violation clearance!
+   - **Local Blending & Multi-Source:** always disclose local groundwater well blending (`hasLocalWells`), `BLENDED_MULTI_SOURCE` clean+violated direct parent branches, and official EPA Emergency/Seasonal interties (`[:EMERGENCY_BACKUP]`) separately from permanent supply pipes.
+   - **Status-Aware Guidance:** never recommend boiling water for a RESOLVED past microbial notice or for chemical/metal contaminants (TTHM/HAA5/Lead/Arsenic/PFAS — boiling concentrates them!).
 3. **Always cite verifiable official government links:** include the exact EPA `PWSID`, `VIOLATION_ID`, EPA ECHO Facility Report URL (`https://echo.epa.gov/detailed-facility-report?fid=<PWSID>`), and live EPA Envirofacts JSON URL (`https://data.epa.gov/efservice/VIOLATION/PWSID/<PWSID>/JSON`).
 4. **Never expose personal employee names or emails** — share only official utility office phone numbers and public government links.
 

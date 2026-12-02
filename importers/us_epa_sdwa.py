@@ -1607,6 +1607,7 @@ CREATE INDEX ws_state IF NOT EXISTS FOR (w:WaterSystem) ON (w.state);
 CREATE INDEX ws_primary_source IF NOT EXISTS FOR (w:WaterSystem) ON (w.primarySource);
 CREATE INDEX viol_status IF NOT EXISTS FOR (v:Violation) ON (v.status);
 CREATE INDEX contam_code IF NOT EXISTS FOR (c:Contaminant) ON (c.code);
+CREATE INDEX tproc_id IF NOT EXISTS FOR (tp:TreatmentProcess) ON (tp.id);
 """
         run_cypher(post_cypher, db_path=output_rl, read_only=False)
 
@@ -1625,6 +1626,8 @@ CREATE INDEX contam_code IF NOT EXISTS FOR (c:Contaminant) ON (c.code);
                 "feedsIntake": feeds_intake,
                 "treatmentPlants": treatment_plants,
                 "operates": operates,
+                "treatmentProcesses": tproc_list,
+                "hasTreatmentProcess": has_tproc_list,
                 "violations": violation_list,
                 "hasViolation": has_violation,
                 "forContaminant": for_contaminant,

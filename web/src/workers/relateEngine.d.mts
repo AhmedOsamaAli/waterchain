@@ -8,6 +8,8 @@ import type {
 } from "../types";
 
 export const PURCHASED_SOURCES: Set<string>;
+export function validateReadOnlyCypher(cypher: string): void;
+export function hydrateCatalogIntoDb(db: RelateDb, raw: any): void;
 export function execDb(
   db: RelateDb,
   cypher: string,
@@ -78,6 +80,8 @@ export interface FullGraphIndex {
   srcIdsByWs: Map<string, string[]>;
   tpById: Map<string, any>;
   tpIdsByWs: Map<string, string[]>;
+  tprocIdsByWs: Map<string, string[]>;
+  pop0ViolatingIds: string[];
   tsById: Map<string, any>;
   tapIdsByWs: Map<string, string[]>;
 }

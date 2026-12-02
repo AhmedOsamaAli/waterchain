@@ -169,6 +169,159 @@ html, body, #root {
   border-color: #0B4D82;
   color: #FFFFFF;
 }
+.global-expand-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+/* Unified Expand <-> Minimize header bar docked directly to the top edge of the Inspector text box */
+.panel-edge-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px 7px 10px;
+  background: rgba(239, 236, 227, 0.85);
+  border-bottom: 1px solid var(--hair);
+  flex-shrink: 0;
+  user-select: none;
+}
+.panel-edge-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 27px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1.5px solid #0F6FB8;
+  background: linear-gradient(180deg, #F3F9FE 0%, #E3F1FC 100%);
+  color: #0B4D82;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 140ms ease;
+}
+.panel-edge-expand-btn:hover {
+  background: #0F6FB8;
+  color: #FFFFFF;
+}
+.panel-edge-expand-btn.active {
+  background: #0F6FB8;
+  color: #FFFFFF;
+  border-color: #0F6FB8;
+}
+.panel-edge-expand-btn.active:hover {
+  background: #0B4D82;
+  border-color: #0B4D82;
+}
+.panel-edge-summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-align: center;
+}
+.panel-edge-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.mobile-sheet-arrow {
+  display: none;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* US Overview Landing Card inside Inspector */
+.overview-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.overview-metric {
+  background: var(--card-solid);
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.overview-metric strong {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--water);
+}
+.overview-metric span {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.starter-case-card {
+  width: 100%;
+  text-align: left;
+  background: var(--card-solid);
+  border: 1px solid var(--hair);
+  border-radius: 9px;
+  padding: 9px 11px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+.starter-case-card:hover {
+  border-color: var(--water);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px rgba(15, 111, 184, 0.12);
+}
+.starter-case-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.starter-case-desc {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.inspector-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--hair-strong);
+  background: var(--card-solid);
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.inspector-close-btn:hover {
+  background: var(--ink);
+  color: #FDFBF7;
+  border-color: var(--ink);
+}
 .tab-short-lbl { display: none; }
 .brand-name {
   font-family: var(--serif);
@@ -1469,9 +1622,15 @@ table.ledger tbody tr:hover { background: var(--paper); cursor: pointer; }
   z-index: 25;
   padding-top: 58px;
 }
-.inspector.fullscreen-panel .inspector-stripe,
-.inspector.fullscreen-panel .sheet-handle-bar {
+.inspector.fullscreen-panel .inspector-stripe {
   display: none !important;
+}
+.inspector.fullscreen-panel .panel-edge-bar {
+  max-width: 1060px;
+  width: 100%;
+  margin: 0 auto;
+  background: transparent;
+  padding: 10px 24px;
 }
 .inspector.fullscreen-panel .inspector-scroll {
   max-width: 1060px;
@@ -1594,7 +1753,9 @@ table.ledger tbody tr:hover { background: var(--paper); cursor: pointer; }
   .case-chips::-webkit-scrollbar { display: none; }
   .bottom-left { display: none; }
   .maplibregl-ctrl-bottom-left { bottom: calc(138px + env(safe-area-inset-bottom, 0px)) !important; left: 8px !important; }
-  .sheet-handle-bar { display: flex; }
+  .panel-edge-bar { cursor: pointer; padding: 7px 10px; }
+  .mobile-sheet-arrow { display: inline; }
+  .inspector.fullscreen-panel .panel-edge-bar { padding: 8px 14px; }
   .inspector.fullscreen-panel {
     top: 0;
     left: 0;

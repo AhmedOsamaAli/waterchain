@@ -3,13 +3,13 @@
   "country": "US",
   "sourceName": "US EPA ECHO SDWA (2026Q3) + US Census 2024 Gazetteer",
   "epaSubmissionQuarter": "2026Q3",
-  "builtAtUtc": "2026-12-02T13:25:06Z",
+  "builtAtUtc": "2026-12-02T14:57:56Z",
   "minViolationYear": 2022,
   "minLcrYear": 2020,
   "rlPath": "data/waterchain_us.rl",
   "rlSizeBytes": 16465920,
-  "rlSha256": "6e075c2141f6d7b93534749ca5a8f0a151138b37fe89af94580431775bc64fc8",
-  "wasmBundleSizeBytes": 3133688,
+  "rlSha256": "ba61e1a0983b7e052251152ecc530512b628a27fac28a1d94066fca45d20e9fc",
+  "wasmBundleSizeBytes": 3248872,
   "sourceHashes": {
     "SDWA.zip": "4d92d5f46b423742d5fd608257dc63ef666a832d9211199c28434cd8f41dccb0",
     "2024_Gaz_zcta_national.zip": "7b85c04a131672f58b38a950eb82855d5fd4054f0bd9bc3f69aa28897a714e3d",
@@ -88,7 +88,7 @@
       "rows": [],
       "truncated": false
     },
-    "elapsed_ms": 1212
+    "elapsed_ms": 5310
   },
-  "elapsedSeconds": 58.93
+  "elapsedSeconds": 117.43
 }

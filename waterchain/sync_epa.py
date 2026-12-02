@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,6 +19,7 @@ from typing import Any, Dict, List, Optional
 from waterchain.relate_runner import DEFAULT_DB_PATH, run_cypher
 
 _ISO_TIME_SUFFIX_RE = re.compile(r"[T ]\d{2}:\d{2}.*$")
+MAX_ENVIROFACTS_BYTES = 5 * 1024 * 1024  # 5 MiB safety cap on live REST payload
 
 
 def parse_epa_date(raw: Any) -> Optional[datetime]:
@@ -119,8 +121,20 @@ def fetch_live_epa_violations(pwsid: str, timeout: int = 20) -> Dict[str, Any]:
         raise ValueError(f"Invalid US EPA PWSID format: '{pwsid}'")
     url = f"https://data.epa.gov/efservice/VIOLATION/PWSID/{pid}/JSON"
     req = urllib.request.Request(url, headers={"User-Agent": "WaterChain/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw_bytes = resp.read(MAX_ENVIROFACTS_BYTES + 1)
+            if len(raw_bytes) > MAX_ENVIROFACTS_BYTES:
+                raise RuntimeError(
+                    f"EPA Envirofacts response for {pid} exceeded {MAX_ENVIROFACTS_BYTES // (1024 * 1024)} MB safety limit."
+                )
+            payload = json.loads(raw_bytes.decode("utf-8", errors="replace"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 429:
+            raise RuntimeError(f"EPA Envirofacts rate-limited request for {pid} (HTTP 429); retry shortly.") from exc
+        raise RuntimeError(f"EPA Envirofacts returned HTTP {exc.code} for {pid}.") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Unable to reach EPA Envirofacts API for {pid}: {exc.reason}") from exc
 
     rows: List[Dict[str, Any]] = payload if isinstance(payload, list) else []
     return parse_envirofacts_violations(rows, pid, url)

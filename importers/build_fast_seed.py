@@ -140,6 +140,8 @@ def build_fast_seed(
     op = [x for x in full["operates"] if x[0] in keep]
     tp_ids = {x[1] for x in op}
     tps = [t for t in full["treatmentPlants"] if t["id"] in tp_ids]
+    htp = [x for x in full.get("hasTreatmentProcess", []) if x[0] in keep]
+    tprocs = full.get("treatmentProcesses", [])
     ht = [x for x in full["hasTapSample"] if x[0] in keep]
     ts_ids = {x[1] for x in ht}
     taps = [t for t in full["tapSamples"] if t["id"] in ts_ids]
@@ -164,6 +166,8 @@ def build_fast_seed(
         "feedsIntake": fi,
         "treatmentPlants": tps,
         "operates": op,
+        "treatmentProcesses": tprocs,
+        "hasTreatmentProcess": htp,
         "violations": viols,
         "hasViolation": hv,
         "forContaminant": fc,

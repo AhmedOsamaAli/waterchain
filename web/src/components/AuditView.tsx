@@ -197,8 +197,8 @@ export const AuditView: React.FC<AuditViewProps> = ({
           </div>
           <div className="stat-box">
             <div className="sec-cap">Zero-Assumption EPA Data</div>
-            <div className="num" style={{ color: "var(--safe)" }}>97.9%</div>
-            <div className="txt">UNKNOWN verdicts resolved (535 → 11) via 28,949 EPA sdwis.treatment processes, 3,070 Emergency interties, 4,262 inspection findings &amp; 7,289 UCMR 5 PFAS utilities.</div>
+            <div className="num" style={{ color: "var(--safe)" }}>98.1%</div>
+            <div className="txt">UNKNOWN verdicts resolved (535 → 10) via 33,746 EPA sdwis.treatment processes, 3,070 Emergency interties, 4,262 inspection findings &amp; 7,289 UCMR 5 PFAS utilities.</div>
           </div>
           <div className="stat-box">
             <div className="sec-cap">Parity Verified</div>
@@ -226,6 +226,13 @@ export const AuditView: React.FC<AuditViewProps> = ({
                 </tr>
               </thead>
               <tbody>
+                {blindspots.length === 0 && (
+                  <tr>
+                    <td colSpan={7} style={{ textAlign: "center", color: "var(--ink-3)", padding: "18px 12px" }}>
+                      Running live Relate WASM pop=0 blind-spot audit across 50 states...
+                    </td>
+                  </tr>
+                )}
                 {blindspots.slice(0, 15).map((b) => (
                   <tr key={b.wholesalerId} onClick={() => onInspectOnMap(b.wholesalerId)}>
                     <td>

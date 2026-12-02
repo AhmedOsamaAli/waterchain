@@ -8,8 +8,10 @@ import type {
   WaterSystemNode,
 } from "../types";
 import {
+  CollapseMapIcon,
   DownloadReportIcon,
   EvidenceSealIcon,
+  ExpandMapIcon,
   ExternalLinkIcon,
   FilterCartridgeIcon,
   HazardBoxIcon,
@@ -46,6 +48,7 @@ export interface LocationMatchBadge {
 interface InspectorCardProps {
   mode: AppMode;
   trace: TraceResult | null;
+  activePwsid: string | null;
   selectedStationIdx: number;
   onSelectStation: (idx: number) => void;
   outage: OutageResult | null;
@@ -67,6 +70,7 @@ interface InspectorCardProps {
   sheetExpanded: boolean;
   onToggleSheet: () => void;
   fullReportOpen: boolean;
+  onToggleFullReport: () => void;
   onCloseFullReport: () => void;
   onLogoReset: () => void;
 }
@@ -98,6 +102,7 @@ function parseNumeric(s: string): number | null {
 export const InspectorCard: React.FC<InspectorCardProps> = ({
   mode,
   trace,
+  activePwsid,
   selectedStationIdx,
   onSelectStation,
   outage,
@@ -119,9 +124,20 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
   sheetExpanded,
   onToggleSheet,
   fullReportOpen,
+  onToggleFullReport,
   onCloseFullReport,
+  onLogoReset,
 }) => {
   const [nearbyOpen, setNearbyOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const handleCopyShareLink = () => {
+    try {
+      navigator.clipboard?.writeText(window.location.href);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2000);
+    } catch {}
+  };
 
   const sheetCls = fullReportOpen
     ? "fullscreen-panel"
@@ -129,19 +145,51 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
       ? "sheet-expanded"
       : "sheet-collapsed";
 
-  const renderSheetHandle = (summaryLbl: string) => (
+  // Unified Expand <-> Minimize bar anchored directly to the top edge of the text box itself
+  // (stays in ONE fixed spot on the box edge across Tab 1 Overview, Tab 1 Trace, Tab 2 Outage & Disaster Box!)
+  const renderSheetHandle = (summaryLbl: string, showClose: boolean = true) => (
     <div
-      className="sheet-handle-bar"
+      className="panel-edge-bar"
       onClick={() => {
-        if (fullReportOpen) onCloseFullReport();
-        else onToggleSheet();
+        if (window.innerWidth <= 820) {
+          if (fullReportOpen) onCloseFullReport();
+          else onToggleSheet();
+        }
       }}
-      role="button"
-      tabIndex={0}
     >
-      <span className="sheet-toggle-lbl">{summaryLbl}</span>
-      <span className="sheet-grip" />
-      <span className="sheet-toggle-lbl">{fullReportOpen ? "Map" : sheetExpanded ? "▼" : "▲"}</span>
+      <button
+        type="button"
+        className={`panel-edge-expand-btn ${fullReportOpen ? "active" : ""}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleFullReport();
+        }}
+        title={fullReportOpen ? "Minimize back to map (Esc)" : "Expand this panel to full screen"}
+        aria-label={fullReportOpen ? "Minimize panel to map" : "Expand panel to full screen"}
+      >
+        {fullReportOpen ? <CollapseMapIcon size={14} /> : <ExpandMapIcon size={14} />}
+        <span>{fullReportOpen ? "Minimize" : "Full Screen"}</span>
+      </button>
+
+      <span className="panel-edge-summary">{summaryLbl}</span>
+
+      <div className="panel-edge-right">
+        <span className="mobile-sheet-arrow">{fullReportOpen ? "" : sheetExpanded ? "▼" : "▲"}</span>
+        {showClose && (
+          <button
+            type="button"
+            className="inspector-close-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              onLogoReset();
+            }}
+            title="Return to US Overview"
+            aria-label="Return to US Overview"
+          >
+            ×
+          </button>
+        )}
+      </div>
     </div>
   );
 
@@ -554,14 +602,92 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
     );
   }
 
-  // MODE 1: Trace My Tap
+  // MODE 1: Trace My Tap — Clean US Overview Landing (no specific city route pre-selected on boot!)
+  if (!activePwsid) {
+    const STARTER_INVESTIGATIONS = [
+      { id: "TX1050002", title: "Kyle, TX", tag: "2-hop hidden TTHM", desc: "0 local & 0 seller viols — 2 hops upstream to San Marcos via pop=0 GBRA relay.", tone: "alert" },
+      { id: "MD0130002", title: "Howard County / Columbia, MD", tag: "EPA false-'Y' caught", desc: "286k residents — EPA marks pipe treated ('Y') despite 0 local treatment plants.", tone: "alert" },
+      { id: "CA3410010", title: "Sacramento (Rosemont), CA", tag: "OPEN LCR + PFOS", desc: "Active upstream Lead & Copper notice + local PFOS 13.4 ppt (3.4× 2024 MCL).", tone: "alert" },
+      { id: "FL4130871", title: "Miami-Dade, FL", tag: "PFOS 8.2× 2024 MCL", desc: "2.38M residents — 0 SDWA PFAS violations yet, but EPA UCMR 5 shows 33.0 ppt PFOS.", tone: "amber" },
+      { id: "TX0840003", title: "Galveston, TX", tag: "Targeted treatment", desc: "Verified downstream Polyphosphate Corrosion Inhibitor on file in EPA sdwis.treatment.", tone: "safe" },
+    ];
+    return (
+      <aside className={`inspector ${sheetCls}`}>
+        <div className="inspector-stripe" style={{ background: "var(--water)" }} />
+        {renderSheetHandle("US Water Network · Tap any city", false)}
+        <div className="inspector-scroll">
+          <div>
+            <div className="kicker-row">
+              <span>50-State US EPA SDWA · Relate Graph</span>
+              <span className="status-pill water">Live WASM</span>
+            </div>
+            <h1 className="hero-title">Trace Any US Tap</h1>
+            <p className="hero-lead">
+              Tap anywhere on the US map or search a city, ZIP, or water utility to trace multi-hop
+              upstream suppliers, verified EPA treatment chemistry, UCMR 5 PFAS tests, and backup pipes.
+            </p>
+          </div>
+
+          <div className="overview-metrics-grid">
+            <div className="overview-metric">
+              <strong>18,593</strong>
+              <span>US Water Systems</span>
+            </div>
+            <div className="overview-metric">
+              <strong>15,129</strong>
+              <span>Permanent Pipes</span>
+            </div>
+            <div className="overview-metric">
+              <strong>33,746</strong>
+              <span>EPA Chem Processes</span>
+            </div>
+            <div className="overview-metric">
+              <strong>7,289</strong>
+              <span>UCMR 5 PFAS Tests</span>
+            </div>
+          </div>
+
+          <div>
+            <div className="sec-cap" style={{ marginBottom: 8 }}>
+              <span>Start With a Verified Investigation</span>
+              <span>Click to Trace</span>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+              {STARTER_INVESTIGATIONS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="starter-case-card"
+                  onClick={() => onInspectSystem(c.id)}
+                >
+                  <div className="starter-case-top">
+                    <strong>{c.title}</strong>
+                    <span className={`status-pill ${c.tone}`}>{c.tag}</span>
+                  </div>
+                  <div className="starter-case-desc">{c.desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="caveat-box">
+            <strong>100% Public-Domain Federal Data · $0 · Zero API Keys:</strong> Runs directly in your
+            browser via <code>@relate/relate-wasm</code>. Switch to <strong>2. If a Plant Fails</strong> to
+            simulate regional shutdowns or <strong>3. National Audit &amp; Proof</strong> for the full EPA{" "}
+            <code>pop=0</code> ledger and 900-call AI benchmark.
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
   if (!trace) {
     return (
       <aside className={`inspector ${sheetCls}`}>
         <div className="inspector-stripe" style={{ background: "var(--water)" }} />
-        {renderSheetHandle("Loading Relate WASM...")}
+        {renderSheetHandle("Tracing supply chain...")}
         <div className="inspector-scroll">
-          <p className="hero-lead">Hydrating live US EPA graph inside Relate WASM...</p>
+          <p className="hero-lead">Querying live US EPA graph in Relate WASM...</p>
         </div>
       </aside>
     );
@@ -821,13 +947,23 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
     );
   };
 
-  // FULLSCREEN EDITORIAL 2-COLUMN READING DOSSIER (scrolls naturally — no double frozen headers on mobile!)
+  // FULLSCREEN EDITORIAL 2-COLUMN READING DOSSIER (scrolls naturally — unified Minimize button docked at top-left edge of box!)
   if (fullReportOpen) {
     return (
       <section className="full-report-overlay" aria-label="Full WaterChain Evidence Report">
         <div className="full-report-header-strip">
           <div className="full-report-sticky-inner">
             <div className="full-report-bar-left">
+              <button
+                type="button"
+                className="panel-edge-expand-btn active"
+                onClick={onCloseFullReport}
+                title="Minimize back to map (Esc)"
+                aria-label="Minimize panel to map"
+              >
+                <CollapseMapIcon size={14} />
+                <span>Minimize</span>
+              </button>
               <span className="kicker-row" style={{ fontSize: 11.5 }}>
                 {target.name} · {target.id} · Official US EPA SDWA ({trace.submissionQuarter})
               </span>
@@ -839,6 +975,9 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
               <a className="btn" href={email.mailtoHref}>
                 <MailIcon size={14} /> Draft Email
               </a>
+              <button type="button" className="btn" onClick={handleCopyShareLink}>
+                {linkCopied ? "✓ Link Copied" : "Share Link"}
+              </button>
             </div>
           </div>
         </div>
@@ -1196,18 +1335,18 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
               {target.city || target.state}, {target.state} · {target.id}
             </span>
             <span className={`status-pill ${verdict.severity}`}>
-                {verdict.tier === "UPSTREAM_UNTREATED"
-                  ? verdict.subStatus === "OPEN"
-                    ? "Upstream OPEN"
-                    : "Check Recommended"
-                  : verdict.tier === "UPSTREAM_RETREATED_OR_SUPPLEMENTAL"
-                    ? "Re-Treated / Context"
-                    : verdict.tier === "UNKNOWN"
-                      ? "Unknown Metadata"
-                      : verdict.tier === "DIRECT_VIOLATION"
-                        ? "Direct Violation"
-                        : "Clean 2022–2026"}
-              </span>
+              {verdict.tier === "UPSTREAM_UNTREATED"
+                ? verdict.subStatus === "OPEN"
+                  ? "Upstream OPEN"
+                  : "Check Recommended"
+                : verdict.tier === "UPSTREAM_RETREATED_OR_SUPPLEMENTAL"
+                  ? "Re-Treated / Context"
+                  : verdict.tier === "UNKNOWN"
+                    ? "Unknown Metadata"
+                    : verdict.tier === "DIRECT_VIOLATION"
+                      ? "Direct Violation"
+                      : "Clean 2022–2026"}
+            </span>
           </div>
           <h1 className="hero-title">{shortLabel(target.name, 34)}</h1>
           <div className="hero-sub">
@@ -1318,6 +1457,9 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
               }
             >
               .JSON
+            </button>
+            <button type="button" className="btn" onClick={handleCopyShareLink}>
+              {linkCopied ? "✓ Copied" : "Copy Link"}
             </button>
           </div>
         </div>

@@ -23,10 +23,26 @@ from waterchain.relate_runner import DEFAULT_DB_PATH, REPO_ROOT, run_cypher
 from waterchain.report import render_markdown_report
 from waterchain.verdict import resolve_system_id, trace_system
 
+_CYPHER_STR_OR_COMMENT_RE = re.compile(
+    r"//[^\n]*|/\*[\s\S]*?\*/|'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:``|[^`])*`"
+)
 _WRITE_CYPHER_RE = re.compile(
-    r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|LOAD\s+CSV|CALL\s+DBMS)\b",
+    r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|ALTER|IMPORT|COPY|LOAD\s+CSV)\b",
     re.IGNORECASE,
 )
+_CALL_PROC_RE = re.compile(r"\bCALL\s+([A-Za-z_][A-Za-z0-9_.]*)", re.IGNORECASE)
+_ALLOWED_CALL_PROCS = {"db.index.fulltext.querynodes"}
+
+
+def validate_readonly_cypher(cypher: str) -> None:
+    """Reject mutating Cypher statements while ignoring comments and quoted string literals."""
+    stripped = _CYPHER_STR_OR_COMMENT_RE.sub(" ", cypher or "")
+    if _WRITE_CYPHER_RE.search(stripped):
+        raise ValueError("Refused: WaterChain MCP server is strictly read-only.")
+    for m in _CALL_PROC_RE.finditer(stripped):
+        proc = m.group(1).lower()
+        if proc not in _ALLOWED_CALL_PROCS:
+            raise ValueError(f"Refused: procedure CALL '{m.group(1)}' is not allowed in read-only mode.")
 
 
 def tool_search_water_systems(query: str, db_path: Path = DEFAULT_DB_PATH) -> str:
@@ -187,8 +203,7 @@ def tool_draft_utility_inquiry(pwsid: str, db_path: Path = DEFAULT_DB_PATH) -> s
 
 
 def tool_run_readonly_cypher(cypher: str, mode: str = "toon", db_path: Path = DEFAULT_DB_PATH) -> str:
-    if _WRITE_CYPHER_RE.search(cypher or ""):
-        raise ValueError("Refused: WaterChain MCP server is strictly read-only.")
+    validate_readonly_cypher(cypher)
     res = run_cypher(cypher, db_path=db_path, read_only=True, mode="toon" if mode == "toon" else "json", max_rows=100)
     if mode == "toon":
         return res.raw_output
