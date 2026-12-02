@@ -193,6 +193,13 @@ async function boot() {
     for (const w of seedRaw.waterSystems || []) seedHydratedState.wsIds.add(w.id);
     for (const e of seedRaw.supplies || []) seedHydratedState.supKeys.add(`${e.start}->${e.end}`);
     for (const e of seedRaw.emergencyBackups || []) seedHydratedState.emergKeys.add(`${e.start}->${e.end}`);
+    // Pre-mark complete pre-baked seed hubs so clicking GLWA / MWD / Chicago never wastes time re-BFSing!
+    for (const hub of [
+      "MI0002838", "CA1910087", "IL0316000", "TX0840153", "TX0200497",
+      "OR4100580", "TX1050001", "CA3410029", "NY2202346", "TX0150562",
+    ]) {
+      seedHydratedState.expandedRoots.add(hub);
+    }
 
     // Atomic Stage-1 publish (<400 ms)
     activeDb = seedDb;

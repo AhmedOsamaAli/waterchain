@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import type {
   AppMode,
   HazardBoxResult,
@@ -8,10 +8,8 @@ import type {
   WaterSystemNode,
 } from "../types";
 import {
-  CollapseMapIcon,
   DownloadReportIcon,
   EvidenceSealIcon,
-  ExpandMapIcon,
   ExternalLinkIcon,
   FilterCartridgeIcon,
   HazardBoxIcon,
@@ -68,9 +66,7 @@ interface InspectorCardProps {
   nearbyUtilities: NearestSystemHit[];
   sheetExpanded: boolean;
   onToggleSheet: () => void;
-  onSetSheetExpanded: (expanded: boolean) => void;
   fullReportOpen: boolean;
-  onOpenFullReport: () => void;
   onCloseFullReport: () => void;
   onLogoReset: () => void;
 }
@@ -122,14 +118,10 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
   nearbyUtilities,
   sheetExpanded,
   onToggleSheet,
-  onSetSheetExpanded,
   fullReportOpen,
-  onOpenFullReport,
   onCloseFullReport,
 }) => {
   const [nearbyOpen, setNearbyOpen] = useState(false);
-  const [dragHeightPx, setDragHeightPx] = useState<number | null>(null);
-  const dragStartRef = useRef<{ y: number; startH: number; moved: boolean } | null>(null);
 
   const sheetCls = fullReportOpen
     ? "fullscreen-panel"
@@ -137,110 +129,19 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
       ? "sheet-expanded"
       : "sheet-collapsed";
 
-  const sheetInlineStyle: React.CSSProperties | undefined =
-    dragHeightPx !== null && !fullReportOpen ? { height: `${dragHeightPx}px`, transition: "none" } : undefined;
-
-  const handleSheetPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Only intercept primary touch/mouse drags on the handle bar (ignore clicks on inner icon button)
-    if ((e.target as HTMLElement)?.closest("button")) return;
-    const aside = (e.currentTarget.closest(".inspector") || e.currentTarget.closest(".full-report-overlay")) as HTMLElement | null;
-    const startH = aside ? aside.getBoundingClientRect().height : sheetExpanded ? window.innerHeight * 0.64 : 116;
-    dragStartRef.current = { y: e.clientY, startH, moved: false };
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {}
-  };
-
-  const handleSheetPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const st = dragStartRef.current;
-    if (!st) return;
-    const dy = st.y - e.clientY; // positive = dragging UP
-    if (Math.abs(dy) > 6) st.moved = true;
-    if (!fullReportOpen && st.moved) {
-      const nextH = Math.max(96, Math.min(window.innerHeight - 68, st.startH + dy));
-      setDragHeightPx(nextH);
-    }
-  };
-
-  const handleSheetPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
-    const st = dragStartRef.current;
-    if (!st) return;
-    dragStartRef.current = null;
-    const dy = st.y - e.clientY; // positive = dragged UP, negative = dragged DOWN
-    setDragHeightPx(null);
-    try {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    } catch {}
-
-    if (!st.moved) {
-      // Clean tap on grab handle toggles Peek <-> Mid (or minimizes from Full Screen)
-      if (fullReportOpen) {
-        onCloseFullReport();
-        onSetSheetExpanded(true);
-      } else {
-        onToggleSheet();
-      }
-      return;
-    }
-
-    // 3-detent native sheet drag physics: Collapsed <-> Mid (64%) <-> Full Screen
-    const vh = window.innerHeight || 844;
-    if (fullReportOpen) {
-      if (dy < -130) {
-        onCloseFullReport();
-        onSetSheetExpanded(false);
-      } else if (dy < -42) {
-        onCloseFullReport();
-        onSetSheetExpanded(true);
-      }
-      return;
-    }
-    const finalH = st.startH + dy;
-    if (finalH >= vh * 0.72 || (sheetExpanded && dy > 55)) {
-      onOpenFullReport();
-    } else if (dy > 36 || (!sheetExpanded && finalH > 200)) {
-      onSetSheetExpanded(true);
-    } else if (dy < -36 || finalH < vh * 0.34) {
-      onSetSheetExpanded(false);
-    }
-  };
-
-  const renderExpandToggleBtn = (iconOnly: boolean = false) => (
-    <button
-      type="button"
-      className={`expand-icon-btn ${iconOnly ? "icon-only" : ""}`}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (fullReportOpen) onCloseFullReport();
-        else onOpenFullReport();
-      }}
-      title={fullReportOpen ? "Minimize back to map (Esc)" : "Expand panel to full screen"}
-      aria-label={fullReportOpen ? "Minimize panel to map" : "Expand panel to full screen"}
-    >
-      {fullReportOpen ? <CollapseMapIcon size={13} /> : <ExpandMapIcon size={13} />}
-      {!iconOnly && <span>{fullReportOpen ? "Minimize" : "Expand"}</span>}
-    </button>
-  );
-
   const renderSheetHandle = (summaryLbl: string) => (
     <div
       className="sheet-handle-bar"
-      onPointerDown={handleSheetPointerDown}
-      onPointerMove={handleSheetPointerMove}
-      onPointerUp={handleSheetPointerEnd}
-      onPointerCancel={handleSheetPointerEnd}
-      role="slider"
-      aria-label="Drag up for details or full screen, drag down to minimize"
-      aria-valuemin={0}
-      aria-valuemax={2}
-      aria-valuenow={fullReportOpen ? 2 : sheetExpanded ? 1 : 0}
+      onClick={() => {
+        if (fullReportOpen) onCloseFullReport();
+        else onToggleSheet();
+      }}
+      role="button"
       tabIndex={0}
     >
       <span className="sheet-toggle-lbl">{summaryLbl}</span>
       <span className="sheet-grip" />
-      <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-        {renderExpandToggleBtn(true)}
-      </div>
+      <span className="sheet-toggle-lbl">{fullReportOpen ? "Map" : sheetExpanded ? "▼" : "▲"}</span>
     </div>
   );
 
@@ -251,17 +152,14 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
         ? hazardBox.towns.find((t) => t.id === focusedOutageTownId) || null
         : null;
       return (
-        <aside className={`inspector ${sheetCls}`} style={sheetInlineStyle}>
+        <aside className={`inspector ${sheetCls}`}>
           <div className="inspector-stripe" style={{ background: "var(--alert)" }} />
           {renderSheetHandle(`Disaster Area · ${hazardBox.outsideCount} outside`)}
           <div className="inspector-scroll">
             <div>
               <div className="kicker-row">
                 <span>Flood / Spill Area Check · Anywhere in US</span>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  {renderExpandToggleBtn()}
-                  <span className="status-pill alert">Real EPA Links</span>
-                </div>
+                <span className="status-pill alert">Real EPA Links</span>
               </div>
               <h1 className="hero-title">Disaster Area Impact</h1>
               <div className="hero-sub">
@@ -373,7 +271,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
         : null;
 
     return (
-      <aside className={`inspector ${sheetCls}`} style={sheetInlineStyle}>
+      <aside className={`inspector ${sheetCls}`}>
         <div className="inspector-stripe" style={{ background: stripeColor }} />
         {renderSheetHandle(`Shutdown · ${shortLabel(outage.hub.name, 16)}`)}
         <div className="inspector-scroll">
@@ -386,12 +284,9 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
             )}
             <div className="kicker-row">
               <span>{outage.hub.state} Water Plant · {outage.hub.id}</span>
-              <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                {renderExpandToggleBtn()}
-                <span className={`status-pill ${!outageCut ? "water" : "alert"}`}>
-                  {outage.towns.length === 0 ? "Self-Supplied" : !outageCut ? "Normal Flow" : "Plant Shut Down"}
-                </span>
-              </div>
+              <span className={`status-pill ${!outageCut ? "water" : "alert"}`}>
+                {outage.towns.length === 0 ? "Self-Supplied" : !outageCut ? "Normal Flow" : "Plant Shut Down"}
+              </span>
             </div>
             <h1 className="hero-title">
               {outage.towns.length === 0
@@ -615,13 +510,18 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
           </details>
 
           <details className="epa-drawer">
-            <summary>Jump to a large regional hub ▾</summary>
-            <div className="epa-body" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {[
-                { id: "MI0002838", label: "Detroit · GLWA (115 towns)" },
-                { id: "CA1910087", label: "SoCal · MWD (116 towns)" },
-                { id: "IL0316000", label: "Chicago, IL (321 towns)" },
-              ].map((hp) => (
+            <summary>National Example Hubs (Demo Shortcuts) ▾</summary>
+            <div className="epa-body" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ fontFamily: "var(--sans)", fontSize: 11.5, color: "var(--ink-2)" }}>
+                Unrelated to the current city — quick national demos to inspect how mega-hub shutdowns cascade across
+                100+ towns (or click/search any US city to check its own local plant).
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {[
+                  { id: "MI0002838", label: "Detroit · GLWA (115 towns)" },
+                  { id: "CA1910087", label: "SoCal · MWD (116 towns)" },
+                  { id: "IL0316000", label: "Chicago, IL (321 towns)" },
+                ].map((hp) => (
                 <button
                   key={hp.id}
                   type="button"
@@ -631,6 +531,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
                   {hp.label}
                 </button>
               ))}
+              </div>
             </div>
           </details>
 
@@ -920,24 +821,15 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
     );
   };
 
-  // FULLSCREEN EDITORIAL 2-COLUMN READING DOSSIER (keeps persistent 3-tab top bar visible!)
+  // FULLSCREEN EDITORIAL 2-COLUMN READING DOSSIER (scrolls naturally — no double frozen headers on mobile!)
   if (fullReportOpen) {
     return (
       <section className="full-report-overlay" aria-label="Full WaterChain Evidence Report">
-        {renderSheetHandle(`${shortLabel(target.name, 18)} · Full Screen`)}
-        <div className="full-report-sticky-bar">
+        <div className="full-report-header-strip">
           <div className="full-report-sticky-inner">
             <div className="full-report-bar-left">
-              <button
-                type="button"
-                className="btn ink"
-                onClick={onCloseFullReport}
-                title="Minimize back to interactive map (Esc)"
-              >
-                <CollapseMapIcon size={13} /> Minimize to Map
-              </button>
-              <span className="kicker-row" style={{ fontSize: 11 }}>
-                {target.name} · {target.id}
+              <span className="kicker-row" style={{ fontSize: 11.5 }}>
+                {target.name} · {target.id} · Official US EPA SDWA ({trace.submissionQuarter})
               </span>
             </div>
             <div className="full-report-bar-right">
@@ -1292,7 +1184,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
   }
 
   return (
-    <aside className={`inspector ${sheetCls}`} style={sheetInlineStyle}>
+    <aside className={`inspector ${sheetCls}`}>
       <div className="inspector-stripe" style={{ background: stripeColor }} />
       {renderSheetHandle(`${shortLabel(target.name, 16)} · ${verdict.tier === "UPSTREAM_UNTREATED" ? "Check Upstream" : verdict.subStatus}`)}
       <div className="inspector-scroll">
@@ -1303,9 +1195,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
             <span>
               {target.city || target.state}, {target.state} · {target.id}
             </span>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              {renderExpandToggleBtn()}
-              <span className={`status-pill ${verdict.severity}`}>
+            <span className={`status-pill ${verdict.severity}`}>
                 {verdict.tier === "UPSTREAM_UNTREATED"
                   ? verdict.subStatus === "OPEN"
                     ? "Upstream OPEN"
@@ -1318,7 +1208,6 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
                         ? "Direct Violation"
                         : "Clean 2022–2026"}
               </span>
-            </div>
           </div>
           <h1 className="hero-title">{shortLabel(target.name, 34)}</h1>
           <div className="hero-sub">

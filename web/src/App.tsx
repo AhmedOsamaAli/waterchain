@@ -14,7 +14,7 @@ import { HydraulicMap } from "./components/HydraulicMap";
 import { InspectorCard, type LocationMatchBadge } from "./components/InspectorCard";
 import { AuditView } from "./components/AuditView";
 import { CypherDrawer } from "./components/CypherDrawer";
-import { BrandDropIcon, SearchLensIcon } from "./icons/InfraIcons";
+import { BrandDropIcon, CollapseMapIcon, ExpandMapIcon, SearchLensIcon } from "./icons/InfraIcons";
 import { resolveSourceWaterHighlight } from "./data/sourceWaterRivers";
 import type { ServedZoneCircle } from "./types";
 
@@ -551,8 +551,8 @@ export const App: React.FC = () => {
         retryTilesToken={retryTilesToken}
       />
 
-      {/* Unified Top HUD Container — ALWAYS visible (including in Full Screen!) so all 3 tabs remain navigable */}
-      <div className={`hud-top-area ${fullReportOpen ? "hud-fullscreen-bar" : ""}`}>
+      {/* Unified Top HUD Container — ALWAYS visible with ONE consistent Expand/Minimize button in the exact same slot */}
+      <div className={`hud-top-area ${fullReportOpen || mode === "audit" ? "hud-fullscreen-bar" : ""}`}>
         <header className="top-bar">
           <div className="top-left">
             <button
@@ -570,16 +570,50 @@ export const App: React.FC = () => {
           <div className="top-right-controls">
             <nav className="mode-pills" aria-label="WaterChain views">
               <button className={mode === "trace" ? "active" : ""} onClick={() => handleSwitchMode("trace")}>
-                1. Check My Tap
+                <span className="tab-full-lbl">1. Check My Tap</span>
+                <span className="tab-short-lbl">1. Tap</span>
               </button>
               <button className={mode === "outage" ? "active" : ""} onClick={() => handleSwitchMode("outage")}>
-                2. If a Plant Fails
+                <span className="tab-full-lbl">2. If a Plant Fails</span>
+                <span className="tab-short-lbl">2. Plant</span>
               </button>
               <button className={mode === "audit" ? "active" : ""} onClick={() => handleSwitchMode("audit")}>
                 <span className="tab-full-lbl">3. National Audit &amp; Proof</span>
-                <span className="tab-short-lbl">3. Audit &amp; Proof</span>
+                <span className="tab-short-lbl">3. Audit</span>
               </button>
             </nav>
+
+            <button
+              type="button"
+              className={`global-expand-btn ${fullReportOpen || mode === "audit" ? "active" : ""}`}
+              onClick={() => {
+                if (mode === "audit") {
+                  setMode("trace");
+                  setFullReportOpen(false);
+                } else {
+                  setFullReportOpen((v) => !v);
+                }
+              }}
+              title={
+                fullReportOpen || mode === "audit"
+                  ? "Minimize back to interactive map (Esc)"
+                  : "Expand panel to full screen"
+              }
+              aria-label={
+                fullReportOpen || mode === "audit"
+                  ? "Minimize panel to map"
+                  : "Expand panel to full screen"
+              }
+            >
+              {fullReportOpen || mode === "audit" ? (
+                <CollapseMapIcon size={15} />
+              ) : (
+                <ExpandMapIcon size={15} />
+              )}
+              <span className="global-expand-lbl">
+                {fullReportOpen || mode === "audit" ? "Minimize" : "Full Screen"}
+              </span>
+            </button>
           </div>
         </header>
 
@@ -788,9 +822,7 @@ export const App: React.FC = () => {
           nearbyUtilities={nearbyUtilities}
           sheetExpanded={sheetExpanded}
           onToggleSheet={() => setSheetExpanded((v) => !v)}
-          onSetSheetExpanded={setSheetExpanded}
           fullReportOpen={fullReportOpen}
-          onOpenFullReport={() => setFullReportOpen(true)}
           onCloseFullReport={() => setFullReportOpen(false)}
           onLogoReset={handleLogoReset}
         />

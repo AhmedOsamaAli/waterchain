@@ -1061,20 +1061,31 @@ export function runOutageQuery(db, wholesalerId) {
 
   // True post-outage surviving reachability + exact real EPA backup suppliers & surviving pipes
   // (matches queries/03_outage_spof.cypher — node-simple, d.id <> hub.id, 100% real EPA data!)
+  // NOTE: Downstream pipe geometry (`qEdges`) is fetched ONCE in a dedicated lightweight query
+  // instead of repeating 350+ edges across all 321 Chicago rows (eliminates ~99% JSON serialization lag!).
+  const qEdges = `MATCH (hub:WaterSystem {id: $wholesalerId})
+MATCH p = (hub)-[rels:SUPPLIES*1..5]->(d:WaterSystem)
+WHERE all(r IN rels WHERE r.isMutualAid = false)
+  AND d.id <> hub.id
+  AND all(i IN range(0, size(nodes(p)) - 2) WHERE none(j IN range(i + 1, size(nodes(p)) - 1) WHERE nodes(p)[i].id = nodes(p)[j].id))
+  AND all(n IN tail(nodes(p)) WHERE n.primarySource IN ['SWP', 'GWP', 'GUP'])
+RETURN DISTINCT
+       nodes(p)[-2].id AS fromId,
+       d.id AS toId,
+       nodes(p)[-2].lat AS fromLat,
+       nodes(p)[-2].lon AS fromLon,
+       d.lat AS toLat,
+       d.lon AS toLon,
+       nodes(p)[1].id AS hop1Id`;
+
   const qOutage = `MATCH (hub:WaterSystem {id: $wholesalerId})
 MATCH p = (hub)-[rels:SUPPLIES*1..5]->(d:WaterSystem)
 WHERE all(r IN rels WHERE r.isMutualAid = false)
   AND d.id <> hub.id
   AND all(i IN range(0, size(nodes(p)) - 2) WHERE none(j IN range(i + 1, size(nodes(p)) - 1) WHERE nodes(p)[i].id = nodes(p)[j].id))
   AND all(n IN tail(nodes(p)) WHERE n.primarySource IN ['SWP', 'GWP', 'GUP'])
-WITH hub, collect(DISTINCT d) AS impacted,
-     collect(DISTINCT {
-       fromId: nodes(p)[-2].id, toId: d.id,
-       fromLat: nodes(p)[-2].lat, fromLon: nodes(p)[-2].lon,
-       toLat: d.lat, toLon: d.lon,
-       hop1Id: nodes(p)[1].id
-     }) AS edgeRows
-WITH hub, impacted, edgeRows, [x IN impacted | x.id] + [hub.id] AS cutSubtreeIds
+WITH hub, collect(DISTINCT d) AS impacted
+WITH hub, impacted, [x IN impacted | x.id] + [hub.id] AS cutSubtreeIds
 UNWIND impacted AS d
 OPTIONAL MATCH sp = (d)<-[sr:SUPPLIES*1..5]-(alt:WaterSystem)
 WHERE all(r IN sr WHERE r.isMutualAid = false)
@@ -1090,11 +1101,10 @@ WITH d,
      [x IN collect(DISTINCT CASE WHEN sp IS NULL THEN NULL ELSE [
        n IN reverse(nodes(sp)) | {id: n.id, name: n.name, lat: n.lat, lon: n.lon}
      ] END) WHERE x IS NOT NULL] AS backupPaths,
-     edgeRows,
      cutSubtreeIds
 OPTIONAL MATCH (em:WaterSystem)-[eb:EMERGENCY_BACKUP]->(d)
 WHERE NOT em.id IN cutSubtreeIds
-WITH d, survivingAlternateSources, backupSuppliers, backupPaths, edgeRows,
+WITH d, survivingAlternateSources, backupSuppliers, backupPaths,
      [x IN collect(DISTINCT CASE WHEN em IS NULL THEN NULL ELSE {
        id: em.id, name: em.name, avail: eb.avail, lat: em.lat, lon: em.lon
      } END) WHERE x IS NOT NULL] AS emergencyBackupSuppliers
@@ -1106,14 +1116,15 @@ RETURN d.id AS id, d.name AS name, d.state AS state, d.city AS city,
        (survivingAlternateSources = 0) AS isSinglePointOfFailure,
        backupSuppliers,
        backupPaths,
-       emergencyBackupSuppliers,
-       edgeRows
+       emergencyBackupSuppliers
 ORDER BY isSinglePointOfFailure DESC, d.pop DESC, d.id ASC`;
 
   const rOut = execDb(db, qOutage, { wholesalerId: hid });
   totalMs += rOut.elapsedMs;
+  const rEdges = rOut.rows.length > 0 ? execDb(db, qEdges, { wholesalerId: hid }) : { rows: [], elapsedMs: 0 };
+  totalMs += rEdges.elapsedMs;
 
-  const rawEdgeRows = rOut.rows[0]?.edgeRows || [];
+  const rawEdgeRows = rEdges.rows || [];
   const viaRelayByTown = new Map();
   const edgeDedup = new Map();
 
