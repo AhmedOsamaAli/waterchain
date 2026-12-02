@@ -791,7 +791,7 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const pipeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const markersRef = useRef<maplibregl.Marker[]>([]);
+  const markersRef = useRef<{ id: string; marker: maplibregl.Marker; el: HTMLDivElement }[]>([]);
   const pipesRef = useRef<ActivePipe[]>([]);
   const syncPipeLoopRef = useRef<(() => void) | null>(null);
   const styleParsedRef = useRef<boolean>(false);
@@ -1150,7 +1150,7 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
         window.removeEventListener("resize", resizeCanvas);
         document.removeEventListener("visibilitychange", syncPipeLoop);
         reducedMotionMq?.removeEventListener?.("change", syncPipeLoop);
-        markersRef.current.forEach((m) => m.remove());
+        markersRef.current.forEach((m) => m.marker.remove());
         markersRef.current = [];
         pipeCanvas.remove();
         pipeCanvasRef.current = null;
@@ -1212,31 +1212,64 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
     );
   }, [mapReady, watershedHighlight, servedZoneCircle, usOverviewActive, mode, compareMode, hazardBox, usDotsGeoJson]);
 
-  // 4. Fly to full US overview when user clicks "All US" or WaterChain logo (and clear overlays immediately!)
+  // 4. Ease cleanly to full US overview when user clicks "All US" or WaterChain logo (linear ease avoids extra intermediate tile fetches!)
   useEffect(() => {
     if (!mapReady || !mapRef.current || flyToAllUsToken === 0) return;
     setSourceWaterFeatures(mapRef.current, [], lastSourceWaterSigRef, false);
     const isMob = window.innerWidth <= 820;
-    mapRef.current.flyTo({
+    mapRef.current.easeTo({
       center: isMob ? [-96.5, 38.5] : [-88.5, 38.4],
       zoom: isMob ? 2.35 : 3.7,
-      duration: isMob ? 360 : 580,
+      duration: isMob ? 360 : 520,
     });
   }, [flyToAllUsToken, mapReady]);
 
-  // 4b. Gentle pan ONLY if a focused Tab-2 town is outside the current map viewport (never yanks on-screen towns!)
+  // 4b. Smart camera focus when clicking ANY alternative town or backup supplier in Tab 2:
+  // frames [town + its surviving backup supplier(s)] or eases smoothly to the selected node at a readable zoom (9.6-10.8)
+  // with right-panel padding so far-away alternatives are never hidden behind the Inspector card!
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map || mode !== "outage" || !focusedOutageTownId) return;
+    const isMobile = window.innerWidth <= 820;
+    const padding = {
+      top: isMobile ? 190 : 120,
+      bottom: isMobile ? 250 : 130,
+      left: isMobile ? 48 : 80,
+      right: isMobile ? 48 : window.innerWidth > 900 ? 440 : 380,
+    };
+    const duration = isMobile ? 360 : 480;
+
+    const outageTown = outage?.towns.find((t) => t.id === focusedOutageTownId) || null;
     const target =
       hazardBox?.towns.find((t) => t.id === focusedOutageTownId) ||
-      outage?.towns.find((t) => t.id === focusedOutageTownId) ||
+      outageTown ||
       outage?.backupSuppliersList.find((b) => b.id === focusedOutageTownId) ||
       null;
     if (!target || target.lon == null || target.lat == null) return;
-    const b = map.getBounds();
-    if (!b.contains([target.lon, target.lat])) {
-      map.easeTo({ center: [target.lon, target.lat], duration: 550 });
+
+    // If a covered town has surviving backup suppliers with coordinates, frame town + backups together cleanly!
+    const backupCoords = (outageTown?.backupSuppliers || [])
+      .filter((b) => b.lon != null && b.lat != null)
+      .slice(0, 3)
+      .map((b) => [b.lon as number, b.lat as number] as [number, number]);
+
+    if (backupCoords.length > 0) {
+      const fb = new maplibregl.LngLatBounds([target.lon, target.lat], [target.lon, target.lat]);
+      for (const c of backupCoords) fb.extend(c);
+      map.fitBounds(fb, {
+        padding,
+        maxZoom: 10.6,
+        linear: true,
+        duration,
+      });
+    } else {
+      const targetZoom = Math.min(10.8, Math.max(map.getZoom(), 9.6));
+      map.easeTo({
+        center: [target.lon, target.lat],
+        zoom: targetZoom,
+        padding,
+        duration,
+      });
     }
   }, [focusedOutageTownId, mode, mapReady, hazardBox, outage]);
 
@@ -1246,7 +1279,7 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
     if (!mapReady || !map) return;
 
     try {
-    markersRef.current.forEach((m) => m.remove());
+    markersRef.current.forEach((m) => m.marker.remove());
     markersRef.current = [];
     pipesRef.current = [];
 
@@ -1281,7 +1314,11 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
           spec.onClick?.();
         };
       }
-      markersRef.current.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(spec.coord).addTo(map));
+      markersRef.current.push({
+        id: spec.id,
+        marker: new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(spec.coord).addTo(map),
+        el,
+      });
     };
 
     const fitBoundsIfRequested = (b: maplibregl.LngLatBounds) => {
@@ -1294,7 +1331,8 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
       map.fitBounds(b, {
         padding: { top: topPad, bottom: bottomPad, left: isMobile ? 64 : 95, right: rightPad },
         maxZoom: 10.6,
-        duration: 700,
+        linear: true,
+        duration: isMobile ? 380 : 520,
       });
     };
 
@@ -1771,7 +1809,47 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
     } finally {
       syncPipeLoopRef.current?.();
     }
-  }, [mapReady, mode, compareMode, trace, selectedStationIdx, outage, outageCut, focusedOutageTownId, hazardBox, usOverviewActive, cameraFitToken, paused]);
+  }, [mapReady, mode, compareMode, trace, outage, outageCut, focusedOutageTownId, hazardBox, usOverviewActive, cameraFitToken, paused]);
+
+  // 4c. Zero-rebuild `.selected` toggle + smooth camera focus when user clicks a hop in Tab 1 "Your Water's Journey"
+  // Runs AFTER Effect 4 so markersRef.current is always populated first!
+  const prevStationRef = useRef<{ traceId: string | null; idx: number }>({ traceId: null, idx: 0 });
+  useEffect(() => {
+    const curId = trace?.target?.id || null;
+    const prev = prevStationRef.current;
+    prevStationRef.current = { traceId: curId, idx: selectedStationIdx };
+    const map = mapRef.current;
+    if (!mapReady || !map || mode !== "trace" || !trace || usOverviewActive) return;
+
+    const pIdx = trace.verdict.primaryChainIndex;
+    const primaryChain =
+      (pIdx != null && trace.upstreamChains[pIdx]) || trace.upstreamChains[0] || null;
+    const nodes = primaryChain ? primaryChain.chainNodes : [trace.target];
+    const station = nodes[Math.min(selectedStationIdx, nodes.length - 1)];
+    if (!station) return;
+
+    // Fast O(k) CSS class toggle — avoids tearing down & recreating DOM markers or pipe arcs!
+    for (const m of markersRef.current) {
+      m.el.classList.toggle("selected", m.id === station.id);
+    }
+
+    // Skip camera ease when trace just changed (fitBoundsIfRequested already frames the full chain)
+    if (prev.traceId !== curId || prev.idx === selectedStationIdx) return;
+    if (station.lon == null || station.lat == null) return;
+
+    const isMobile = window.innerWidth <= 820;
+    map.easeTo({
+      center: [station.lon, station.lat],
+      zoom: Math.min(11.0, Math.max(map.getZoom(), 9.8)),
+      padding: {
+        top: isMobile ? 190 : 120,
+        bottom: isMobile ? 250 : 130,
+        left: isMobile ? 48 : 80,
+        right: isMobile ? 48 : window.innerWidth > 900 ? 440 : 380,
+      },
+      duration: isMobile ? 340 : 460,
+    });
+  }, [selectedStationIdx, trace, mode, mapReady, usOverviewActive]);
 
   // Unified Pointer Events (mouse + touch!) for Geospatial Hazard Box drawing
   const handlePointerDown = (e: React.PointerEvent) => {

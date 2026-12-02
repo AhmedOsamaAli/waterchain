@@ -84,6 +84,7 @@ export const App: React.FC = () => {
   const [retryTilesToken, setRetryTilesToken] = useState<number>(0);
   const [sheetExpanded, setSheetExpanded] = useState<boolean>(false);
   const [showSchematicTip, setShowSchematicTip] = useState<boolean>(false);
+  const [showMobileLegend, setShowMobileLegend] = useState<boolean>(false);
 
   const [searchText, setSearchText] = useState<string>("");
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
@@ -126,6 +127,7 @@ export const App: React.FC = () => {
         setFullReportOpen(false);
         setDrawingBBox(false);
         setShowSchematicTip(false);
+        setShowMobileLegend(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -411,6 +413,7 @@ export const App: React.FC = () => {
   const handleSwitchMode = (nextMode: AppMode) => {
     const prevMode = mode;
     tapSeqRef.current++;
+    setShowMobileLegend(false);
     setMode(nextMode);
     setDrawingBBox(false);
     setMapToast(null);
@@ -466,6 +469,7 @@ export const App: React.FC = () => {
     async (lat: number, lon: number, screenPos: { x: number; y: number }) => {
       const tapSeq = ++tapSeqRef.current;
       setShowOnboardingHint(false);
+      setShowMobileLegend(false);
       setMapToast(null);
       try {
         const res = await relateClient.nearestSystem(lat, lon, 80);
@@ -576,8 +580,8 @@ export const App: React.FC = () => {
             kind: "centroid",
             label: `Matched via 100% Offline Relate Spatial-Tile Index (nearest EPA Served ${kindLbl}: ${placeLbl}, ${hit.distanceKm} km — not an exact parcel boundary)`,
           };
-      // Pass shouldFly=false so switching utilities in the same town NEVER yanks the viewport away!
-      handleSelectTraceSystem(hit.id, badge, nearbyUtilities, zoneCircle, false);
+      // Smoothly refocus the map on the selected alternative utility and its supply chain (linear ease, reasonable zoom!)
+      handleSelectTraceSystem(hit.id, badge, nearbyUtilities, zoneCircle, true);
     },
     [handleSelectTraceSystem, nearbyUtilities]
   );
@@ -851,6 +855,62 @@ export const App: React.FC = () => {
           <button type="button" className="hint-dismiss" onClick={() => setMapToast(null)} aria-label="Close notice">
             ×
           </button>
+        </div>
+      )}
+
+      {/* Mobile-only compact `i` Map Key button right beside the bottom-left +/- zoom controls */}
+      {mode !== "audit" && !fullReportOpen && (
+        <div className="mobile-legend-anchor">
+          <button
+            type="button"
+            className={`mobile-legend-btn ${showMobileLegend ? "active" : ""}`}
+            onClick={() => setShowMobileLegend((v) => !v)}
+            aria-label="Show map color legend"
+            aria-expanded={showMobileLegend}
+            title="Map color key"
+          >
+            <span className="mobile-legend-dots" aria-hidden="true">
+              <i style={{ background: "var(--alert)" }} />
+              <i style={{ background: "var(--amber)" }} />
+              <i style={{ background: "var(--safe)" }} />
+              <i style={{ background: "var(--water)" }} />
+            </span>
+            <span className="mobile-legend-i">i</span>
+          </button>
+          {showMobileLegend && (
+            <div className="mobile-legend-popover" role="dialog" aria-label="Map color key">
+              <div className="mobile-legend-head">
+                <strong>{usOverviewActive ? "US Water Systems Key" : "Map Color Key"}</strong>
+                <button
+                  type="button"
+                  className="hint-dismiss"
+                  onClick={() => setShowMobileLegend(false)}
+                  aria-label="Close map color key"
+                  style={{ color: "var(--ink-2)" }}
+                >
+                  ×
+                </button>
+              </div>
+              {usOverviewActive ? (
+                <div className="mobile-legend-items">
+                  <div><span className="dot" style={{ background: "var(--alert)" }} /> <strong>Red:</strong> Open violation or hidden upstream</div>
+                  <div><span className="dot" style={{ background: "var(--amber)" }} /> <strong>Amber:</strong> Resolved, PFAS &gt; 2024 MCL, or mixed</div>
+                  <div><span className="dot" style={{ background: "var(--safe)" }} /> <strong>Green:</strong> Verified downstream re-treatment</div>
+                  <div><span className="dot" style={{ background: "var(--water)" }} /> <strong>Blue:</strong> Clean water (2022–2026)</div>
+                </div>
+              ) : (
+                <div className="mobile-legend-items">
+                  <div><span className="dot" style={{ background: "var(--alert)" }} /> <strong>Red:</strong> Violation / Cut off</div>
+                  <div><span className="dot" style={{ background: "var(--amber)" }} /> <strong>Amber:</strong> Caution / Relay</div>
+                  <div><span className="dot" style={{ background: "var(--safe)" }} /> <strong>Green:</strong> Re-treated / Backup</div>
+                  <div><span className="dot" style={{ background: "var(--water)" }} /> <strong>Blue:</strong> Clean water / Source river</div>
+                </div>
+              )}
+              <div className="mobile-legend-note">
+                Verified EPA supply links (schematic arcs between towns, not buried pipe GPS).
+              </div>
+            </div>
+          )}
         </div>
       )}
 
