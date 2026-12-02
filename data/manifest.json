@@ -3,19 +3,19 @@
   "country": "US",
   "sourceName": "US EPA ECHO SDWA (2026Q3) + US Census 2024 Gazetteer",
   "epaSubmissionQuarter": "2026Q3",
-  "builtAtUtc": "2026-12-02T13:13:58Z",
+  "builtAtUtc": "2026-12-02T13:25:06Z",
   "minViolationYear": 2022,
   "minLcrYear": 2020,
   "rlPath": "data/waterchain_us.rl",
-  "rlSizeBytes": 16326656,
-  "rlSha256": "ddce9acd72b3806147893d33b61b8d43488d2bf4051e2bbcd608f108d22006de",
-  "wasmBundleSizeBytes": 3116725,
+  "rlSizeBytes": 16465920,
+  "rlSha256": "6e075c2141f6d7b93534749ca5a8f0a151138b37fe89af94580431775bc64fc8",
+  "wasmBundleSizeBytes": 3133688,
   "sourceHashes": {
     "SDWA.zip": "4d92d5f46b423742d5fd608257dc63ef666a832d9211199c28434cd8f41dccb0",
     "2024_Gaz_zcta_national.zip": "7b85c04a131672f58b38a950eb82855d5fd4054f0bd9bc3f69aa28897a714e3d",
     "2024_Gaz_place_national.zip": "cf262fc92b2326f7a8c62a89d156a60eb17d64d6d35f7a62310c43bb08972c06",
     "2024_Gaz_counties_national.zip": "3c337402b5c6e8d5aa26b4278ccf4edc8989f2683765b3ffbf22296cdb2df3a0",
-    "epa_sdwis_treatments.json": "ea6326cdd4c44124d5e59a2383b58c108d03a75cc074efa82ceb85263bcbdd73",
+    "epa_sdwis_treatments.json": "2a643551aa1006bf80cce8e44ba37eed7b636daf99401d9f462fe55a1a717d74",
     "epa_ucmr5_pfas.json": "98950dbaae149e8d25e9c3232b1835418a7641c046ab7c1745d9d2667346f0c4",
     "ucmr5-occurrence-data.zip": "313c88a247ab41c7e0c5da9487241a96f1cb03418c79db50261d6e4e74158f2a"
   },
@@ -43,8 +43,8 @@
     "multiHopCycleEdges": 6,
     "waterSources": 10978,
     "treatmentPlants": 20577,
-    "treatmentProcesses": 331,
-    "hasTreatmentProcessEdges": 28949,
+    "treatmentProcesses": 342,
+    "hasTreatmentProcessEdges": 33746,
     "violations": 11934,
     "tapSamples": 15478,
     "contaminants": 36,
@@ -56,8 +56,8 @@
     "coversEdges": 20692
   },
   "relateImportReport": {
-    "nodes": 95520,
-    "relationships": 158618,
+    "nodes": 95531,
+    "relationships": 163415,
     "nodes_by_label": {
       "Contaminant": 36,
       "FilterStandard": 6,
@@ -65,7 +65,7 @@
       "SpatialTile": 7136,
       "TapSample": 15478,
       "TreatmentPlant": 20577,
-      "TreatmentProcess": 331,
+      "TreatmentProcess": 342,
       "Violation": 11934,
       "WaterSource": 10978,
       "WaterSystem": 18593
@@ -76,7 +76,7 @@
       "FEEDS_INTAKE": 10978,
       "FOR_CONTAMINANT": 11934,
       "HAS_TAP_SAMPLE": 15478,
-      "HAS_TREATMENT_PROCESS": 28949,
+      "HAS_TREATMENT_PROCESS": 33746,
       "HAS_VIOLATION": 11934,
       "OPERATES": 20577,
       "REDUCED_BY": 115,
@@ -88,7 +88,7 @@
       "rows": [],
       "truncated": false
     },
-    "elapsed_ms": 3160
+    "elapsed_ms": 1212
   },
-  "elapsedSeconds": 69.58
+  "elapsedSeconds": 58.93
 }
