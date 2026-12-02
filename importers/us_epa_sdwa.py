@@ -1647,26 +1647,11 @@ CREATE INDEX tproc_id IF NOT EXISTS FOR (tp:TreatmentProcess) ON (tp.id);
                 gz.write(raw_json)
             tmp_gz.replace(wasm_bundle_out)
 
-            # 12b. Export ultra-compact 9-byte/point binary `us-dots.bin` (~163 KB raw / ~93 KB gzip)
-            # so the 18,593-utility US Overview dot constellation paints in <350 ms BEFORE WASM finishes booting!
-            import struct
+            # 12b. Export verdict-aligned 5-byte/point binary `us-dots.bin` (~93 KB raw / ~58 KB gzip)
+            # where every dot's color matches the exact WaterChain 4-tier verdict + PFAS severity!
+            from importers.build_us_dots import build_verdict_dots_bin
 
-            direct_viol_pws = {pwsid for pwsid, _ in has_violation}
-            dots_out = wasm_bundle_out.parent / "us-dots.bin"
-            buf = bytearray()
-            for w in geocoded_systems:
-                if w.get("lat") is None or w.get("lon") is None:
-                    continue
-                if w["id"] in direct_viol_pws:
-                    cat = 3
-                elif int(w.get("pop") or 0) == 0 and w.get("isWholesaler"):
-                    cat = 2
-                elif w.get("primarySource") in PURCHASED_PRIMARY_SOURCES:
-                    cat = 1
-                else:
-                    cat = 0
-                buf.extend(struct.pack("<ffB", float(w["lon"]), float(w["lat"]), cat))
-            dots_out.write_bytes(bytes(buf))
+            build_verdict_dots_bin(db_path=output_rl, out_path=wasm_bundle_out.parent / "us-dots.bin")
 
         rl_sha = sha256_file(output_rl)
         elapsed = round(time.perf_counter() - t0, 2)

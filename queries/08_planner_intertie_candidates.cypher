@@ -16,9 +16,10 @@ WHERE NOT cand.id IN cutIds
   AND cand.pop > 0
   AND cand.loc IS NOT NULL
   AND relay.loc IS NOT NULL
-  AND point.distance(cand.loc, relay.loc) <= 35000
-WITH relay, cand,
-     round(point.distance(cand.loc, relay.loc) / 100.0) / 10.0 AS distanceKm,
+WITH relay, cand, point.distance(cand.loc, relay.loc) AS distM
+WHERE distM <= 35000
+WITH cand,
+     round(distM / 100.0) / 10.0 AS distanceKm,
      NOT (cand.primarySource IN ['SWP', 'GWP', 'GUP']) AS isIndependentOrigin
 RETURN cand.id AS id,
        cand.name AS name,

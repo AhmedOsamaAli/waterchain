@@ -155,29 +155,65 @@ def _format_param_value(val: Any) -> str:
 
 
 def _split_cypher_statements(script: str) -> List[str]:
-    """Split semicolon-delimited Cypher scripts outside quotes and // comments."""
+    """Split semicolon-delimited Cypher scripts cleanly outside quotes, backticks, // and /* */ comments."""
     stmts: List[str] = []
     buf: List[str] = []
-    in_sq = False
-    in_dq = False
-    for line in script.splitlines():
-        if line.strip().startswith("//"):
+    i = 0
+    n = len(script)
+    while i < n:
+        ch = script[i]
+        # Single-line // comment (terminated by any newline/line-separator)
+        if ch == "/" and i + 1 < n and script[i + 1] == "/":
+            i += 2
+            while i < n and script[i] not in "\r\n\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029":
+                i += 1
             continue
-        for ch in line:
-            if ch == "'" and not in_dq:
-                in_sq = not in_sq
-                buf.append(ch)
-            elif ch == '"' and not in_sq:
-                in_dq = not in_dq
-                buf.append(ch)
-            elif ch == ";" and not in_sq and not in_dq:
-                s = "".join(buf).strip()
-                if s:
-                    stmts.append(s)
-                buf = []
-            else:
-                buf.append(ch)
-        buf.append("\n")
+        # Block /* ... */ comment
+        if ch == "/" and i + 1 < n and script[i + 1] == "*":
+            end = script.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
+        # Single- or double-quoted string literal (respecting backslash escapes)
+        if ch in ("'", '"'):
+            quote = ch
+            buf.append(ch)
+            i += 1
+            while i < n:
+                c = script[i]
+                buf.append(c)
+                if c == "\\" and i + 1 < n:
+                    i += 1
+                    buf.append(script[i])
+                elif c == quote:
+                    i += 1
+                    break
+                i += 1
+            continue
+        # Backtick-quoted identifier (respecting doubled `` escapes)
+        if ch == "`":
+            buf.append(ch)
+            i += 1
+            while i < n:
+                c = script[i]
+                buf.append(c)
+                if c == "`":
+                    if i + 1 < n and script[i + 1] == "`":
+                        i += 1
+                        buf.append(script[i])
+                    else:
+                        i += 1
+                        break
+                i += 1
+            continue
+        if ch == ";":
+            s = "".join(buf).strip()
+            if s:
+                stmts.append(s)
+            buf = []
+            i += 1
+            continue
+        buf.append(ch)
+        i += 1
     tail = "".join(buf).strip()
     if tail:
         stmts.append(tail)
@@ -246,7 +282,7 @@ def run_cypher(
 
     binary = relate_bin or find_relate_binary()
     cmd: List[str] = [binary, "query", "--database", str(db_path), "--mode", mode, "--no-agent-mode"]
-    if read_only and str(db_path) != ":memory:":
+    if read_only:
         cmd.append("--read-only")
     if max_rows is not None:
         cmd.extend(["--max-rows", str(max_rows)])
@@ -256,6 +292,10 @@ def run_cypher(
         for k, v in params.items():
             cmd.extend(["--param", f"{k}={_format_param_value(v)}"])
 
+    proc_env = None
+    if read_only:
+        proc_env = {k: v for k, v in os.environ.items() if k.upper() != "RELATE_LOAD_CSV_DIR"}
+
     proc = subprocess.run(
         cmd,
         input=cypher,
@@ -263,6 +303,7 @@ def run_cypher(
         text=True,
         encoding="utf-8",
         errors="replace",
+        env=proc_env,
         check=False,
     )
     if proc.returncode != 0:

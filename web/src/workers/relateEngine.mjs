@@ -13,22 +13,40 @@ export const PURCHASED_SOURCES = new Set(["SWP", "GWP", "GUP"]);
 
 const yieldTick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const CYPHER_STR_OR_COMMENT_RE = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:``|[^`])*`/g;
-const WRITE_CYPHER_RE = /\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|ALTER|IMPORT|COPY|LOAD\s+CSV)\b/i;
-const CALL_PROC_RE = /\bCALL\s+([A-Za-z_][A-Za-z0-9_.]*)/gi;
+const CYPHER_LEX_RE =
+  /(`(?:``|[^`])*`)|(?:\/\/[^\r\n\x0b\x0c\x1c-\x1e\x85\u2028\u2029]*|\/\*[\s\S]*?\*\/|'(?:\\[\s\S]|[^'\\])*'|"(?:\\[\s\S]|[^"\\])*")/g;
+const WRITE_CYPHER_RE =
+  /\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|ALTER|IMPORT|COPY|INSERT|FOREACH|LOAD|USE|SHOW|GRANT|REVOKE|DENY|TERMINATE|STOP)\b/i;
+const CALL_TOKEN_RE =
+  /`(?:``|[^`])*`|\bCALL\b(?!\s*\{)\s*((?:`(?:``|[^`])+`|[A-Za-z_][A-Za-z0-9_]*)(?:\s*\.\s*(?:`(?:``|[^`])+`|[A-Za-z_][A-Za-z0-9_]*))*)?/gi;
+const LEFTOVER_DELIM_RE = /['"`;\\]|\/\*/;
 const ALLOWED_CALL_PROCS = new Set(["db.index.fulltext.querynodes"]);
 
 export function validateReadOnlyCypher(cypher) {
-  const stripped = String(cypher || "").replace(CYPHER_STR_OR_COMMENT_RE, " ");
-  if (WRITE_CYPHER_RE.test(stripped)) {
+  // Single left-to-right lex: preserve backtick identifiers intact while stripping comments & string literals
+  const preserved = String(cypher || "").replace(CYPHER_LEX_RE, (_m, bt) => (bt !== undefined ? bt : " "));
+  let bare = preserved.replace(/`(?:``|[^`])*`/g, " ").trim();
+  if (bare.endsWith(";")) bare = bare.slice(0, -1).trimEnd();
+  if (LEFTOVER_DELIM_RE.test(bare)) {
+    throw new Error("Read-only explorer: unclosed quote/comment, semicolon, or escape sequence is disabled.");
+  }
+  if (WRITE_CYPHER_RE.test(bare)) {
     throw new Error("Read-only explorer: mutating Cypher statements are disabled.");
   }
-  CALL_PROC_RE.lastIndex = 0;
+  CALL_TOKEN_RE.lastIndex = 0;
   let m;
-  while ((m = CALL_PROC_RE.exec(stripped)) !== null) {
-    const proc = String(m[1] || "").toLowerCase();
-    if (!ALLOWED_CALL_PROCS.has(proc)) {
-      throw new Error(`Read-only explorer: procedure CALL '${m[1]}' is not permitted.`);
+  while ((m = CALL_TOKEN_RE.exec(preserved)) !== null) {
+    if (m[0].startsWith("`")) continue;
+    const rawProc = m[1];
+    if (!rawProc) {
+      throw new Error("Read-only explorer: malformed or disallowed CALL statement.");
+    }
+    const normProc = String(rawProc)
+      .split(".")
+      .map((part) => part.trim().replace(/^`|`$/g, "").replace(/``/g, "`").toLowerCase())
+      .join(".");
+    if (!ALLOWED_CALL_PROCS.has(normProc)) {
+      throw new Error(`Read-only explorer: procedure CALL '${normProc}' is not permitted.`);
     }
   }
 }
@@ -844,12 +862,30 @@ export function runTraceQuery(db, pwsid, { submissionQuarter = "2026Q3", sourceH
   const pid = pwsid.trim().toUpperCase();
   let totalMs = 0;
 
+  // Sequential WITH-collect stages eliminate 5-way OPTIONAL MATCH Cartesian product (O(V+T+S+P+M))!
   const qTarget = `
     MATCH (w:WaterSystem {id: $pwsid})
     OPTIONAL MATCH (w)-[:HAS_VIOLATION]->(v:Violation)
+    WITH w, collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
+      id: v.id, violationId: v.violationId, contaminantCode: v.contaminantCode,
+      contaminant: v.contaminant, category: v.category, measure: v.measure,
+      mcl: v.mcl, unit: v.unit, beginDate: v.beginDate, endDate: v.endDate,
+      status: v.status, rtcDate: v.rtcDate, enfCode: v.enfCode, enfDesc: v.enfDesc,
+      hasSox: v.hasSox, hasPublicNotice: v.hasPublicNotice, isOpen: v.isOpen, pnTier: v.pnTier
+    } END) AS directViolations
     OPTIONAL MATCH (w)-[:HAS_TAP_SAMPLE]->(ts:TapSample)
+    WITH w, directViolations, collect(DISTINCT CASE WHEN ts IS NULL THEN NULL ELSE {
+      sampleId: ts.sampleId, contaminantCode: ts.contaminantCode, measure: ts.measure,
+      measureVal: ts.measureVal, unit: ts.unit, samplingEndDate: ts.samplingEndDate,
+      exceedsActionLevel: ts.exceedsActionLevel
+    } END) AS tapSamples
     OPTIONAL MATCH (ws:WaterSource)-[:FEEDS_INTAKE]->(w)
+    WITH w, directViolations, tapSamples, collect(DISTINCT CASE WHEN ws IS NULL THEN NULL ELSE {
+      id: ws.id, name: ws.name, facilityType: ws.facilityType, waterType: ws.waterType
+    } END) AS waterSources
     OPTIONAL MATCH (w)-[:OPERATES]->(tp:TreatmentPlant)
+    WITH w, directViolations, tapSamples, waterSources,
+         collect(DISTINCT CASE WHEN tp IS NULL THEN NULL ELSE {id: tp.id, name: tp.name} END) AS treatmentPlants
     OPTIONAL MATCH (m:WaterSystem)-[mr:SUPPLIES]->(w) WHERE mr.isMutualAid = true
     RETURN w.id AS id, w.name AS name, w.state AS state, w.city AS city, w.zip AS zip,
            w.pop AS pop, w.pwsType AS pwsType, w.primarySource AS primarySource,
@@ -869,22 +905,10 @@ export function runTraceQuery(db, pwsid, { submissionQuarter = "2026Q3", sourceH
            coalesce(w.sigDeficiencyCount, 0) AS sigDeficiencyCount,
            coalesce(w.sigDeficiencyDate, '') AS sigDeficiencyDate,
            coalesce(w.sigDeficiencyAreas, '') AS sigDeficiencyAreas,
-           collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
-             id: v.id, violationId: v.violationId, contaminantCode: v.contaminantCode,
-             contaminant: v.contaminant, category: v.category, measure: v.measure,
-             mcl: v.mcl, unit: v.unit, beginDate: v.beginDate, endDate: v.endDate,
-             status: v.status, rtcDate: v.rtcDate, enfCode: v.enfCode, enfDesc: v.enfDesc,
-             hasSox: v.hasSox, hasPublicNotice: v.hasPublicNotice, isOpen: v.isOpen, pnTier: v.pnTier
-           } END) AS directViolations,
-           collect(DISTINCT CASE WHEN ts IS NULL THEN NULL ELSE {
-             sampleId: ts.sampleId, contaminantCode: ts.contaminantCode, measure: ts.measure,
-             measureVal: ts.measureVal, unit: ts.unit, samplingEndDate: ts.samplingEndDate,
-             exceedsActionLevel: ts.exceedsActionLevel
-           } END) AS tapSamples,
-           collect(DISTINCT CASE WHEN ws IS NULL THEN NULL ELSE {
-             id: ws.id, name: ws.name, facilityType: ws.facilityType, waterType: ws.waterType
-           } END) AS waterSources,
-           collect(DISTINCT CASE WHEN tp IS NULL THEN NULL ELSE {id: tp.id, name: tp.name} END) AS treatmentPlants,
+           directViolations,
+           tapSamples,
+           waterSources,
+           treatmentPlants,
            collect(DISTINCT CASE WHEN m IS NULL THEN NULL ELSE {id: m.id, name: m.name} END) AS mutualAidPeers
   `;
   const rT = execDb(db, qTarget, { pwsid: pid });
@@ -1519,13 +1543,12 @@ export function runSpatialTileLookupQuery(db, lat, lon, maxDistanceKm = 80) {
 MATCH (t:SpatialTile {key: tk})
 MATCH (t)-[:COVERS]->(sa:ServiceArea)<-[:SERVES_AREA]-(w:WaterSystem)
 WITH DISTINCT w, sa,
-     round(
-       point.distance(
-         point({latitude: sa.lat, longitude: sa.lon}),
-         point({latitude: $lat, longitude: $lon})
-       ) / 100.0
-     ) / 10.0 AS distanceKm
-WHERE distanceKm <= $maxDistKm
+     point.distance(
+       point({latitude: sa.lat, longitude: sa.lon}),
+       point({latitude: $lat, longitude: $lon})
+     ) AS rawDistM
+WHERE rawDistM <= $maxDistKm * 1000.0
+WITH w, sa, round(rawDistM / 100.0) / 10.0 AS distanceKm
 WITH w, sa, distanceKm,
      (distanceKm <= sa.radiusKm + 1.5) AS insideServedZone,
      (sa.kind IN ['City', 'ZIP']) AS isSpecificPlace,

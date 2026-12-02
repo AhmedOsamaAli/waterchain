@@ -6,11 +6,16 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -18,10 +23,11 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install Relate CLI v1.5.0
+      - name: Install Relate CLI v1.5.0 (SHA-256 verified)
         run: |
           mkdir -p .cache
           curl -fsSL https://github.com/relatedb/relate/releases/download/v1.5.0/relate-linux-amd64 -o .cache/relate
+          echo "fc4eec69a6bd1d6ece7a08fb058171d932aeee0ab4c53b6b8be194263a59dd1c  .cache/relate" | sha256sum -c -
           chmod +x .cache/relate
           .cache/relate --version
 

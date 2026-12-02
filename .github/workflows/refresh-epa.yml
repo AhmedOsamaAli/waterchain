@@ -7,13 +7,17 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  refresh:
+  build-and-verify:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -21,10 +25,11 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install Relate CLI v1.5.0
+      - name: Install Relate CLI v1.5.0 (SHA-256 verified)
         run: |
           mkdir -p .cache
           curl -fsSL https://github.com/relatedb/relate/releases/download/v1.5.0/relate-linux-amd64 -o .cache/relate
+          echo "fc4eec69a6bd1d6ece7a08fb058171d932aeee0ab4c53b6b8be194263a59dd1c  .cache/relate" | sha256sum -c -
           chmod +x .cache/relate
           .cache/relate --version
 
@@ -45,15 +50,42 @@ jobs:
 
       - name: Gate rebuild on Web build & Native .rl <-> Browser WASM parity (diffCount == 0)
         run: |
-          cd web && npm ci && npm run build && cd ..
+          cd web && npm ci && node scripts/build-instant-snapshots.mjs && npm run build && cd ..
           node tests/test_wasm_native_parity.mjs
 
+      - name: Upload verified data artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: waterchain-refreshed-data
+          retention-days: 1
+          path: |
+            data/waterchain_us.rl
+            data/manifest.json
+            data/epa_sdwis_treatments.json
+            data/epa_ucmr5_pfas.json
+            web/public/data/waterchain-wasm.json.gz
+            web/public/data/waterchain-fast.json
+            web/public/data/us-dots.bin
+            web/public/data/instant-snapshots.json
+
+  commit-data:
+    needs: build-and-verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download verified data artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: waterchain-refreshed-data
+          path: .
       - name: Commit updated graph artifacts if changed
         run: |
           if ! git diff --quiet data/ web/public/data/; then
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add data/waterchain_us.rl data/manifest.json data/epa_sdwis_treatments.json data/epa_ucmr5_pfas.json web/public/data/waterchain-wasm.json.gz web/public/data/waterchain-fast.json web/public/data/us-dots.bin
+            git add data/waterchain_us.rl data/manifest.json data/epa_sdwis_treatments.json data/epa_ucmr5_pfas.json web/public/data/waterchain-wasm.json.gz web/public/data/waterchain-fast.json web/public/data/us-dots.bin web/public/data/instant-snapshots.json
             git commit -m "chore(data): refresh US EPA SDWA graph snapshot"
             git push
           fi

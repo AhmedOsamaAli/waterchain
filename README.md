@@ -11,9 +11,13 @@
 
 ### Live Browser App Preview (100% Client-Side `@relate/relate-wasm` + MapLibre GL)
 
-| 1. Multi-Hop Tap Trace (`Kyle, TX` · 2-Hop TTHM) | 2. Plant Shutdown Cascade (`GLWA Detroit` · 115 Towns) | 3. National `pop=0` Audit & 900-Call Benchmark |
-|---|---|---|
-| ![Kyle TX 2-hop trace](docs/screenshots/01_trace_kyle_tx.png) | ![GLWA Detroit outage cascade](docs/screenshots/02_outage_glwa.png) | ![National pop=0 audit](docs/screenshots/03_audit_benchmark.png) |
+| 1. 50-State Verdict Constellation (`18,593` Utilities) | 2. Multi-Hop Tap Trace (`Kyle, TX` · 2-Hop TTHM) |
+|---|---|
+| ![50-state US utility constellation](docs/screenshots/00_us_overview_dots.png) | ![Kyle TX 2-hop trace](docs/screenshots/01_trace_kyle_tx.png) |
+
+| 3. Plant Shutdown Cascade (`GLWA Detroit` · 115 Towns) | 4. National `pop=0` Audit & 900-Call Benchmark |
+|---|---|
+| ![GLWA Detroit outage cascade](docs/screenshots/02_outage_glwa.png) | ![National pop=0 audit](docs/screenshots/03_audit_benchmark.png) |
 
 ---
 

@@ -99,7 +99,7 @@ function parseNumeric(s: string): number | null {
   return m ? parseFloat(m[0]) : null;
 }
 
-export const InspectorCard: React.FC<InspectorCardProps> = ({
+export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
   mode,
   trace,
   activePwsid,
@@ -292,12 +292,62 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
     }
 
     if (!outage) {
+      const REGIONAL_HUBS = [
+        { id: "MI0002838", title: "Detroit · Great Lakes WA (GLWA)", tag: "115 towns · 3.51M", desc: "EPA lists pop=0 — 111 single-source towns vs 4 backup-covered (Flint, Hurley, McLaren, Superior).", tone: "alert" },
+        { id: "CA1910087", title: "Southern California · MWD", tag: "116 towns · 32 backed", desc: "Largest Southern California wholesale network — compare single-source vs multi-supplier cities.", tone: "amber" },
+        { id: "IL0316000", title: "Chicago Water Management, IL", tag: "321 towns · 5.4M", desc: "America's largest Lake Michigan wholesale tree — instant 162 ms Relate Cypher cascade.", tone: "water" },
+      ];
       return (
         <aside className={`inspector ${sheetCls}`}>
-          <div className="inspector-stripe" style={{ background: "var(--water)" }} />
-          {renderSheetHandle("If a Plant Fails")}
+          <div className="inspector-stripe" style={{ background: "var(--alert)" }} />
+          {renderSheetHandle("Plant Outage · Tap any hub", false)}
           <div className="inspector-scroll">
-            <p className="hero-lead">Loading wholesale water supply network from Relate WASM...</p>
+            <div>
+              <div className="kicker-row">
+                <span>Regional Plant Shutdown &amp; Disaster Area</span>
+                <span className="status-pill water">Live Relate</span>
+              </div>
+              <h1 className="hero-title">If a Plant Fails</h1>
+              <p className="hero-lead">
+                Tap any town or wholesale plant on the US map, draw a flood/spill Disaster Area box,
+                or pick a major regional hub below to see which towns lose their only permanent supply
+                and which stay covered by real EPA backup suppliers.
+              </p>
+              <div className="act-btns" style={{ marginTop: 10 }}>
+                <button className="btn danger" onClick={onToggleDrawBBox}>
+                  <HazardBoxIcon size={14} /> {drawingBBox ? "Drag a Box on Map..." : "Draw Disaster Area on Map"}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div className="sec-cap" style={{ marginBottom: 8 }}>
+                <span>Major Regional Hub Examples (Instant)</span>
+                <span>Click to Simulate</span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                {REGIONAL_HUBS.map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    className="starter-case-card"
+                    onClick={() => onSelectOutageHub(h.id)}
+                  >
+                    <div className="starter-case-top">
+                      <strong>{h.title}</strong>
+                      <span className={`status-pill ${h.tone}`}>{h.tag}</span>
+                    </div>
+                    <div className="starter-case-desc">{h.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="caveat-box">
+              <strong>True Post-Outage Reachability:</strong> Checks whether downstream towns have a
+              surviving permanent supply path bypassing the failed plant, plus <strong>3,070</strong>{" "}
+              official EPA Emergency/Seasonal interties.
+            </div>
           </div>
         </aside>
       );
@@ -694,19 +744,38 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
   }
 
   const { target, verdict, upstreamChains, filterGuidance, tapSamples, evidenceLinks } = trace;
-  const stripeColor =
-    verdict.severity === "alert"
-      ? "var(--alert)"
-      : verdict.severity === "amber"
-        ? "var(--amber)"
-        : "var(--safe)";
-
-  // ALWAYS use the exact verdict-driving primaryChainIndex (eliminates all 28 verdict-vs-UI mismatches!)
   const pIdx = verdict.primaryChainIndex;
   const primaryChain =
     (pIdx != null && upstreamChains[pIdx]) ||
     upstreamChains[0] ||
     null;
+
+  // Exact 1-to-1 4-color parity with the US Overview dot (`build_us_dots.py`) & opened map marker across ALL upstream chains:
+  // Red (alert) · Golden Amber (amber / PFAS > MCL) · Emerald Green (safe: Re-Treated) · Hydro Blue (water: Clean)
+  const hasPfasCaution =
+    Boolean(target.pfasAbove2024Mcl) ||
+    (!target.pfasTested &&
+      upstreamChains.some(
+        (ch) =>
+          Boolean(ch.isPurePurchasedChain) &&
+          (ch.chainNodes || []).slice(0, -1).some((cn) => Boolean(cn.pfasAbove2024Mcl))
+      ));
+  const visualTone: "alert" | "amber" | "safe" | "water" =
+    verdict.severity === "alert"
+      ? "alert"
+      : verdict.severity === "amber" || hasPfasCaution
+        ? "amber"
+        : verdict.tier === "UPSTREAM_RETREATED_OR_SUPPLEMENTAL"
+          ? "safe"
+          : "water";
+  const stripeColor =
+    visualTone === "alert"
+      ? "var(--alert)"
+      : visualTone === "amber"
+        ? "var(--amber)"
+        : visualTone === "safe"
+          ? "var(--safe)"
+          : "var(--water)";
 
   const chainNodes: WaterSystemNode[] = primaryChain ? primaryChain.chainNodes : [target];
   const clampedIdx = Math.min(selectedStationIdx, chainNodes.length - 1);
@@ -992,7 +1061,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
                   <span>
                     {target.city || target.state}, {target.state} · {target.id}
                   </span>
-                  <span className={`status-pill ${verdict.severity}`}>{verdict.label}</span>
+                  <span className={`status-pill ${visualTone}`}>{verdict.label}</span>
                 </div>
                 <h1 className="hero-title" style={{ fontSize: 30, marginTop: 6 }}>
                   {target.name}
@@ -1334,7 +1403,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
             <span>
               {target.city || target.state}, {target.state} · {target.id}
             </span>
-            <span className={`status-pill ${verdict.severity}`}>
+            <span className={`status-pill ${visualTone}`}>
               {verdict.tier === "UPSTREAM_UNTREATED"
                 ? verdict.subStatus === "OPEN"
                   ? "Upstream OPEN"
@@ -1345,7 +1414,9 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
                     ? "Unknown Metadata"
                     : verdict.tier === "DIRECT_VIOLATION"
                       ? "Direct Violation"
-                      : "Clean 2022–2026"}
+                      : hasPfasCaution
+                        ? "PFAS > 2024 MCL"
+                        : "Clean 2022–2026"}
             </span>
           </div>
           <h1 className="hero-title">{shortLabel(target.name, 34)}</h1>
@@ -1720,4 +1791,4 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
       </div>
     </aside>
   );
-};
+});

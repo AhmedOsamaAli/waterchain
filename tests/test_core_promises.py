@@ -474,19 +474,42 @@ def test_readonly_cypher_sanitizer_allows_literals_and_blocks_writes():
     """Comment/literal-aware Cypher read-only validator allows quoted words & fulltext CALL, blocks mutations."""
     from mcp_server.server import validate_readonly_cypher
 
-    # Safe queries that contain write-looking words inside string literals or comments must PASS
+    # Safe queries that contain write-looking words inside string literals, comments, or backtick aliases must PASS
     validate_readonly_cypher("MATCH (w:WaterSystem) WHERE w.name CONTAINS 'SET' RETURN count(w)")
     validate_readonly_cypher("// create summary\nMATCH (w:WaterSystem) RETURN w.id LIMIT 5")
+    validate_readonly_cypher("RETURN 1 AS `call`")
+    validate_readonly_cypher("CALL { RETURN 1 AS x } RETURN x")
+    validate_readonly_cypher("MATCH (w:WaterSystem) RETURN count(w);")
     validate_readonly_cypher("CALL db.index.fulltext.queryNodes('ws_search', 'Kyle') YIELD node RETURN node.id")
 
-    # Mutating statements & disallowed CALL procedures must FAIL
+    # Verify _split_cypher_statements never splits on semicolons inside inline // comments
+    from waterchain.relate_runner import _split_cypher_statements
+    assert _split_cypher_statements("RETURN 1 // ; SHOW PROCEDURES YIELD name RETURN name") == ["RETURN 1"]
+
+    # Mutating statements, Unicode escapes, multiline backslash-newline desync, multi-statement semicolons & disallowed CALLs must FAIL
     for bad in (
         "CREATE (:WaterSystem {id: 'EVIL'})",
+        "INSERT (:WaterSystem {id: 'EVIL'})",
         "MATCH (w:WaterSystem)\nDELETE w",
         "ALTER TABLE WaterSystem DROP COLUMN id",
         "LOAD CSV FROM 'file:///etc/passwd' AS row RETURN row",
+        r"\u004cOAD CSV FROM 'file:///etc/passwd' AS row RETURN row",
+        r"MATCH (w:WaterSystem) \u0053ET w.name = 'PWNED'",
+        r"MATCH (w) \u0044ETACH \u0044ELETE w",
+        "WITH ' // \\\n' AS x CREATE (n:Pwned {id: 'HACK'}) RETURN n.id // '",
+        "RETURN 1; SHOW PROCEDURES YIELD name RETURN name",
+        "// x\rCALL dbms.listConfig() YIELD name RETURN name",
+        "// x\u2028SHOW PROCEDURES YIELD name RETURN name",
+        "WITH 1 AS `//` CREATE (:Evil {id: 'HACKED'}) RETURN 1",
+        "WITH 1 AS `/*` CREATE (:Evil {id: 'HACKED'}) RETURN 1 AS `*/`",
+        "WITH 1 AS `'` CREATE (:Evil {id: 'HACKED'}) RETURN 1 AS `'`",
+        "WITH 1 AS `//` CALL db.labels() YIELD label RETURN label",
+        "WITH 1 AS `//` SHOW INDEXES YIELD name RETURN name",
         "CALL dbms.components() YIELD name RETURN name",
+        "CALL `dbms`.`components`() YIELD name RETURN name",
+        "CALL `apoc`.`create`.`addLabels`(w, ['Hacked'])",
         "CALL apoc.export.json.all('x.json', {})",
+        "FOREACH (x IN [1] | MERGE (:Evil))",
     ):
         with pytest.raises(ValueError):
             validate_readonly_cypher(bad)

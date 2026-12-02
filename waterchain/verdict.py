@@ -714,14 +714,36 @@ def trace_system(pwsid: str, *, db_path: Path | str = DEFAULT_DB_PATH) -> Dict[s
     pid = pwsid.strip().upper()
     total_ms = 0.0
 
-    # 1. Target details, direct violations, tap samples, water sources, treatment plants, cleanup updates
+    # 1. Target details via sequential WITH-collect stages (eliminates 6-way OPTIONAL MATCH Cartesian product!)
     q_target = """
     MATCH (w:WaterSystem {id: $pwsid})
     OPTIONAL MATCH (w)-[:HAS_VIOLATION]->(v:Violation)
+    WITH w, collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
+      id: v.id, violationId: v.violationId, contaminantCode: v.contaminantCode,
+      contaminant: v.contaminant, category: v.category, measure: v.measure,
+      mcl: v.mcl, unit: v.unit, beginDate: v.beginDate, endDate: v.endDate,
+      status: v.status, rtcDate: v.rtcDate, enfCode: v.enfCode, enfDesc: v.enfDesc,
+      hasSox: v.hasSox, hasPublicNotice: v.hasPublicNotice, isOpen: v.isOpen, pnTier: v.pnTier
+    } END) AS directViolations
     OPTIONAL MATCH (w)-[:HAS_TAP_SAMPLE]->(ts:TapSample)
+    WITH w, directViolations, collect(DISTINCT CASE WHEN ts IS NULL THEN NULL ELSE {
+      sampleId: ts.sampleId, contaminantCode: ts.contaminantCode, measure: ts.measure,
+      measureVal: ts.measureVal, unit: ts.unit, samplingEndDate: ts.samplingEndDate,
+      exceedsActionLevel: ts.exceedsActionLevel
+    } END) AS tapSamples
     OPTIONAL MATCH (ws:WaterSource)-[:FEEDS_INTAKE]->(w)
+    WITH w, directViolations, tapSamples, collect(DISTINCT CASE WHEN ws IS NULL THEN NULL ELSE {
+      id: ws.id, name: ws.name, facilityType: ws.facilityType, waterType: ws.waterType
+    } END) AS waterSources
     OPTIONAL MATCH (w)-[:OPERATES]->(tp:TreatmentPlant)
+    WITH w, directViolations, tapSamples, waterSources,
+         collect(DISTINCT CASE WHEN tp IS NULL THEN NULL ELSE {id: tp.id, name: tp.name} END) AS treatmentPlants
     OPTIONAL MATCH (w)-[:HAS_CLEANUP_UPDATE]->(cu:CleanupUpdate)
+    WITH w, directViolations, tapSamples, waterSources, treatmentPlants,
+         collect(DISTINCT CASE WHEN cu IS NULL THEN NULL ELSE {
+           recordedAt: cu.recordedAt, sourceUrl: cu.sourceUrl, note: cu.note,
+           openViolationCount: cu.openViolationCount
+         } END) AS cleanupUpdates
     OPTIONAL MATCH (m:WaterSystem)-[mr:SUPPLIES]->(w) WHERE mr.isMutualAid = true
     RETURN w.id AS id, w.name AS name, w.state AS state, w.city AS city, w.zip AS zip,
            w.pop AS pop, w.pwsType AS pwsType, w.primarySource AS primarySource,
@@ -741,26 +763,11 @@ def trace_system(pwsid: str, *, db_path: Path | str = DEFAULT_DB_PATH) -> Dict[s
            coalesce(w.sigDeficiencyCount, 0) AS sigDeficiencyCount,
            coalesce(w.sigDeficiencyDate, '') AS sigDeficiencyDate,
            coalesce(w.sigDeficiencyAreas, '') AS sigDeficiencyAreas,
-           collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
-             id: v.id, violationId: v.violationId, contaminantCode: v.contaminantCode,
-             contaminant: v.contaminant, category: v.category, measure: v.measure,
-             mcl: v.mcl, unit: v.unit, beginDate: v.beginDate, endDate: v.endDate,
-             status: v.status, rtcDate: v.rtcDate, enfCode: v.enfCode, enfDesc: v.enfDesc,
-             hasSox: v.hasSox, hasPublicNotice: v.hasPublicNotice, isOpen: v.isOpen, pnTier: v.pnTier
-           } END) AS directViolations,
-           collect(DISTINCT CASE WHEN ts IS NULL THEN NULL ELSE {
-             sampleId: ts.sampleId, contaminantCode: ts.contaminantCode, measure: ts.measure,
-             measureVal: ts.measureVal, unit: ts.unit, samplingEndDate: ts.samplingEndDate,
-             exceedsActionLevel: ts.exceedsActionLevel
-           } END) AS tapSamples,
-           collect(DISTINCT CASE WHEN ws IS NULL THEN NULL ELSE {
-             id: ws.id, name: ws.name, facilityType: ws.facilityType, waterType: ws.waterType
-           } END) AS waterSources,
-           collect(DISTINCT CASE WHEN tp IS NULL THEN NULL ELSE {id: tp.id, name: tp.name} END) AS treatmentPlants,
-           collect(DISTINCT CASE WHEN cu IS NULL THEN NULL ELSE {
-             recordedAt: cu.recordedAt, sourceUrl: cu.sourceUrl, note: cu.note,
-             openViolationCount: cu.openViolationCount
-           } END) AS cleanupUpdates,
+           directViolations,
+           tapSamples,
+           waterSources,
+           treatmentPlants,
+           cleanupUpdates,
            collect(DISTINCT CASE WHEN m IS NULL THEN NULL ELSE {id: m.id, name: m.name} END) AS mutualAidPeers
     """
     r_target = run_cypher(q_target, db_path=db_path, params={"pwsid": pid})

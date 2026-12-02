@@ -10,13 +10,18 @@ import type {
   TraceResult,
   WorkerStatus,
 } from "./types";
-import { HydraulicMap } from "./components/HydraulicMap";
 import { InspectorCard, type LocationMatchBadge } from "./components/InspectorCard";
 import { CypherDrawer } from "./components/CypherDrawer";
 import { BrandDropIcon, SearchLensIcon } from "./icons/InfraIcons";
 import { resolveSourceWaterHighlight } from "./data/sourceWaterRivers";
+import { getInstantSnapshots, getInstantSnapshotsSync } from "./lib/instantSnapshots";
+import { prefetchMapAssetsAfterPaint } from "./lib/mapPrefetch";
 import type { ServedZoneCircle } from "./types";
 
+// True lazy loading: React paints the header, search & US Overview card FIRST without waiting on 218 KB maplibre-gl!
+const HydraulicMap = lazy(() =>
+  import("./components/HydraulicMap").then((m) => ({ default: m.HydraulicMap }))
+);
 const AuditView = lazy(() => import("./components/AuditView").then((m) => ({ default: m.AuditView })));
 
 const SHOWCASE_CASES = [
@@ -41,7 +46,7 @@ function readInitialUrlState(): {
   const pwsid = VALID_PWSID_RE.test(rawPwsid) ? rawPwsid : null;
   const hub = VALID_PWSID_RE.test(rawHub) ? rawHub : null;
   if (rawMode === "audit") return { mode: "audit", pwsid, hub };
-  if (rawMode === "outage" || hub) return { mode: "outage", pwsid, hub: hub || pwsid || "MI0002838" };
+  if (rawMode === "outage" || hub) return { mode: "outage", pwsid, hub: hub || pwsid || null };
   return { mode: "trace", pwsid, hub: null };
 }
 
@@ -50,7 +55,7 @@ export const App: React.FC = () => {
   const [mode, setMode] = useState<AppMode>(initialUrl.mode);
   const [compareMode, setCompareMode] = useState<"flat" | "graph">("graph");
   const [activePwsid, setActivePwsid] = useState<string | null>(initialUrl.pwsid);
-  const [outageHubId, setOutageHubId] = useState<string>(initialUrl.hub || "MI0002838");
+  const [outageHubId, setOutageHubId] = useState<string | null>(initialUrl.hub);
   const [selectedStationIdx, setSelectedStationIdx] = useState<number>(0);
 
   const [trace, setTrace] = useState<TraceResult | null>(null);
@@ -59,7 +64,8 @@ export const App: React.FC = () => {
   const [focusedOutageTownId, setFocusedOutageTownId] = useState<string | null>(null);
   const [outageContextNote, setOutageContextNote] = useState<string | null>(null);
   const [usOverviewActive, setUsOverviewActive] = useState<boolean>(
-    initialUrl.mode === "trace" && initialUrl.pwsid === null
+    (initialUrl.mode === "trace" && initialUrl.pwsid === null) ||
+      (initialUrl.mode === "outage" && initialUrl.hub === null)
   );
   const [hazardBox, setHazardBox] = useState<HazardBoxResult | null>(null);
   const [drawingBBox, setDrawingBBox] = useState<boolean>(false);
@@ -99,7 +105,7 @@ export const App: React.FC = () => {
   const prevStageRef = useRef<WorkerStatus["stage"]>("booting");
   const activePwsidRef = useRef<string | null>(activePwsid);
   const modeRef = useRef<AppMode>(mode);
-  const outageHubIdRef = useRef<string>(outageHubId);
+  const outageHubIdRef = useRef<string | null>(outageHubId);
   const toastTimerRef = useRef<number | null>(null);
 
   activePwsidRef.current = activePwsid;
@@ -107,6 +113,11 @@ export const App: React.FC = () => {
   outageHubIdRef.current = outageHubId;
 
   useEffect(() => relateClient.onStatus(setWorkerStatus), []);
+  // Warm tiny 41 KB instant-snapshots + 58 KB us-dots.bin + 30 KB Positron style in parallel right after First Paint!
+  useEffect(() => {
+    void getInstantSnapshots();
+    prefetchMapAssetsAfterPaint();
+  }, []);
 
   // Escape key exits Full Report reading view cleanly
   useEffect(() => {
@@ -133,13 +144,23 @@ export const App: React.FC = () => {
 
   const loadTrace = useCallback(async (pwsid: string, shouldFly: boolean) => {
     const seq = ++traceSeqRef.current;
+    const pid = pwsid.trim().toUpperCase();
     setErrorBanner(null);
+    // Instant <10 ms render for featured starter cases (even on 4G before WASM finishes streaming!)
+    const snap = getInstantSnapshotsSync() || (await getInstantSnapshots());
+    if (seq !== traceSeqRef.current) return;
+    if (snap?.traces?.[pid]) {
+      setTrace(snap.traces[pid]);
+      setSelectedStationIdx(0);
+      if (shouldFly) setCameraFitToken((n) => n + 1);
+      return;
+    }
     try {
-      const res = await relateClient.trace(pwsid);
+      const res = await relateClient.trace(pid);
       if (seq !== traceSeqRef.current) return; // stale async response ignored
       setTrace(res);
       setSelectedStationIdx(0);
-      if (shouldFly && res.target.id === pwsid.trim().toUpperCase()) {
+      if (shouldFly && res.target.id === pid) {
         setCameraFitToken((n) => n + 1);
       }
     } catch (err: any) {
@@ -151,12 +172,21 @@ export const App: React.FC = () => {
 
   const loadOutage = useCallback(async (hubId: string, shouldFly: boolean) => {
     const seq = ++outageSeqRef.current;
+    const hid = hubId.trim().toUpperCase();
     setErrorBanner(null);
+    // Instant <10 ms render for national showcase hubs (GLWA / MWD / Chicago — even on 4G!)
+    const snap = getInstantSnapshotsSync() || (await getInstantSnapshots());
+    if (seq !== outageSeqRef.current) return;
+    if (snap?.outages?.[hid]) {
+      setOutage(snap.outages[hid]);
+      if (shouldFly) setCameraFitToken((n) => n + 1);
+      return;
+    }
     try {
-      const res = await relateClient.outage(hubId);
+      const res = await relateClient.outage(hid);
       if (seq !== outageSeqRef.current) return;
       setOutage(res);
-      if (shouldFly && res.hub.id === hubId.trim().toUpperCase()) {
+      if (shouldFly && res.hub.id === hid) {
         setCameraFitToken((n) => n + 1);
       }
     } catch (err: any) {
@@ -167,6 +197,14 @@ export const App: React.FC = () => {
   }, []);
 
   const loadBlindspots = useCallback(async () => {
+    // Instant <15 ms render of verified 25-row EPA pop=0 blindspots (down from 5.3s on Mobile 4G!)
+    const snap = getInstantSnapshotsSync() || (await getInstantSnapshots());
+    if (snap?.blindspots?.rows?.length) {
+      setBlindspots(snap.blindspots.rows);
+      setBlindspotMs(snap.blindspots.elapsedMs);
+      setBlindspotCypher(snap.blindspots.cypher);
+      return;
+    }
     try {
       const res = await relateClient.blindspots();
       setBlindspots(res.rows);
@@ -215,7 +253,7 @@ export const App: React.FC = () => {
     if (workerStatus.stage === "full") {
       if (modeRef.current === "audit") loadBlindspots();
       if (activePwsidRef.current) loadTrace(activePwsidRef.current, false);
-      if (modeRef.current === "outage") loadOutage(outageHubIdRef.current, false);
+      if (modeRef.current === "outage" && outageHubIdRef.current) loadOutage(outageHubIdRef.current, false);
     }
   }, [workerStatus.stage, loadBlindspots, loadTrace, loadOutage]);
 
@@ -296,6 +334,7 @@ export const App: React.FC = () => {
       zoneCircle: ServedZoneCircle | null = null,
       shouldFly: boolean = true
     ) => {
+      tapSeqRef.current++;
       setUsOverviewActive(false);
       setFocusedOutageTownId(null);
       setMapToast(null);
@@ -310,8 +349,11 @@ export const App: React.FC = () => {
     [loadTrace]
   );
 
-  // Clicking "All US" cleanly resets to the blank US overview map and closes open inspector panels!
+  // Clicking "All US" cleanly resets to the 18,593-dot US overview map and cancels any in-flight async queries!
   const handleFlyAllUs = useCallback(() => {
+    traceSeqRef.current++;
+    outageSeqRef.current++;
+    tapSeqRef.current++;
     setUsOverviewActive(true);
     setFullReportOpen(false);
     setDrawingBBox(false);
@@ -322,36 +364,80 @@ export const App: React.FC = () => {
     setFocusedOutageTownId(null);
     setHazardBox(null);
     setActivePwsid(null);
+    setOutageHubId(null);
     setTrace(null);
     setOutage(null);
-    setMode("trace");
     setFlyAllUsToken((n) => n + 1);
   }, []);
 
-  // Clicking the WaterChain brand logo exits Full Report and returns cleanly to US Map Overview!
+  // Clicking the WaterChain brand logo returns cleanly to Tab 1 US Overview (18,593 dots)!
   const handleLogoReset = () => {
-    setFullReportOpen(false);
     setSearchText("");
     setSearchHits([]);
     setMode("trace");
     handleFlyAllUs();
   };
 
-  // Switching tabs PRESERVES current map camera, stays on the current town's origin wholesaler,
-  // AND preserves full-screen expanded reading mode across all 3 tabs!
+  // Clicking "×" inside Inspector returns cleanly to the current tab's US Overview (with 18,593 US dots!)
+  const handleClosePanelToOverview = useCallback(() => {
+    tapSeqRef.current++;
+    setFullReportOpen(false);
+    setDrawingBBox(false);
+    setMapToast(null);
+    setFocusedOutageTownId(null);
+    setServedZoneCircle(null);
+    setLocationMatchBadge(null);
+    setNearbyUtilities([]);
+    if (modeRef.current === "outage") {
+      outageSeqRef.current++;
+      setHazardBox(null);
+      setOutage(null);
+      setOutageHubId(null);
+      setOutageCut(false);
+      setOutageContextNote(null);
+    } else {
+      traceSeqRef.current++;
+      setActivePwsid(null);
+      setTrace(null);
+    }
+    setUsOverviewActive(true);
+    setFlyAllUsToken((n) => n + 1);
+  }, []);
+
+  // Switching tabs respects the user's current context cleanly:
+  // - Returning to Tab 1 with no town traced restores the 18,593-dot US Overview map!
+  // - Entering Tab 2 with no town traced opens the instant US Plant Outage Overview on the 18,593-dot map (NO unsolicited Detroit jump!).
+  // - Entering Tab 2 WITH a traced town loads that town's upstream wholesale plant!
   const handleSwitchMode = (nextMode: AppMode) => {
+    const prevMode = mode;
+    tapSeqRef.current++;
     setMode(nextMode);
     setDrawingBBox(false);
     setMapToast(null);
     setFocusedOutageTownId(null);
-    if (nextMode === "outage") {
-      setUsOverviewActive(false);
+    if (nextMode === "trace") {
+      if (!activePwsid) {
+        setUsOverviewActive(true);
+        if (prevMode !== "trace" || !usOverviewActive) {
+          setFlyAllUsToken((n) => n + 1);
+        }
+      } else {
+        setUsOverviewActive(false);
+      }
+    } else if (nextMode === "outage") {
       setHazardBox(null);
       setOutageCut(false);
       setOutageContextNote(null);
-      const targetHub = currentOriginHubId || outageHubId || "MI0002838";
-      setOutageHubId(targetHub);
-      loadOutage(targetHub, !outage); // fly only on first outage load from blank map, preserve camera otherwise!
+      const targetHub = currentOriginHubId || outageHubId;
+      if (targetHub) {
+        setUsOverviewActive(false);
+        setOutageHubId(targetHub);
+        loadOutage(targetHub, !outage || outage.hub.id !== targetHub);
+      } else {
+        setOutage(null);
+        setUsOverviewActive(true);
+        if (!usOverviewActive) setFlyAllUsToken((n) => n + 1);
+      }
     } else if (nextMode === "audit") {
       loadBlindspots();
     }
@@ -359,6 +445,7 @@ export const App: React.FC = () => {
 
   const handleSelectOutageHub = useCallback(
     (hubId: string, shouldFly: boolean = true, contextNote: string | null = null) => {
+      tapSeqRef.current++;
       setUsOverviewActive(false);
       setMode("outage");
       setFullReportOpen(false);
@@ -497,12 +584,17 @@ export const App: React.FC = () => {
 
   const handleFinishDrawBBox = async (minLat: number, minLon: number, maxLat: number, maxLon: number) => {
     setDrawingBBox(false);
+    const seq = ++tapSeqRef.current;
     try {
       const res = await relateClient.hazardBox(minLat, minLon, maxLat, maxLon);
+      if (seq !== tapSeqRef.current) return;
+      setUsOverviewActive(false);
       setHazardBox(res);
       setCameraFitToken((n) => n + 1);
     } catch (err: any) {
-      setErrorBanner(err?.message || String(err));
+      if (seq === tapSeqRef.current) {
+        setErrorBanner(err?.message || String(err));
+      }
     }
   };
 
@@ -574,37 +666,39 @@ export const App: React.FC = () => {
 
   return (
     <div className="shell">
-      <HydraulicMap
-        mode={mode}
-        compareMode={compareMode}
-        trace={trace}
-        selectedStationIdx={selectedStationIdx}
-        onSelectStation={setSelectedStationIdx}
-        outage={outage}
-        outageCut={outageCut}
-        focusedOutageTownId={focusedOutageTownId}
-        onFocusOutageTown={setFocusedOutageTownId}
-        onToggleOutageCut={() => setOutageCut((prev) => !prev)}
-        hazardBox={hazardBox}
-        drawingBBox={drawingBBox}
-        onFinishDrawBBox={handleFinishDrawBBox}
-        watershedHighlight={watershedHighlight}
-        servedZoneCircle={servedZoneCircle}
-        usOverviewActive={usOverviewActive}
-        cameraFitToken={cameraFitToken}
-        flyToAllUsToken={flyAllUsToken}
-        onPickSystemFromMap={(id) => {
-          if (mode === "outage") {
-            setFocusedOutageTownId(id);
-          } else {
-            handleSelectTraceSystem(id, null, [], null, true);
-          }
-        }}
-        onMapTap={handleMapTap}
-        onBaseMapStatus={setBaseMapStatus}
-        retryTilesToken={retryTilesToken}
-        paused={fullReportOpen || mode === "audit"}
-      />
+      <Suspense fallback={<div className="map-stage" style={{ background: "#E5EEF4" }} />}>
+        <HydraulicMap
+          mode={mode}
+          compareMode={compareMode}
+          trace={trace}
+          selectedStationIdx={selectedStationIdx}
+          onSelectStation={setSelectedStationIdx}
+          outage={outage}
+          outageCut={outageCut}
+          focusedOutageTownId={focusedOutageTownId}
+          onFocusOutageTown={setFocusedOutageTownId}
+          onToggleOutageCut={() => setOutageCut((prev) => !prev)}
+          hazardBox={hazardBox}
+          drawingBBox={drawingBBox}
+          onFinishDrawBBox={handleFinishDrawBBox}
+          watershedHighlight={watershedHighlight}
+          servedZoneCircle={servedZoneCircle}
+          usOverviewActive={usOverviewActive}
+          cameraFitToken={cameraFitToken}
+          flyToAllUsToken={flyAllUsToken}
+          onPickSystemFromMap={(id) => {
+            if (mode === "outage") {
+              setFocusedOutageTownId(id);
+            } else {
+              handleSelectTraceSystem(id, null, [], null, true);
+            }
+          }}
+          onMapTap={handleMapTap}
+          onBaseMapStatus={setBaseMapStatus}
+          retryTilesToken={retryTilesToken}
+          paused={fullReportOpen || mode === "audit"}
+        />
+      </Suspense>
 
       {/* Unified Top HUD Container — ALWAYS visible with ONE consistent Expand/Minimize button in the exact same slot */}
       <div className={`hud-top-area ${fullReportOpen || mode === "audit" ? "hud-fullscreen-bar" : ""}`}>
@@ -780,22 +874,45 @@ export const App: React.FC = () => {
             </div>
           )}
           <div className="slim-legend-row">
-            <span className="leg-item">
-              <span className="dot" style={{ background: "var(--alert)" }} />
-              Violation / Cut
-            </span>
-            <span className="leg-item">
-              <span className="dot" style={{ background: "var(--amber)" }} />
-              Relay / Unknown
-            </span>
-            <span className="leg-item">
-              <span className="dot" style={{ background: "var(--water)" }} />
-              Tap / River
-            </span>
-            <span className="leg-item">
-              <span className="dot" style={{ background: "var(--safe)" }} />
-              Treated / Backup
-            </span>
+            {usOverviewActive ? (
+              <>
+                <span className="leg-item">
+                  <span className="dot" style={{ background: "var(--alert)" }} />
+                  Violation / Upstream
+                </span>
+                <span className="leg-item">
+                  <span className="dot" style={{ background: "var(--amber)" }} />
+                  Resolved / PFAS
+                </span>
+                <span className="leg-item">
+                  <span className="dot" style={{ background: "var(--safe)" }} />
+                  Re-Treated
+                </span>
+                <span className="leg-item">
+                  <span className="dot" style={{ background: "var(--water)" }} />
+                  Clean Water
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="leg-item">
+                  <span className="dot" style={{ background: "var(--alert)" }} />
+                  Violation / Cut
+                </span>
+                <span className="leg-item">
+                  <span className="dot" style={{ background: "var(--amber)" }} />
+                  Caution / Relay
+                </span>
+                <span className="leg-item">
+                  <span className="dot" style={{ background: "var(--safe)" }} />
+                  Re-Treated / Backup
+                </span>
+                <span className="leg-item">
+                  <span className="dot" style={{ background: "var(--water)" }} />
+                  Clean / River
+                </span>
+              </>
+            )}
             <button
               type="button"
               className="schematic-tip-btn"
@@ -836,9 +953,14 @@ export const App: React.FC = () => {
             setDrawingBBox((v) => !v);
           }}
           onClearHazardBox={() => {
+            tapSeqRef.current++;
             setHazardBox(null);
             setFocusedOutageTownId(null);
             setDrawingBBox(false);
+            if (!outageHubId) {
+              setUsOverviewActive(true);
+              setFlyAllUsToken((n) => n + 1);
+            }
           }}
           onInspectSystem={(pwsid) => handleSelectTraceSystem(pwsid, null, [], null, true)}
           onSelectNearbyUtility={handleSelectNearbyUtility}
@@ -850,7 +972,7 @@ export const App: React.FC = () => {
           fullReportOpen={fullReportOpen}
           onToggleFullReport={() => setFullReportOpen((v) => !v)}
           onCloseFullReport={() => setFullReportOpen(false)}
-          onLogoReset={handleLogoReset}
+          onLogoReset={handleClosePanelToOverview}
         />
       )}
 

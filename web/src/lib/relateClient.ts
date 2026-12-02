@@ -11,7 +11,7 @@ import type {
 type StatusListener = (s: WorkerStatus) => void;
 
 class RelateWasmClient {
-  private worker: Worker;
+  private worker: Worker | null = null;
   private reqId = 1;
   private pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void }>();
   private statusListeners = new Set<StatusListener>();
@@ -19,7 +19,7 @@ class RelateWasmClient {
     stage: "booting",
     progressPct: 0,
     systemsLoaded: 0,
-    message: "Starting Relate WASM worker...",
+    message: "Preparing Relate WASM...",
   };
   private readyResolve!: () => void;
   private readyReject!: (e: Error) => void;
@@ -31,6 +31,15 @@ class RelateWasmClient {
       this.readyResolve = res;
       this.readyReject = rej;
     });
+    // Defer WASM worker download slightly so initial 4G bandwidth goes 100% to First Paint,
+    // 58 KB us-dots.bin, 41 KB instant-snapshots.json & MapLibre tiles! Any user query starts it immediately.
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => this.ensureWorkerStarted(), 1400);
+    }
+  }
+
+  private ensureWorkerStarted(): Worker {
+    if (this.worker) return this.worker;
     this.worker = new Worker(new URL("../workers/relate.worker.ts", import.meta.url), {
       type: "module",
     });
@@ -63,6 +72,7 @@ class RelateWasmClient {
       if (msg.ok) p.resolve(msg.result);
       else p.reject(new Error(msg.error || "Relate worker error"));
     };
+    return this.worker;
   }
 
   onStatus(fn: StatusListener): () => void {
@@ -72,12 +82,13 @@ class RelateWasmClient {
   }
 
   private call<T>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
+    const w = this.ensureWorkerStarted();
     return this.readyPromise.then(
       () =>
         new Promise<T>((resolve, reject) => {
           const id = this.reqId++;
           this.pending.set(id, { resolve, reject });
-          this.worker.postMessage({ id, action, payload });
+          w.postMessage({ id, action, payload });
         })
     );
   }

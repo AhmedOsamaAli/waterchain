@@ -153,8 +153,8 @@ export function openPrintableEvidenceReport(trace: TraceResult) {
     .map(
       (ch) => `
       <div class="box">
-        <div class="route">${ch.chainNodes.map((n) => `<strong>${esc(n.name)}</strong> <code>${esc(n.id)}</code> (pop ${n.pop.toLocaleString()})`).join(" &rarr; ")}</div>
-        <div class="meta">${ch.hops} hop(s) · ${ch.isPurePurchasedChain ? "Pure Purchased-Primary Chain" : "Supplemental Intertie"} · IS_SOURCE_TREATED_IND: <code>[${esc(ch.pipeTreatedFlags.join(", "))}]</code></div>
+        <div class="route">${ch.chainNodes.map((n) => `<strong>${esc(n.name)}</strong> <code>${esc(n.id)}</code> (pop ${esc(Number(n.pop || 0).toLocaleString())})`).join(" &rarr; ")}</div>
+        <div class="meta">${esc(String(Number(ch.hops || 0)))} hop(s) · ${ch.isPurePurchasedChain ? "Pure Purchased-Primary Chain" : "Supplemental Intertie"} · IS_SOURCE_TREATED_IND: <code>[${esc(ch.pipeTreatedFlags.join(", "))}]</code></div>
         <ul>
           ${
             ch.violations.length
@@ -208,7 +208,7 @@ export function openPrintableEvidenceReport(trace: TraceResult) {
     <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
   </div>
   <h1>${esc(t.name)} <span class="meta">(${esc(t.id)})</span></h1>
-  <div class="meta">${esc(t.city)}, ${esc(t.state)} ${esc(t.zip)} · Population Served: ${t.pop.toLocaleString()} · Primary Source: ${esc(t.primarySource)} · Office Phone: ${esc(t.officePhone || "Not listed")}</div>
+  <div class="meta">${esc(t.city)}, ${esc(t.state)} ${esc(t.zip)} · Population Served: ${esc(Number(t.pop || 0).toLocaleString())} · Primary Source: ${esc(t.primarySource)} · Office Phone: ${esc(t.officePhone || "Not listed")}</div>
   <div class="badge">${esc(v.tier)} · ${esc(v.label)}</div>
   <p>${esc(v.summary)}</p>
   <div class="box"><strong>Recommended Actions (${esc(actionPlan.statusTag)}): ${esc(actionPlan.headline)}</strong><ul>${actionPlan.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>

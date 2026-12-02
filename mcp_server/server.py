@@ -14,6 +14,7 @@ Exposes verified domain tools for AI assistants:
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any, Dict, List
@@ -23,26 +24,48 @@ from waterchain.relate_runner import DEFAULT_DB_PATH, REPO_ROOT, run_cypher
 from waterchain.report import render_markdown_report
 from waterchain.verdict import resolve_system_id, trace_system
 
-_CYPHER_STR_OR_COMMENT_RE = re.compile(
-    r"//[^\n]*|/\*[\s\S]*?\*/|'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:``|[^`])*`"
+_CYPHER_LEX_RE = re.compile(
+    r"(?P<bt>`(?:``|[^`])*`)|(?P<lit>//[^\r\n\x0b\x0c\x1c-\x1e\x85\u2028\u2029]*|/\*[\s\S]*?\*/|'(?:\\[\s\S]|[^'\\])*'|\"(?:\\[\s\S]|[^\"\\])*\")"
 )
 _WRITE_CYPHER_RE = re.compile(
-    r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|ALTER|IMPORT|COPY|LOAD\s+CSV)\b",
+    r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|ALTER|IMPORT|COPY|INSERT|FOREACH|LOAD|USE|SHOW|GRANT|REVOKE|DENY|TERMINATE|STOP)\b",
     re.IGNORECASE,
 )
-_CALL_PROC_RE = re.compile(r"\bCALL\s+([A-Za-z_][A-Za-z0-9_.]*)", re.IGNORECASE)
+# Token-aware CALL matcher on backtick-preserved stream (skips `CALL {` subqueries & ignores backticked aliases like ``AS `call` ``).
+_CALL_TOKEN_RE = re.compile(
+    r"`(?:``|[^`])*`|\bCALL\b(?!\s*\{)\s*((?:`(?:``|[^`])+`|[A-Za-z_][A-Za-z0-9_]*)(?:\s*\.\s*(?:`(?:``|[^`])+`|[A-Za-z_][A-Za-z0-9_]*))*)?",
+    re.IGNORECASE,
+)
+_LEFTOVER_DELIM_RE = re.compile(r"['\"`;\\]|/\*")
 _ALLOWED_CALL_PROCS = {"db.index.fulltext.querynodes"}
 
 
 def validate_readonly_cypher(cypher: str) -> None:
-    """Reject mutating Cypher statements while ignoring comments and quoted string literals."""
-    stripped = _CYPHER_STR_OR_COMMENT_RE.sub(" ", cypher or "")
-    if _WRITE_CYPHER_RE.search(stripped):
+    """Single-pass lexer validator: rejects mutating Cypher, Unicode escapes, multiline/backtick smuggling & disallowed CALLs."""
+    # Single left-to-right lex: keep backticked identifiers intact while replacing comments & string literals with spaces
+    preserved = _CYPHER_LEX_RE.sub(lambda m: m.group("bt") if m.group("bt") is not None else " ", cypher or "")
+    # Strip backticked identifiers ONLY for delimiter/escape/write-keyword inspection
+    bare = re.sub(r"`(?:``|[^`])*`", " ", preserved).strip()
+    if bare.endswith(";"):
+        bare = bare[:-1].rstrip()
+    # Fail closed on any unclosed/leftover quote, backtick, block-comment opener, inner semicolon, or backslash outside strings
+    if _LEFTOVER_DELIM_RE.search(bare):
+        raise ValueError("Refused: unclosed quote/comment, semicolon, or escape sequence outside strings is not permitted.")
+    if _WRITE_CYPHER_RE.search(bare):
         raise ValueError("Refused: WaterChain MCP server is strictly read-only.")
-    for m in _CALL_PROC_RE.finditer(stripped):
-        proc = m.group(1).lower()
-        if proc not in _ALLOWED_CALL_PROCS:
-            raise ValueError(f"Refused: procedure CALL '{m.group(1)}' is not allowed in read-only mode.")
+    # Inspect every bare `CALL` keyword (skipping backticked identifiers like ``RETURN 1 AS `call` `` & `CALL { ... }` subqueries)
+    for m in _CALL_TOKEN_RE.finditer(preserved):
+        tok = m.group(0)
+        if tok.startswith("`"):
+            continue
+        raw_proc = m.group(1)
+        if not raw_proc:
+            raise ValueError("Refused: malformed or disallowed procedure CALL in read-only mode.")
+        norm_proc = ".".join(
+            part.strip().strip("`").replace("``", "`").lower() for part in raw_proc.split(".")
+        )
+        if norm_proc not in _ALLOWED_CALL_PROCS:
+            raise ValueError(f"Refused: procedure CALL '{norm_proc}' is not allowed in read-only mode.")
 
 
 def tool_search_water_systems(query: str, db_path: Path = DEFAULT_DB_PATH) -> str:
@@ -204,6 +227,8 @@ def tool_draft_utility_inquiry(pwsid: str, db_path: Path = DEFAULT_DB_PATH) -> s
 
 def tool_run_readonly_cypher(cypher: str, mode: str = "toon", db_path: Path = DEFAULT_DB_PATH) -> str:
     validate_readonly_cypher(cypher)
+    # Defense-in-depth: strip RELATE_LOAD_CSV_DIR so LOAD CSV can never read host files even in-process.
+    os.environ.pop("RELATE_LOAD_CSV_DIR", None)
     res = run_cypher(cypher, db_path=db_path, read_only=True, mode="toon" if mode == "toon" else "json", max_rows=100)
     if mode == "toon":
         return res.raw_output
@@ -212,6 +237,7 @@ def tool_run_readonly_cypher(cypher: str, mode: str = "toon", db_path: Path = DE
 
 def run_stdio_server(db_path: Path = DEFAULT_DB_PATH) -> None:
     """Start the MCP stdio server using the official `mcp` runtime (compatible with mcp 1.x and 2.x)."""
+    os.environ.pop("RELATE_LOAD_CSV_DIR", None)
     try:
         from mcp.server.fastmcp import FastMCP
 

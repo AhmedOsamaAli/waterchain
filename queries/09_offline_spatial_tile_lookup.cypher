@@ -9,13 +9,12 @@ UNWIND $tileKeys AS tk
 MATCH (t:SpatialTile {key: tk})
 MATCH (t)-[:COVERS]->(sa:ServiceArea)<-[:SERVES_AREA]-(w:WaterSystem)
 WITH DISTINCT w, sa,
-     round(
-       point.distance(
-         point({latitude: sa.lat, longitude: sa.lon}),
-         point({latitude: $lat, longitude: $lon})
-       ) / 100.0
-     ) / 10.0 AS distanceKm
-WHERE distanceKm <= 80.0
+     point.distance(
+       point({latitude: sa.lat, longitude: sa.lon}),
+       point({latitude: $lat, longitude: $lon})
+     ) AS rawDistM
+WHERE rawDistM <= 80000.0
+WITH w, sa, round(rawDistM / 100.0) / 10.0 AS distanceKm
 WITH w, sa, distanceKm,
      (distanceKm <= sa.radiusKm + 1.5) AS insideServedZone,
      (sa.kind IN ['City', 'ZIP']) AS isSpecificPlace,
