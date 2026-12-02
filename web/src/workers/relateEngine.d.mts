@@ -61,4 +61,41 @@ export function runNearestSystemQuery(
   maxDistanceKm?: number
 ): { hits: NearestSystemHit[]; elapsedMs: number; maxDistanceKm: number; tileKeys: string[]; cypher: string };
 
+export interface FullGraphIndex {
+  wsById: Map<string, any>;
+  saById: Map<string, any>;
+  tileToSaIds: Map<string, string[]>;
+  saToWsIds: Map<string, string[]>;
+  supFwd: Map<string, string[]>;
+  supRev: Map<string, string[]>;
+  supByKey: Map<string, any>;
+  emergRev: Map<string, string[]>;
+  emergByKey: Map<string, any>;
+  vById: Map<string, any>;
+  violIdsByWs: Map<string, string[]>;
+  contamByViolId: Map<string, string>;
+  srcById: Map<string, any>;
+  srcIdsByWs: Map<string, string[]>;
+  tpById: Map<string, any>;
+  tpIdsByWs: Map<string, string[]>;
+  tsById: Map<string, any>;
+  tapIdsByWs: Map<string, string[]>;
+}
+
+export function buildFullGraphIndex(raw: any): FullGraphIndex;
+
+export function runSpatialTileIndexLookup(
+  fullIdx: FullGraphIndex,
+  lat: number,
+  lon: number,
+  maxDistanceKm?: number
+): { hits: NearestSystemHit[]; elapsedMs: number; maxDistanceKm: number; tileKeys: string[]; cypher: string };
+
+export function hydrateSubgraphIntoDb(
+  db: RelateDb,
+  state: { wsIds: Set<string>; supKeys: Set<string>; emergKeys: Set<string> },
+  fullIdx: FullGraphIndex,
+  seedPwsids: string[]
+): number;
+
 export function buildAllSystemsGeoJson(raw: any): GeoJSON.FeatureCollection;

@@ -283,10 +283,10 @@ export const App: React.FC = () => {
     handleFlyAllUs();
   };
 
-  // Switching tabs PRESERVES current map camera AND stays strictly on the current town's origin wholesaler!
+  // Switching tabs PRESERVES current map camera, stays on the current town's origin wholesaler,
+  // AND preserves full-screen expanded reading mode across all 3 tabs!
   const handleSwitchMode = (nextMode: AppMode) => {
     setMode(nextMode);
-    setFullReportOpen(false);
     setDrawingBBox(false);
     setMapToast(null);
     setFocusedOutageTownId(null);
@@ -330,11 +330,10 @@ export const App: React.FC = () => {
         const res = await relateClient.nearestSystem(lat, lon, 80);
         if (tapSeq !== tapSeqRef.current) return;
         if (!res.hits || res.hits.length === 0) {
-          const loadingNote =
-            workerStatus.stage !== "full"
-              ? "Full 50-state graph is still hydrating — wait a moment or try clicking near a major city."
-              : "No indexed US water system within 50 mi of this rural spot — try clicking near a town or city.";
-          showTimedToast(loadingNote, screenPos);
+          showTimedToast(
+            "No indexed US water system within 50 mi of this rural spot — try clicking near a town or city.",
+            screenPos
+          );
           return;
         }
 
@@ -409,7 +408,7 @@ export const App: React.FC = () => {
         showTimedToast(err?.message || "Could not query that location.", screenPos);
       }
     },
-    [mode, workerStatus.stage, showTimedToast, handleSelectTraceSystem, handleSelectOutageHub]
+    [mode, showTimedToast, handleSelectTraceSystem, handleSelectOutageHub]
   );
 
   // Switching among nearby utilities PRESERVES the full nearbyUtilities list and avoids yanking the map camera!
@@ -552,41 +551,40 @@ export const App: React.FC = () => {
         retryTilesToken={retryTilesToken}
       />
 
-      {/* Unified Top HUD Container — normal flex flow prevents ANY overlap across desktop/tablet/mobile! */}
-      {!fullReportOpen && (
-        <div className="hud-top-area">
-          <header className="top-bar">
-            <div className="top-left">
-              <button
-                type="button"
-                className="brand-pill"
-                onClick={handleLogoReset}
-                title="Return to US Map Overview"
-              >
-                <BrandDropIcon size={18} />
-                <span className="brand-name">WaterChain</span>
-                <span className="brand-sub">US EPA SDWA · Relate Graph</span>
+      {/* Unified Top HUD Container — ALWAYS visible (including in Full Screen!) so all 3 tabs remain navigable */}
+      <div className={`hud-top-area ${fullReportOpen ? "hud-fullscreen-bar" : ""}`}>
+        <header className="top-bar">
+          <div className="top-left">
+            <button
+              type="button"
+              className="brand-pill"
+              onClick={handleLogoReset}
+              title="Return to US Map Overview"
+            >
+              <BrandDropIcon size={18} />
+              <span className="brand-name">WaterChain</span>
+              <span className="brand-sub">US EPA SDWA · Relate Graph</span>
+            </button>
+          </div>
+
+          <div className="top-right-controls">
+            <nav className="mode-pills" aria-label="WaterChain views">
+              <button className={mode === "trace" ? "active" : ""} onClick={() => handleSwitchMode("trace")}>
+                1. Check My Tap
               </button>
-            </div>
+              <button className={mode === "outage" ? "active" : ""} onClick={() => handleSwitchMode("outage")}>
+                2. If a Plant Fails
+              </button>
+              <button className={mode === "audit" ? "active" : ""} onClick={() => handleSwitchMode("audit")}>
+                <span className="tab-full-lbl">3. National Audit &amp; Proof</span>
+                <span className="tab-short-lbl">3. Audit &amp; Proof</span>
+              </button>
+            </nav>
+          </div>
+        </header>
 
-            <div className="top-right-controls">
-              <nav className="mode-pills" aria-label="WaterChain views">
-                <button className={mode === "trace" ? "active" : ""} onClick={() => handleSwitchMode("trace")}>
-                  1. Check My Tap
-                </button>
-                <button className={mode === "outage" ? "active" : ""} onClick={() => handleSwitchMode("outage")}>
-                  2. If a Plant Fails
-                </button>
-                <button className={mode === "audit" ? "active" : ""} onClick={() => handleSwitchMode("audit")}>
-                  <span className="tab-full-lbl">3. National Audit &amp; Proof</span>
-                  <span className="tab-short-lbl">3. Audit &amp; Proof</span>
-                </button>
-              </nav>
-            </div>
-          </header>
-
-          {mode !== "audit" && (
-            <div className="search-stack">
+        {mode !== "audit" && !fullReportOpen && (
+          <div className="search-stack">
               <div className="search-wrap">
                 <SearchLensIcon size={15} color="#6C7784" />
                 <input
@@ -685,10 +683,9 @@ export const App: React.FC = () => {
                   {errorBanner}
                 </div>
               )}
-            </div>
-          )}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
 
       {/* Inline Map Toast when tapping remote rural spot >50 mi from any wholesale-linked utility */}
       {mapToast && !fullReportOpen && (
@@ -775,7 +772,10 @@ export const App: React.FC = () => {
           onSelectOutageHub={(hid) => handleSelectOutageHub(hid, true, null)}
           hazardBox={hazardBox}
           drawingBBox={drawingBBox}
-          onToggleDrawBBox={() => setDrawingBBox((v) => !v)}
+          onToggleDrawBBox={() => {
+            setFullReportOpen(false);
+            setDrawingBBox((v) => !v);
+          }}
           onClearHazardBox={() => {
             setHazardBox(null);
             setFocusedOutageTownId(null);
@@ -788,6 +788,7 @@ export const App: React.FC = () => {
           nearbyUtilities={nearbyUtilities}
           sheetExpanded={sheetExpanded}
           onToggleSheet={() => setSheetExpanded((v) => !v)}
+          onSetSheetExpanded={setSheetExpanded}
           fullReportOpen={fullReportOpen}
           onOpenFullReport={() => setFullReportOpen(true)}
           onCloseFullReport={() => setFullReportOpen(false)}

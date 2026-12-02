@@ -122,6 +122,19 @@ function fmtP(p: number): string {
   return p.toFixed(3);
 }
 
+const NOTABLE_BLINDSPOT_CITIES = [
+  { id: "MI0001800", city: "Detroit, MI", pop: "633,218", flat: "0 local SDWA", finding: "GLWA (pop=0) · 3 upstream health viols (Resolved) · 0 backup wholesaler", tone: "alert" },
+  { id: "MD0130002", city: "Howard County / Columbia, MD", pop: "286,158", flat: "0 local · EPA 'Y' trap", finding: "False-'Y' flag caught: 0 local treatment plants · upstream Baltimore TTHM", tone: "alert" },
+  { id: "TX1010293", city: "Pasadena, TX", pop: "152,000", flat: "0 local SDWA", finding: "1-hop upstream Houston IESWTR notice (Resolved) · untreated pipe", tone: "amber" },
+  { id: "NJ2004001", city: "Elizabeth / Liberty, NJ", pop: "134,000", flat: "0 local SDWA", finding: "1-hop upstream Newark Lead & Copper Rule notice (Resolved)", tone: "amber" },
+  { id: "NC0392045", city: "Apex, NC", pop: "83,001", flat: "0 local SDWA", finding: "1-hop upstream Cary Revised Total Coliform notice (Resolved)", tone: "amber" },
+  { id: "CA3410010", city: "Sacramento (Rosemont), CA", pop: "54,893", flat: "0 local SDWA", finding: "OPEN upstream Lead & Copper notice + local PFOS 13.4 ppt (3.4× 2024 MCL)", tone: "alert" },
+  { id: "TX1050002", city: "Kyle, TX", pop: "52,000", flat: "0 local & 0 seller", finding: "2-hop San Marcos TTHM (0.081 vs 0.080 mg/L) hidden behind pop=0 GBRA pipe", tone: "amber" },
+  { id: "FL4130871", city: "Miami-Dade, FL", pop: "2,377,460", flat: "0 SDWA PFAS viols", finding: "EPA UCMR 5 PFOS 33.0 ppt & PFOA 14.0 ppt (8.2× EPA 2024 4.0 ppt MCL)", tone: "alert" },
+  { id: "WA5371650", city: "Redmond, WA", pop: "163,335", flat: "0 SDWA viols", finding: "EPA UCMR 5 PFAS exceeds 2024 MCL (compliance begins 2029) + Seattle supply", tone: "amber" },
+  { id: "GA1210002", city: "College Park, GA", pop: "20,382", flat: "Untested in UCMR 5", finding: "Upstream PFAS blind spot: wholesalers exceed 2024 PFOA/PFOS MCLs + SWTR", tone: "amber" },
+];
+
 interface AuditViewProps {
   blindspots: BlindspotRow[];
   elapsedMs: number;
@@ -256,6 +269,46 @@ export const AuditView: React.FC<AuditViewProps> = ({
                           EPA <ExternalLinkIcon size={10} />
                         </a>
                       </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div className="sec-cap" style={{ marginBottom: 8 }}>
+            <span>Surprising Major US Communities Hidden in Flat EPA Tables (10 Cities · 9 States)</span>
+            <span>Click any city to trace live on the map</span>
+          </div>
+          <div className="ledger-scroll">
+            <table className="ledger">
+              <thead>
+                <tr>
+                  <th>US City / Utility</th>
+                  <th>Residents</th>
+                  <th>What Flat EPA Shows</th>
+                  <th>What WaterChain Relate Graph Uncovers</th>
+                  <th>Explore</th>
+                </tr>
+              </thead>
+              <tbody>
+                {NOTABLE_BLINDSPOT_CITIES.map((c) => (
+                  <tr key={c.id} onClick={() => onInspectOnMap(c.id)}>
+                    <td>
+                      <strong>{c.city}</strong>{" "}
+                      <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-3)" }}>{c.id}</span>
+                    </td>
+                    <td style={{ fontFamily: "var(--mono)" }}>{c.pop}</td>
+                    <td>
+                      <span className="status-pill water">{c.flat}</span>
+                    </td>
+                    <td style={{ fontSize: 12.2 }}>{c.finding}</td>
+                    <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: "nowrap" }}>
+                      <button type="button" className="inspect-map-btn" onClick={() => onInspectOnMap(c.id)}>
+                        Trace on Map →
+                      </button>
                     </td>
                   </tr>
                 ))}
