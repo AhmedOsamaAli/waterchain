@@ -22,7 +22,7 @@ const SHOWCASE_CASES = [
   { id: "TX1050002", label: "Kyle, TX", dot: "var(--alert)" },
   { id: "MI0006160", label: "Detroit, MI", dot: "var(--alert)" },
   { id: "CA3410010", label: "Sacramento, CA", dot: "var(--alert)" },
-  { id: "NY2212214", label: "Fort Drum, NY", dot: "var(--safe)" },
+  { id: "TX0840003", label: "Galveston, TX", dot: "var(--safe)" },
 ];
 
 export const App: React.FC = () => {
@@ -593,6 +593,12 @@ export const App: React.FC = () => {
                   type="text"
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setSearchText("");
+                      setSearchHits([]);
+                    }
+                  }}
                   placeholder="Search utility on your bill, city, ZIP, or click map..."
                   aria-label="Search US drinking water system"
                 />
@@ -601,28 +607,40 @@ export const App: React.FC = () => {
                 </button>
               </div>
 
-              {searchHits.length > 0 && (
+              {(searchHits.length > 0 || searchText.trim().length >= 2) && (
                 <div className="search-dropdown">
                   {searchSeedOnly && (
                     <div className="search-seed-banner">
                       Featured regions ready · Full 50-state search (18,593 systems) hydrating...
                     </div>
                   )}
-                  {searchHits.map((hit) => (
-                    <button
-                      key={hit.id}
-                      className="search-item"
-                      onClick={() => handleSelectSearchHit(hit)}
-                    >
-                      <div>
-                        <div className="search-item-title">{hit.name}</div>
-                        <div className="search-item-sub">
-                          {hit.city}, {hit.state} {hit.zip} · {hit.id}
+                  {searchHits.length > 0 ? (
+                    searchHits.map((hit) => (
+                      <button
+                        key={hit.id}
+                        className="search-item"
+                        onClick={() => handleSelectSearchHit(hit)}
+                      >
+                        <div>
+                          <div className="search-item-title">{hit.name}</div>
+                          <div className="search-item-sub">
+                            {hit.city}, {hit.state} {hit.zip} · {hit.id}
+                          </div>
                         </div>
-                      </div>
-                      <div className="search-item-sub">{hit.pop.toLocaleString()} →</div>
-                    </button>
-                  ))}
+                        <div className="search-item-sub">{hit.pop.toLocaleString()} →</div>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="search-empty">
+                      {searchSeedOnly ? (
+                        <>No match in featured regions yet — wait a moment while all 18,593 US systems finish loading, or click anywhere on the map.</>
+                      ) : (
+                        <>
+                          No indexed utility matched <strong>“{searchText.trim()}”</strong>. WaterChain covers all 17,196 US wholesale-connected systems plus 1,397 major self-supplied cities (pop ≥ 10,000). Try your county, the utility name on your water bill, or click your area on the map.
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 

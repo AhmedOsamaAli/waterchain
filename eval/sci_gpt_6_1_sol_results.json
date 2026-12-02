@@ -1,0 +1,844 @@
+{
+  "benchmark": "WaterChain Leak-Free 3-Arm Scientific Benchmark (N=60 Stratified, Seed=2026)",
+  "provider": "copilot-cli",
+  "model": "gpt-6.1-sol",
+  "temperature": 0,
+  "seed": 42,
+  "runAtUtc": "2026-12-02T00:45:11Z",
+  "totalCases": 60,
+  "toonVsVerboseJsonSavingsPct": 78.6,
+  "toonVsRawGraphSavingsPct": 30.8,
+  "arm1_flat_epa": {
+    "strictPass": 14,
+    "totalCases": 60,
+    "strictAccuracyPct": 23.3,
+    "strictWilson95CI": [
+      14.4,
+      35.4
+    ],
+    "coreVerdictPct": 25.0,
+    "coreWilson95CI": [
+      15.8,
+      37.2
+    ],
+    "chemistryAndTemporalPct": 33.3,
+    "nsfFilterAccuracyPct": 68.3,
+    "zeroHallucinationPct": 96.7,
+    "avgPromptTokens": 1871.1,
+    "avgLatencyMs": 8208.2,
+    "byStratum": {
+      "direct_violation": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "multi_hop_hidden_positive": {
+        "strictPassed": 0,
+        "corePassed": 0,
+        "total": 10,
+        "strictWilson95CI": [
+          0.0,
+          27.8
+        ]
+      },
+      "targeted_treatment_or_secondary": {
+        "strictPassed": 0,
+        "corePassed": 0,
+        "total": 10,
+        "strictWilson95CI": [
+          0.0,
+          27.8
+        ]
+      },
+      "clean_or_self_supplied": {
+        "strictPassed": 4,
+        "corePassed": 4,
+        "total": 10,
+        "strictWilson95CI": [
+          16.8,
+          68.7
+        ]
+      },
+      "partial_or_temporal_trap": {
+        "strictPassed": 0,
+        "corePassed": 1,
+        "total": 10,
+        "strictWilson95CI": [
+          0.0,
+          27.8
+        ]
+      },
+      "outage_and_geospatial": {
+        "strictPassed": 0,
+        "corePassed": 0,
+        "total": 10,
+        "strictWilson95CI": [
+          0.0,
+          27.8
+        ]
+      }
+    },
+    "failureTaxonomy": {
+      "verdict_mismatch": 35,
+      "wrong_tap_temporal": 20,
+      "wrong_chemistry_target_judgment": 19,
+      "wrong_nsf42_filter_advice": 19,
+      "abstained_no_graph": 10,
+      "missed_predating_tap_sample": 9,
+      "hallucinated_id": 2
+    },
+    "misses": [
+      {
+        "caseId": "HID-01",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "Brockport has no recorded direct health-based violations in the supplied lookup, but missing wholesale-chain records prevent determining upstream violations or their open/resolved status. EPA lists zero local treatment plants; without an id"
+      },
+      {
+        "caseId": "HID-02",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=False | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "missed_predating_tap_sample",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "No direct health-based violation is recorded, but missing wholesale-chain data prevents determining whether an upstream violation exists or is open or resolved. Triadelphia has zero active treatment plants, so no local treatment targets an "
+      },
+      {
+        "caseId": "HID-03",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=False",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "DOWELL has no recorded direct health-based violations in the supplied lookup, but missing upstream records prevent determining whether an upstream violation exists or is open or resolved. EPA lists zero local treatment plants; without an id"
+      },
+      {
+        "caseId": "HID-04",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "LIBERTY-LEDFORD PWD has no recorded direct health-based violations in the supplied data, but missing supplier records prevent determining whether upstream violations exist or are open or resolved. EPA lists zero local treatment plants; with"
+      },
+      {
+        "caseId": "HID-05",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "No direct health-based violations are listed, but missing wholesale-chain records prevent determining whether upstream violations exist or are open or resolved. The two local plants list post-hypochlorination for disinfection; without an id"
+      },
+      {
+        "caseId": "HID-06",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "No direct health-based violation is recorded for AL0000283; missing supplier and wholesale-chain records prevent determining upstream violations or their open/resolved status. EPA lists zero local treatment plants and no treatment processes"
+      },
+      {
+        "caseId": "HID-07",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "TX1010769 has no recorded direct health-based violations in the supplied lookup; without upstream records or a wholesale graph, upstream violations and their open/resolved status cannot be determined. Its two plants list disinfection only, "
+      },
+      {
+        "caseId": "HID-08",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "MI0070015 has no recorded direct health-based violations in the supplied lookup, but absent wholesale-chain records prevent determining whether upstream violations exist or are open or resolved. Its two treatment plants list chloramines for"
+      },
+      {
+        "caseId": "HID-09",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "CITY OF KYLE has no recorded direct health-based violations in the supplied lookup, but missing wholesale-chain data prevents determining whether upstream violations exist or are open or resolved. Its listed processes are chlorination with "
+      },
+      {
+        "caseId": "HID-10",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "PA5260020 has no recorded direct health-based violations in the supplied lookup, but missing upstream records prevent determining whether its purchased water has an open or resolved upstream violation. Its orthophosphate corrosion control t"
+      },
+      {
+        "caseId": "MIT-01",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "No direct health-based violations are listed for TX0790229, but the missing wholesale graph prevents determining whether upstream violations exist or are open or resolved. Its listed chloramines and pre-hypochlorination target microbial con"
+      },
+      {
+        "caseId": "MIT-02",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "No direct health-based violations are listed, but missing supplier records prevent determining whether upstream violations exist or are open or resolved. The two local treatment plants list D/Z objectives and hypochlorination, but without a"
+      },
+      {
+        "caseId": "MIT-03",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "DOVER TWP WATER SYS has no listed direct violations, but the missing wholesale graph prevents determining whether upstream health-based violations exist or are open or resolved. Its listed treatment includes virus treatment, hypochlorinatio"
+      },
+      {
+        "caseId": "MIT-04",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=PRE_DATES_VIOLATION | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "NUECES WSC has no recorded direct violations in the supplied lookup, but missing wholesale-chain records prevent determining whether upstream health-based violations exist or are open or resolved. Its seven treatment plants list disinfectio"
+      },
+      {
+        "caseId": "MIT-05",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=EXCEEDS_ACTION_LEVEL | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=EXCEEDS_ACTION_LEVEL | chem=None | nsf42=False",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "No direct health-based violation is recorded, but the missing wholesale graph prevents determining upstream violations, their open/resolved status, or whether downstream treatment targets their contaminants. The listed processes do not esta"
+      },
+      {
+        "caseId": "MIT-06",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal"
+        ],
+        "answer": "No direct health-based violations are listed; upstream violations and their resolution status cannot be established without upstream records. No violation contaminant is identified, so contaminant-specific treatment targeting and NSF-42 eff"
+      },
+      {
+        "caseId": "MIT-07",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal"
+        ],
+        "answer": "The provided lookup lists no direct health-based violations; without upstream records or a wholesale graph, upstream violations and their open/resolved status cannot be determined. No violation contaminant is identified, so contaminant-spec"
+      },
+      {
+        "caseId": "MIT-08",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal"
+        ],
+        "answer": "The supplied record lists no direct health-based violations; without upstream supplier records, upstream violations and their open/resolved status cannot be determined. Although treatment processes are listed, no violation contaminant is id"
+      },
+      {
+        "caseId": "MIT-09",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal"
+        ],
+        "answer": "The supplied record lists no direct health-based violations; without a wholesale graph, upstream violations and their status cannot be assessed. Five treatment plants are listed, but no processes are provided, so contaminant targeting is un"
+      },
+      {
+        "caseId": "MIT-10",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal"
+        ],
+        "answer": "The provided 2022-2026 lookup records no direct health-based violations for Milford; upstream violations and their status cannot be assessed without wholesale-chain data. Although two treatment plants and their processes are listed, no viol"
+      },
+      {
+        "caseId": "CLN-01",
+        "stratum": "clean_or_self_supplied",
+        "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch"
+        ],
+        "answer": "No direct health-based violation is listed, but missing wholesale-chain records prevent determining whether an upstream violation exists or is open or resolved. Seven treatment plants are listed without processes or objectives, so contamina"
+      },
+      {
+        "caseId": "CLN-02",
+        "stratum": "clean_or_self_supplied",
+        "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch"
+        ],
+        "answer": "No direct health-based violation is listed, but missing wholesale-chain data prevents determining whether upstream violations exist or are open or resolved. EPA lists zero local treatment plants and no treatment processes; without an identi"
+      },
+      {
+        "caseId": "CLN-03",
+        "stratum": "clean_or_self_supplied",
+        "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch"
+        ],
+        "answer": "No direct health-based violations are listed for Fredericksburg, but missing upstream records prevent determining whether purchased water has an open or resolved violation. Zero local treatment plants and no identified upstream contaminant "
+      },
+      {
+        "caseId": "CLN-04",
+        "stratum": "clean_or_self_supplied",
+        "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=NO_TAP_SAMPLE | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=NO_TAP_SAMPLE | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch"
+        ],
+        "answer": "STATE FAIR OF VA has no recorded direct health-based violations in the supplied lookup, but missing wholesale-chain records prevent determining whether upstream violations exist or are open or resolved. EPA lists zero local treatment plants"
+      },
+      {
+        "caseId": "CLN-05",
+        "stratum": "clean_or_self_supplied",
+        "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch"
+        ],
+        "answer": "Livermore has no recorded direct health-based violations in the supplied data, but the missing wholesale graph and supplier records prevent determining whether upstream violations exist or are open or resolved. Livermore lists zero treatmen"
+      },
+      {
+        "caseId": "CLN-08",
+        "stratum": "clean_or_self_supplied",
+        "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch"
+        ],
+        "answer": "The supplied 2022\u20132026 lookup lists no direct health-based violations for Watsonville, but lacks the wholesale graph and upstream records needed to determine upstream violations or their resolution status. Although 13 treatment plants are l"
+      },
+      {
+        "caseId": "TRP-01",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_predating_tap_sample",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "No direct health-based violations are recorded for MD1300008, but missing wholesale-chain records prevent determining whether upstream violations exist or are open or resolved. Two treatment plants are listed without process details, so con"
+      },
+      {
+        "caseId": "TRP-02",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "PENDLETON WSC has no recorded direct health-based violations in the supplied lookup, but missing wholesale-chain records prevent determining whether upstream violations exist or are open or resolved. Its listed chlorination targets microbia"
+      },
+      {
+        "caseId": "TRP-03",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "VALMEYER has no recorded direct violations in the supplied lookup, but missing supplier records prevent determining whether upstream health-based violations exist or are open or resolved. Its listed hypochlorination targets microbial contam"
+      },
+      {
+        "caseId": "TRP-04",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "IN5216008 has no recorded direct health-based violations in the supplied lookup, but absent wholesale-chain records prevent determining whether upstream violations exist or are open or resolved. Two treatment plants list chlorination only; "
+      },
+      {
+        "caseId": "TRP-05",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "ARMSTRONG WSC has no recorded direct health-based violations in the supplied lookup, but missing wholesale-chain records prevent determining whether upstream violations exist or are open or resolved. Its listed processes provide disinfectio"
+      },
+      {
+        "caseId": "TRP-06",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "WOODSON CO RWD 1 has no recorded direct violations in the supplied data, but the missing wholesale graph and supplier records prevent determining whether upstream health-based violations exist or are open or resolved. Zero local treatment p"
+      },
+      {
+        "caseId": "TRP-07",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "No direct health-based violation is listed for MO2024125, but the missing wholesale graph and supplier records prevent determining whether upstream violations exist or are open or resolved. EPA lists zero local treatment plants; without an "
+      },
+      {
+        "caseId": "TRP-08",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "CLYDE TOWNSHIP has no recorded direct violations in the supplied lookup, but missing wholesale-chain data prevents determining whether an upstream health-based violation exists or is open or resolved. EPA lists zero local treatment plants; "
+      },
+      {
+        "caseId": "TRP-09",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "KY0760672 has no recorded direct health-based violations in the supplied data, but missing wholesale-chain records prevent determining whether upstream violations exist or are open or resolved. EPA lists zero local treatment plants; without"
+      },
+      {
+        "caseId": "TRP-10",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "BENNET has no recorded direct health-based violations in the supplied data, but missing wholesale-chain records prevent determining whether upstream violations exist or are open or resolved. It has zero active local treatment plants; withou"
+      },
+      {
+        "caseId": "OUT-01",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=25/67579, backup=1",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The provided lookup contains no downstream wholesale connections or backup-supplier data, so the numbers of utilities and residents losing their only supplier, and utilities retaining another supplier, cannot be determined. The listed popul"
+      },
+      {
+        "caseId": "OUT-02",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=16/93104, backup=6",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The provided lookup contains no downstream wholesale connections or backup-supplier records, so the numbers of utilities and residents losing their only permanent supplier, and utilities retaining another supplier, cannot be determined. The"
+      },
+      {
+        "caseId": "OUT-03",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=3/4152, backup=1",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The provided lookup lacks downstream wholesale connections and alternative-supplier records, so the numbers of utilities and residents losing their only permanent supplier, and utilities retaining another supplier, cannot be determined. Tau"
+      },
+      {
+        "caseId": "OUT-04",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=5/14063, backup=20",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The provided single-utility lookup contains no downstream wholesale connections or backup-supplier data, so the numbers of downstream utilities and residents losing their only supplier, and utilities retaining another supplier, cannot be de"
+      },
+      {
+        "caseId": "OUT-05",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=5/110305, backup=0",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The provided flat lookup contains no downstream wholesale connections, so the numbers of utilities and residents losing their only permanent supplier, and utilities covered by another supplier, cannot be determined. TX1050149's EPA-listed p"
+      },
+      {
+        "caseId": "OUT-06",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=15/9699, backup=0",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The provided flat lookup identifies GILES COUNTY PSA (VA1071455) as a wholesaler but contains no downstream supplier graph, so the numbers of utilities and residents losing their only permanent supplier, and utilities retaining another supp"
+      },
+      {
+        "caseId": "GEO-01",
+        "stratum": "outage_and_geospatial",
+        "expected": "out=108/2819296, spof=104",
+        "got": "out=None/None, spof=None",
+        "failures": [
+          "hallucinated_id",
+          "abstained_no_graph"
+        ],
+        "answer": "The provided lookup lists 10 water systems inside the box, including Detroit and Great Lakes Water Authority, but does not establish plant locations or downstream supply connections. Without downstream graph and backup-supplier data, the nu"
+      },
+      {
+        "caseId": "GEO-02",
+        "stratum": "outage_and_geospatial",
+        "expected": "out=136/925380, spof=131",
+        "got": "out=None/None, spof=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The provided lookup lists 20 systems inside the box but includes no plant-level locations, wholesale supply connections, or outside-box utility and backup-supplier data. The number of dependent outside-box utilities, their resident populati"
+      },
+      {
+        "caseId": "GEO-03",
+        "stratum": "outage_and_geospatial",
+        "expected": "out=226/2674873, spof=222",
+        "got": "out=None/None, spof=None",
+        "failures": [
+          "hallucinated_id",
+          "abstained_no_graph"
+        ],
+        "answer": "The outside-box dependent utility count, resident population, and count of utilities with zero surviving backup suppliers cannot be determined from this payload. It lists 20 systems inside the box, including CHICAGO (IL0316000), but provide"
+      },
+      {
+        "caseId": "GEO-04",
+        "stratum": "outage_and_geospatial",
+        "expected": "out=0/0, spof=0",
+        "got": "out=None/None, spof=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The lookup identifies two water systems inside the box, but provides no plant locations, wholesale connections, downstream utilities, or backup-supplier data. Outside-box utility and resident counts, including utilities with zero surviving "
+      }
+    ]
+  },
+  "arm2_raw_relate": {
+    "strictPass": 59,
+    "totalCases": 60,
+    "strictAccuracyPct": 98.3,
+    "strictWilson95CI": [
+      91.1,
+      99.7
+    ],
+    "coreVerdictPct": 98.3,
+    "coreWilson95CI": [
+      91.1,
+      99.7
+    ],
+    "chemistryAndTemporalPct": 98.3,
+    "nsfFilterAccuracyPct": 100.0,
+    "zeroHallucinationPct": 100.0,
+    "avgPromptTokens": 2429.4,
+    "avgLatencyMs": 6888.4,
+    "byStratum": {
+      "direct_violation": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "multi_hop_hidden_positive": {
+        "strictPassed": 9,
+        "corePassed": 9,
+        "total": 10,
+        "strictWilson95CI": [
+          59.6,
+          98.2
+        ]
+      },
+      "targeted_treatment_or_secondary": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "clean_or_self_supplied": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "partial_or_temporal_trap": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "outage_and_geospatial": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      }
+    },
+    "failureTaxonomy": {
+      "verdict_mismatch": 1,
+      "wrong_chemistry_target_judgment": 1
+    },
+    "misses": [
+      {
+        "caseId": "HID-06",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "Ranburne has no recorded direct health-based violations; upstream Heard County has five resolved HAA5 MCL violations, most recently beginning 2024-01-01 and returning to compliance 2024-03-31. The mixed-pipe 'P' flag requires an uncertain t"
+      }
+    ]
+  },
+  "arm3_domain_mcp": {
+    "strictPass": 58,
+    "totalCases": 60,
+    "strictAccuracyPct": 96.7,
+    "strictWilson95CI": [
+      88.6,
+      99.1
+    ],
+    "coreVerdictPct": 96.7,
+    "coreWilson95CI": [
+      88.6,
+      99.1
+    ],
+    "chemistryAndTemporalPct": 96.7,
+    "nsfFilterAccuracyPct": 100.0,
+    "zeroHallucinationPct": 100.0,
+    "avgPromptTokens": 2181.3,
+    "avgLatencyMs": 7287.8,
+    "byStratum": {
+      "direct_violation": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "multi_hop_hidden_positive": {
+        "strictPassed": 9,
+        "corePassed": 9,
+        "total": 10,
+        "strictWilson95CI": [
+          59.6,
+          98.2
+        ]
+      },
+      "targeted_treatment_or_secondary": {
+        "strictPassed": 9,
+        "corePassed": 9,
+        "total": 10,
+        "strictWilson95CI": [
+          59.6,
+          98.2
+        ]
+      },
+      "clean_or_self_supplied": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "partial_or_temporal_trap": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "outage_and_geospatial": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      }
+    },
+    "failureTaxonomy": {
+      "wrong_chemistry_target_judgment": 2,
+      "verdict_mismatch": 1,
+      "false_alarm_on_mitigated_or_clean": 1
+    },
+    "misses": [
+      {
+        "caseId": "HID-06",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "Ranburne has no recorded direct health-based violations; upstream Heard County has three resolved HAA5 violations. The affected route includes a partial-treatment ('P') pipe flag, requiring UNKNOWN classification despite the supplied verdic"
+      },
+      {
+        "caseId": "MIT-01",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+        "failures": [
+          "false_alarm_on_mitigated_or_clean",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "No direct violation is listed; upstream Houston's microbial-rule violation and North Channel's lead/copper-rule violation were both resolved, on 2025-05-31 and 2025-04-22 respectively. Local chloramines and hypochlorination target the micro"
+      }
+    ]
+  },
+  "pairedStats": {
+    "arm1_to_arm2_raw_graph": {
+      "deltaPct": 75.0,
+      "pairedSePct": 5.6,
+      "mcnemarB": 45,
+      "mcnemarC": 0,
+      "mcnemarExactP": 5.684341886080802e-14
+    },
+    "arm2_to_arm3_domain_mcp": {
+      "deltaPct": -1.7,
+      "pairedSePct": 1.7,
+      "mcnemarB": 0,
+      "mcnemarC": 1,
+      "mcnemarExactP": 1.0
+    },
+    "arm1_to_arm3_full_stack": {
+      "deltaPct": 73.3,
+      "pairedSePct": 5.8,
+      "mcnemarB": 44,
+      "mcnemarC": 0,
+      "mcnemarExactP": 1.1368683772161603e-13
+    }
+  }
+}

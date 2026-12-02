@@ -6,6 +6,7 @@
 graph LR
   WSrc["(:WaterSource)<br/>IN / SP / IG / WL<br/>10,978 nodes"] -->|FEEDS_INTAKE| Orig["(:WaterSystem)<br/>Origin / Self-Supplied<br/>loc: Point"]
   Orig -->|OPERATES| TP["(:TreatmentPlant)<br/>20,577 nodes"]
+  Tap -->|HAS_TREATMENT_PROCESS| TProc["(:TreatmentProcess)<br/>EPA sdwis.treatment<br/>276 nodes · 11,812 edges"]
   Orig -->|"SUPPLIES<br/>buyerTreated, sellerTreatment,<br/>isMutualAid, isMultiHopCycle"| Relay["(:WaterSystem)<br/>Middleman Relay (pop=0)"]
   Relay -->|"SUPPLIES (1..5 hops)"| Tap["(:WaterSystem)<br/>Local Tap Utility<br/>18,593 nodes total<br/>(17,196 wholesale + 1,397 self-supplied)"]
   Orig -->|HAS_VIOLATION| Viol["(:Violation)<br/>2022–2026 Health-Based<br/>11,934 nodes"]
@@ -26,17 +27,17 @@ graph LR
 - **Full-Text Search Indexes:** `CREATE FULLTEXT INDEX ws_search FOR (w:WaterSystem) ON EACH [w.name, w.city, w.zip, w.servedCities, w.servedZips, w.id]` and `contam_search`.
 - **Range Indexes:** `ws_id`, `tile_key`, `sa_id`, `ws_state`, `ws_primary_source`, `viol_status`, `contam_code`.
 
-## 2. Scientific Honesty Rules (Zero Fear-Mongering)
+## 2. Scientific Honesty & EPA Treatment-Chemistry Rules (Zero Fear-Mongering, Zero False Reassurance)
 
-WaterChain NEVER claims tap water is "unsafe" solely because an upstream wholesaler had a violation. Every trace computes a deterministic **4-Tier Verdict**:
+WaterChain NEVER claims tap water is "unsafe" solely because an upstream wholesaler had a violation — AND NEVER blindly trusts EPA's `IS_SOURCE_TREATED_IND = 'Y'` flag without checking real downstream EPA treatment plants and chemical processes (`sdwis.treatment`). Every trace computes a deterministic **4-Tier Chemistry-Verified Verdict**:
 
 | Tier | Trigger Condition | Why It Matters |
 |---|---|---|
 | `DIRECT_VIOLATION` (`OPEN` / `RESOLVED`) | Local utility itself has >=1 2022–2026 health-based EPA violation | Local compliance record directly reflects the serving utility. |
-| `UPSTREAM_UNTREATED` (`OPEN` / `RESOLVED`) | 0 direct violations + pure purchased-primary chain (`all(n IN tail(nodes(p)) WHERE n.primarySource IN ['SWP','GWP','GUP'])`) + upstream violation + explicit untreated pipe (`buyerTreated IN ['N','P']`) | Surfaces real multi-hop blind spots while explicitly splitting **still-open** vs **resolved (`SOX` / `CALCULATED_RTC_DATE`)** violations. |
-| `UPSTREAM_RETREATED_OR_SUPPLEMENTAL` (`RETREATED` / `SUPPLEMENTAL`) | Upstream violation exists, **but** EPA records downstream re-treatment (`buyerTreated = 'Y'`) **or** target produces its own primary water (`SW`/`GW`/`GU`) and only uses a supplemental intertie | Prevents false alarms on Fort Drum NY (re-treated) and Houston TX (own-source city with supplemental intertie). |
-| `UNKNOWN` (`MISSING_TREATMENT_RECORD`) | Upstream violation exists on a pure purchased chain, no downstream `'Y'` treatment is recorded, and EPA's `IS_SOURCE_TREATED_IND` is blank (`'U'`) | First-class epistemic honesty: explicitly tells residents EPA data does not prove downstream treatment either way. |
-| `NO_RECORDED_VIOLATION` | No direct or permanent upstream 2022–2026 health-based violation | Clean 2022–2026 compliance window across the entire traced chain. |
+| `UPSTREAM_UNTREATED` (`OPEN` / `RESOLVED`) | 0 direct violations + pure purchased-primary chain (`all(n IN tail(nodes(p)) WHERE n.primarySource IN ['SWP','GWP','GUP'])`) + upstream violation + **either** (a) explicit untreated pipe (`N`), (b) **false `'Y'` (`SELLER_TREATED_FLAG_NO_LOCAL_TP`, 64 US systems)** where downstream `tpCount = 0`, (c) **non-targeted downstream chemistry (`NON_TARGETED_TREATMENT_ONLY` / `BLANK_FLAG_NON_TARGETED_TP`, 224 US systems)** such as Fort Drum NY running UV/Fluoride/Chlorination against upstream HAA5, or (d) blank `'U'` flag with `tpCount = 0` (`BLANK_FLAG_ZERO_LOCAL_TP`, 258 US systems) | Catches real multi-hop blind spots **and** eliminates 64 false-`'Y'` and 153 non-targeted-treatment false reassurances while splitting **still-open** vs **resolved (`SOX` / `CALCULATED_RTC_DATE`)** violations. |
+| `UPSTREAM_RETREATED_OR_SUPPLEMENTAL` (`TARGETED_TREATMENT` / `SUPPLEMENTAL`) | Upstream violation exists, **and either** (a) downstream EPA `sdwis.treatment` processes chemically target that contaminant class (623 US systems — e.g., Galveston TX Polyphosphate Inhibitor for LCR, Carbon/RO/DBP Control for HAA5/TTHM, Disinfection/UV for Microbial) **or** (b) target produces its own primary water (`SW`/`GW`/`GU`) and only uses a supplemental intertie (e.g., Houston TX) | Eliminates false alarms on genuinely re-treated utilities and own-source supplemental interties without ever overstating what a non-targeted process can remove. |
+| `UNKNOWN` (`PARTIAL_PIPE_TREATMENT` / `UPSTREAM_TREATMENT_UNKNOWN`) | Only **23 US utilities nationwide** (down **95.7%** from 535!): either mixed treated + untreated parallel pipes between the same seller & buyer (`P`, 19 utilities) or a blank `'U'` flag with `tpCount > 0` whose EPA process registry returned 0 records (4 utilities) | Genuine epistemic honesty reserved strictly for true EPA reporting ambiguity — never laziness. |
+| `NO_RECORDED_VIOLATION` (`CLEAN_WINDOW`) | No direct or permanent upstream 2022–2026 health-based violation | Clean 2022–2026 compliance window across the entire traced chain. |
 
 ### Cycle & Blending Discipline
 - **271 Bidirectional Mutual-Aid Pairs (542 edges):** Tagged `isMutualAid = true` and excluded from normal forward/upstream flow traces so emergency two-way interconnects never create false loops.
@@ -45,8 +46,8 @@ WaterChain NEVER claims tap water is "unsafe" solely because an upstream wholesa
 
 ## 3. Dual-Surface Parity Architecture (Native `.rl` ↔ Browser WASM)
 
-- **Native CLI & Read-Only MCP (`data/waterchain_us.rl`):** Single 14.02 MB Relate v1.5.0 file (`95,189` nodes, `126,598` relationships), always opened with `--read-only` for reads (SHA-256 immutability verified by automated pytest).
+- **Native CLI & Read-Only MCP (`data/waterchain_us.rl`):** Single 15.57 MB Relate v1.5.0 file (`95,520` nodes, `158,617` relationships including `331` `(:TreatmentProcess)` nodes, `28,949` `[:HAS_TREATMENT_PROCESS]` edges across `6,789` buyer utilities, `3,070` `[:EMERGENCY_BACKUP]` official EPA emergency/seasonal interties, `4,262` Sanitary Survey Significant Deficiency flags, and `7,289` EPA July 2026 UCMR 5 PFAS records), always opened with `--read-only` for reads (SHA-256 immutability verified by automated pytest).
 - **Zero-Install Browser App (`web/`):** Runs `@relate/relate-wasm` inside a **Dedicated Web Worker**:
-  - **Stage 1 (<300 ms):** Instant hydration of `/data/waterchain-fast.json` (1.05 MB real EPA seed subgraph covering 814 systems, all featured cases, NYC, SFPUC, Detroit/GLWA's 115-town cascade, Buffalo NY, Chandler AZ, top `pop=0` hubs, 463 `ServiceArea`s, and 289 `SpatialTile`s).
-  - **Stage 2 (background):** Non-blocking chunked hydration of `/data/waterchain-wasm.json.gz` (2.66 MB gzipped, all 18,593 US systems, 15,129 pipes, 11,934 violations, 10,978 intakes, 15,478 tap samples, 10,451 `ServiceArea`s, 7,136 `SpatialTile`s), atomically swapping the active `RelateDb` handle on completion.
-- **Automated Parity Gate (`tests/test_wasm_native_parity.mjs`):** Runs **60** canonical Cypher, production `relateEngine.mjs`, AND full **35-case Python `trace_system()` ↔ Browser JS `runTraceQuery()` cross-parity** checks across both native `.rl` and full 50-state `@relate/relate-wasm`, enforcing **`diffCount === 0`**.
+  - **Stage 1 (<300 ms):** Instant hydration of `waterchain-fast.json` (1.35 MB real EPA seed subgraph covering 828 systems, all featured cases, NYC, SFPUC, Miami-Dade PFAS, College Park & Fort Campbell PFAS blindspots, Detroit/GLWA's 115-town cascade, Galveston TX, Fort Drum NY, Howard County MD, Buffalo NY, Chandler AZ, top `pop=0` hubs, `ServiceArea`s, `SpatialTile`s, `EMERGENCY_BACKUP` interties, and `sdwis.treatment` chemical processes).
+  - **Stage 2 (background):** Non-blocking chunked hydration of `waterchain-wasm.json.gz` (2.97 MB gzipped, all 18,593 US systems, 15,129 permanent + 3,070 emergency pipes, 11,934 violations, 10,978 intakes, 15,478 tap samples, 10,451 `ServiceArea`s, 7,136 `SpatialTile`s, 28,949 EPA treatment processes, 4,262 inspection findings, and 7,289 UCMR 5 PFAS records), atomically swapping the active `RelateDb` handle on completion.
+- **Automated Parity Gate (`tests/test_wasm_native_parity.mjs`):** Runs **111** canonical Cypher, production `relateEngine.mjs`, AND full **84-case Python `trace_system()` ↔ Browser JS `runTraceQuery()` cross-parity** checks (covering both `eval/cases.json` and `eval/scientific_cases.json`, including `treatmentReason`) across both native `.rl` and full 50-state `@relate/relate-wasm`, enforcing **`diffCount === 0`**.

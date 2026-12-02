@@ -47,7 +47,8 @@ function esc(s: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 export function buildMarkdownEvidenceReport(trace: TraceResult): string {
@@ -103,7 +104,8 @@ export function buildMarkdownEvidenceReport(trace: TraceResult): string {
   if (trace.tapSamples.length) {
     lines.push("", "## Latest Local Lead & Copper Tap Lab Tests (SDWA_LCR_SAMPLES.csv)");
     for (const ts of trace.tapSamples) {
-      lines.push(`- \`${ts.contaminantCode}\`: **${ts.measure} ${ts.unit}** (Sample \`${ts.sampleId}\`, ended \`${ts.samplingEndDate}\`, exceeds action level: ${ts.exceedsActionLevel})`);
+      const tempTag = ts.temporalStatus ? `, timing: ${ts.temporalStatus}` : "";
+      lines.push(`- \`${ts.contaminantCode}\`: **${ts.measure} ${ts.unit}** (Sample \`${ts.sampleId}\`, ended \`${ts.samplingEndDate}\`, exceeds action level: ${ts.exceedsActionLevel}${tempTag})`);
     }
   }
   if (trace.filterGuidance.length) {
@@ -194,10 +196,10 @@ export function openPrintableEvidenceReport(trace: TraceResult) {
   ${directHtml}
   <h2>Verified Multi-Hop Supply Chain</h2>
   ${chainsHtml || "<p>No permanent non-mutual-aid upstream wholesale connections recorded.</p>"}
-  ${trace.tapSamples.length ? `<h2>Latest Downstream Lead &amp; Copper Tap Lab Tests</h2><ul>${trace.tapSamples.map((ts) => `<li><code>${esc(ts.contaminantCode)}</code>: <strong>${esc(ts.measure)} ${esc(ts.unit)}</strong> (Sample ${esc(ts.sampleId)}, ended ${esc(ts.samplingEndDate)})</li>`).join("")}</ul>` : ""}
+  ${trace.tapSamples.length ? `<h2>Latest Downstream Lead &amp; Copper Tap Lab Tests</h2><ul>${trace.tapSamples.map((ts) => `<li><code>${esc(ts.contaminantCode)}</code>: <strong>${esc(ts.measure)} ${esc(ts.unit)}</strong> (Sample ${esc(ts.sampleId)}, ended ${esc(ts.samplingEndDate)}${ts.temporalStatus ? ` · <strong>${esc(ts.temporalStatus)}</strong>` : ""})</li>`).join("")}</ul>` : ""}
   ${trace.filterGuidance.length ? `<h2>Contaminant-Specific NSF/ANSI Filter Guidance</h2><ul>${trace.filterGuidance.map((fg) => `<li><strong>[${fg.works ? "EFFECTIVE" : "DOES NOT FIX"}] ${esc(fg.filterName)}</strong>: ${esc(fg.note)}</li>`).join("")}</ul>` : ""}
   <h2>Verify Independently on Official US Government Servers</h2>
-  <ul>${trace.evidenceLinks.map((lk) => `<li><strong>${esc(lk.name)}</strong> (<code>${esc(lk.pwsid)}</code>): <a href="${esc(lk.echoDetailedFacilityReport)}" target="_blank">EPA ECHO Facility Report</a> · <a href="${esc(lk.envirofactsViolationsJson)}" target="_blank">Live EPA Envirofacts Violations JSON</a></li>`).join("")}</ul>
+  <ul>${trace.evidenceLinks.map((lk) => `<li><strong>${esc(lk.name)}</strong> (<code>${esc(lk.pwsid)}</code>): <a href="${esc(lk.echoDetailedFacilityReport)}" target="_blank" rel="noopener noreferrer">EPA ECHO Facility Report</a> · <a href="${esc(lk.envirofactsViolationsJson)}" target="_blank" rel="noopener noreferrer">Live EPA Envirofacts Violations JSON</a></li>`).join("")}</ul>
   <div class="box">
     <strong>Cryptographic Archive Provenance</strong>
     <div class="meta">EPA SDWA Bulk ZIP SHA-256: <code>${esc(trace.sourceHashes["SDWA.zip"] || "4d92d5f46b423742d5fd608257dc63ef666a832d9211199c28434cd8f41dccb0")}</code></div>

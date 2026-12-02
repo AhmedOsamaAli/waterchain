@@ -14,6 +14,7 @@ Exposes verified domain tools for AI assistants:
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -22,7 +23,10 @@ from waterchain.relate_runner import DEFAULT_DB_PATH, REPO_ROOT, run_cypher
 from waterchain.report import render_markdown_report
 from waterchain.verdict import resolve_system_id, trace_system
 
-WRITE_KEYWORDS = ("CREATE ", "MERGE ", "DELETE ", "DETACH ", "SET ", "REMOVE ", "DROP ")
+_WRITE_CYPHER_RE = re.compile(
+    r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|LOAD\s+CSV|CALL\s+DBMS)\b",
+    re.IGNORECASE,
+)
 
 
 def tool_search_water_systems(query: str, db_path: Path = DEFAULT_DB_PATH) -> str:
@@ -45,10 +49,16 @@ def tool_trace_tap(query: str, output_format: str = "toon", db_path: Path = DEFA
     v = trace["verdict"]
     lines = [
         f"TARGET | id={t['id']} | name={t['name']} | state={t['state']} | pop={t['pop']} | primarySource={t['primarySource']} | hasLocalWells={t['hasLocalWells']} ({t['localWellCount']}) | tpCount={t['tpCount']}",
-        f"VERDICT | tier={v['tier']} | subStatus={v['subStatus']} | label={v['label']}",
+        f"VERDICT | tier={v['tier']} | subStatus={v['subStatus']} | reason={v.get('treatmentReason', '')} | label={v['label']}",
         f"SUMMARY | {v['summary']}",
         f"ELAPSED_MS | {trace['elapsedMs']}",
     ]
+    if t.get("treatmentProcesses"):
+        lines.append(f"LOCAL_EPA_TREATMENT_PROCESSES | {t['treatmentProcesses']} (objectives={t.get('treatmentObjectives', '')})")
+    if t.get("pfasAbove2024Mcl") and t.get("pfasSummary"):
+        lines.append(f"EPA_UCMR5_PFAS | localAbove2024Mcl=True | {t['pfasSummary']}")
+    if int(t.get("sigDeficiencyCount") or 0) > 0:
+        lines.append(f"EPA_SANITARY_SURVEY | sigDeficiencies={t['sigDeficiencyCount']} | latest={t.get('sigDeficiencyDate', '')} | areas={t.get('sigDeficiencyAreas', '')}")
     if v.get("caveats"):
         for c in v["caveats"]:
             lines.append(f"CAVEAT | {c}")
@@ -172,8 +182,7 @@ def tool_draft_utility_inquiry(pwsid: str, db_path: Path = DEFAULT_DB_PATH) -> s
 
 
 def tool_run_readonly_cypher(cypher: str, mode: str = "toon", db_path: Path = DEFAULT_DB_PATH) -> str:
-    upper = f" {cypher.upper()} "
-    if any(kw in upper for kw in WRITE_KEYWORDS):
+    if _WRITE_CYPHER_RE.search(cypher or ""):
         raise ValueError("Refused: WaterChain MCP server is strictly read-only.")
     res = run_cypher(cypher, db_path=db_path, read_only=True, mode="toon" if mode == "toon" else "json", max_rows=100)
     if mode == "toon":

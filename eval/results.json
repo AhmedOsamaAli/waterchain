@@ -1,29 +1,29 @@
 {
   "totalCases": 40,
-  "elapsedSeconds": 1.21,
+  "elapsedSeconds": 2.24,
   "totals": {
     "flat_0hop": "5/40",
-    "naive_1hop": "20/40",
+    "naive_1hop": "14/40",
     "relate_mcp": "40/40"
   },
   "byCategory": {
     "multi_hop_hidden_positive": {
-      "total": 15,
+      "total": 19,
       "flat_0hop": 0,
-      "naive_1hop": 1,
-      "relate_mcp": 15
+      "naive_1hop": 4,
+      "relate_mcp": 19
     },
     "clean_or_retreated_negative": {
-      "total": 10,
+      "total": 11,
       "flat_0hop": 5,
-      "naive_1hop": 9,
-      "relate_mcp": 10
+      "naive_1hop": 5,
+      "relate_mcp": 11
     },
     "unknown_or_supplemental_trap": {
-      "total": 10,
+      "total": 5,
       "flat_0hop": 0,
-      "naive_1hop": 10,
-      "relate_mcp": 10
+      "naive_1hop": 5,
+      "relate_mcp": 5
     },
     "spof_outage": {
       "total": 4,
@@ -55,7 +55,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 3.71
+        "elapsedMs": 7.45
       }
     },
     {
@@ -74,7 +74,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:OPEN",
         "pass": true,
-        "elapsedMs": 8.78
+        "elapsedMs": 22.58
       }
     },
     {
@@ -93,7 +93,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.11
+        "elapsedMs": 4.64
       }
     },
     {
@@ -112,7 +112,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.95
+        "elapsedMs": 9.0
       }
     },
     {
@@ -131,7 +131,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.49
+        "elapsedMs": 2.89
       }
     },
     {
@@ -150,7 +150,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.17
+        "elapsedMs": 3.09
       }
     },
     {
@@ -169,7 +169,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.24
+        "elapsedMs": 2.25
       }
     },
     {
@@ -188,7 +188,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.73
+        "elapsedMs": 2.81
       }
     },
     {
@@ -207,7 +207,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.94
+        "elapsedMs": 3.33
       }
     },
     {
@@ -226,7 +226,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 2.66
+        "elapsedMs": 3.96
       }
     },
     {
@@ -245,7 +245,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.43
+        "elapsedMs": 2.46
       }
     },
     {
@@ -264,7 +264,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.53
+        "elapsedMs": 2.67
       }
     },
     {
@@ -283,7 +283,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.46
+        "elapsedMs": 2.93
       }
     },
     {
@@ -302,14 +302,14 @@
       "relate_mcp": {
         "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 0.94
+        "elapsedMs": 2.08
       }
     },
     {
       "caseId": "POS-15",
       "category": "multi_hop_hidden_positive",
       "pwsid": "SC1010008",
-      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
       "flat_0hop": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": false
@@ -319,73 +319,73 @@
         "pass": false
       },
       "relate_mcp": {
-        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.31
+        "elapsedMs": 2.62
       }
     },
     {
       "caseId": "NEG-01",
-      "category": "clean_or_retreated_negative",
+      "category": "multi_hop_hidden_positive",
       "pwsid": "NY2212214",
-      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
       "flat_0hop": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": false
       },
       "naive_1hop": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
-        "pass": true
+        "pass": false
       },
       "relate_mcp": {
-        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.54
+        "elapsedMs": 2.61
       }
     },
     {
       "caseId": "NEG-02",
-      "category": "clean_or_retreated_negative",
+      "category": "multi_hop_hidden_positive",
       "pwsid": "MD0130002",
-      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
       "flat_0hop": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": false
       },
       "naive_1hop": {
-        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true
       },
       "relate_mcp": {
-        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 1.05
+        "elapsedMs": 1.97
       }
     },
     {
       "caseId": "NEG-03",
       "category": "clean_or_retreated_negative",
       "pwsid": "TX0840003",
-      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
       "flat_0hop": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": false
       },
       "naive_1hop": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
-        "pass": true
+        "pass": false
       },
       "relate_mcp": {
-        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
         "pass": true,
-        "elapsedMs": 1.68
+        "elapsedMs": 2.25
       }
     },
     {
       "caseId": "NEG-04",
       "category": "clean_or_retreated_negative",
       "pwsid": "OH5201903",
-      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
       "flat_0hop": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": false
@@ -395,28 +395,28 @@
         "pass": false
       },
       "relate_mcp": {
-        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
         "pass": true,
-        "elapsedMs": 1.59
+        "elapsedMs": 3.69
       }
     },
     {
       "caseId": "NEG-05",
       "category": "clean_or_retreated_negative",
       "pwsid": "TX0840002",
-      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
       "flat_0hop": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": false
       },
       "naive_1hop": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
-        "pass": true
+        "pass": false
       },
       "relate_mcp": {
-        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:RETREATED",
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
         "pass": true,
-        "elapsedMs": 1.49
+        "elapsedMs": 2.62
       }
     },
     {
@@ -435,7 +435,7 @@
       "relate_mcp": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": true,
-        "elapsedMs": 2.06
+        "elapsedMs": 2.1
       }
     },
     {
@@ -454,7 +454,7 @@
       "relate_mcp": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": true,
-        "elapsedMs": 0.8
+        "elapsedMs": 1.38
       }
     },
     {
@@ -473,7 +473,7 @@
       "relate_mcp": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": true,
-        "elapsedMs": 11.01
+        "elapsedMs": 20.65
       }
     },
     {
@@ -492,7 +492,7 @@
       "relate_mcp": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": true,
-        "elapsedMs": 0.81
+        "elapsedMs": 1.81
       }
     },
     {
@@ -511,102 +511,102 @@
       "relate_mcp": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": true,
-        "elapsedMs": 1.26
-      }
-    },
-    {
-      "caseId": "TRAP-01",
-      "category": "unknown_or_supplemental_trap",
-      "pwsid": "SC0820002",
-      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
-      "flat_0hop": {
-        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
-        "pass": false
-      },
-      "naive_1hop": {
-        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
-        "pass": true
-      },
-      "relate_mcp": {
-        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
-        "pass": true,
-        "elapsedMs": 1.38
-      }
-    },
-    {
-      "caseId": "TRAP-02",
-      "category": "unknown_or_supplemental_trap",
-      "pwsid": "SC1010002",
-      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
-      "flat_0hop": {
-        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
-        "pass": false
-      },
-      "naive_1hop": {
-        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
-        "pass": true
-      },
-      "relate_mcp": {
-        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
-        "pass": true,
         "elapsedMs": 1.21
       }
     },
     {
-      "caseId": "TRAP-03",
-      "category": "unknown_or_supplemental_trap",
-      "pwsid": "OH4701803",
-      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "caseId": "TRAP-01",
+      "category": "multi_hop_hidden_positive",
+      "pwsid": "SC0820002",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
+        "pass": true,
+        "elapsedMs": 2.2
+      }
+    },
+    {
+      "caseId": "TRAP-02",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "SC1010002",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
       "flat_0hop": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": false
       },
       "naive_1hop": {
         "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
-        "pass": true
+        "pass": false
       },
       "relate_mcp": {
-        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
         "pass": true,
-        "elapsedMs": 2.11
+        "elapsedMs": 2.83
+      }
+    },
+    {
+      "caseId": "TRAP-03",
+      "category": "clean_or_retreated_negative",
+      "pwsid": "OH4701803",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
+      "flat_0hop": {
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
+        "pass": false
+      },
+      "naive_1hop": {
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "pass": false
+      },
+      "relate_mcp": {
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
+        "pass": true,
+        "elapsedMs": 1.92
       }
     },
     {
       "caseId": "TRAP-04",
-      "category": "unknown_or_supplemental_trap",
+      "category": "clean_or_retreated_negative",
       "pwsid": "NJ0251001",
-      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
       "flat_0hop": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": false
       },
       "naive_1hop": {
         "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
-        "pass": true
+        "pass": false
       },
       "relate_mcp": {
-        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT",
         "pass": true,
-        "elapsedMs": 4.29
+        "elapsedMs": 7.97
       }
     },
     {
       "caseId": "TRAP-05",
-      "category": "unknown_or_supplemental_trap",
+      "category": "multi_hop_hidden_positive",
       "pwsid": "PA1090078",
-      "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+      "expected": "UPSTREAM_UNTREATED:RESOLVED",
       "flat_0hop": {
         "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW",
         "pass": false
       },
       "naive_1hop": {
-        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true
       },
       "relate_mcp": {
-        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN",
+        "got": "UPSTREAM_UNTREATED:RESOLVED",
         "pass": true,
-        "elapsedMs": 4.58
+        "elapsedMs": 7.56
       }
     },
     {
@@ -625,7 +625,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
         "pass": true,
-        "elapsedMs": 1.83
+        "elapsedMs": 3.39
       }
     },
     {
@@ -644,7 +644,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
         "pass": true,
-        "elapsedMs": 6.58
+        "elapsedMs": 11.93
       }
     },
     {
@@ -663,7 +663,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
         "pass": true,
-        "elapsedMs": 22.01
+        "elapsedMs": 38.51
       }
     },
     {
@@ -682,7 +682,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
         "pass": true,
-        "elapsedMs": 1.49
+        "elapsedMs": 2.12
       }
     },
     {
@@ -701,7 +701,7 @@
       "relate_mcp": {
         "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL",
         "pass": true,
-        "elapsedMs": 1.37
+        "elapsedMs": 3.01
       }
     },
     {
@@ -720,7 +720,7 @@
       "relate_mcp": {
         "got": "towns=115, spof=111, spofPop=3420687",
         "pass": true,
-        "elapsedMs": 7.851
+        "elapsedMs": 17.194
       }
     },
     {
@@ -739,7 +739,7 @@
       "relate_mcp": {
         "got": "towns=23, spof=20, spofPop=207900",
         "pass": true,
-        "elapsedMs": 3.444
+        "elapsedMs": 4.329
       }
     },
     {
@@ -758,7 +758,7 @@
       "relate_mcp": {
         "got": "towns=20, spof=20, spofPop=151716",
         "pass": true,
-        "elapsedMs": 1.424
+        "elapsedMs": 2.966
       }
     },
     {
@@ -777,7 +777,7 @@
       "relate_mcp": {
         "got": "towns=3, spof=2, spofPop=42121",
         "pass": true,
-        "elapsedMs": 0.454
+        "elapsedMs": 1.25
       }
     },
     {
@@ -801,7 +801,7 @@
       "relate_mcp": {
         "got": "totalDown=116, outside=108, outsidePop=2819296",
         "pass": true,
-        "elapsedMs": 10.366
+        "elapsedMs": 13.818
       }
     }
   ]

@@ -90,23 +90,36 @@ function runSearch(query: string): { hits: SearchHit[]; seedOnly: boolean } {
   const q = query.trim().toUpperCase();
   if (!q) return { hits: [], seedOnly: currentStage !== "full" };
   const terms = q.split(/\s+/).filter(Boolean);
+  const isZipQuery = /^\d{5}(-\d{4})?$/.test(q);
   const scored: { hit: SearchHit; score: number }[] = [];
   for (const entry of activeSystemsIndex) {
     if (!terms.every((t) => entry.hay.includes(t))) continue;
     const s = entry.hit;
-    let sc = 1;
-    if (s.id === q) sc += 120;
-    else if (s.zip.startsWith(q)) sc += 70;
-    else if (entry.nameUpper === q) sc += 90;
-    else if (entry.nameUpper.startsWith(q)) sc += 55;
-    else if (entry.nameUpper.includes(q)) sc += 40;
-    else if (entry.cityUpper === q) sc += 50;
-    else if (entry.servedUpper.includes(q)) sc += 25;
-    if (PURCHASED_SOURCES.has(s.primarySource)) sc += 6;
-    sc += Math.log10(Math.max(10, s.pop));
+    let sc = 0;
+    if (s.id === q) {
+      sc += 300;
+    } else if (isZipQuery && s.zip.startsWith(q.slice(0, 5))) {
+      sc += 150;
+    } else if (entry.nameUpper === q) {
+      sc += 58;
+    } else if (entry.nameUpper.startsWith(q)) {
+      sc += entry.cityUpper === q ? 54 : 44;
+    } else if (entry.cityUpper === q) {
+      sc += 42;
+    } else if (entry.servedUpper.includes(q)) {
+      sc += 38;
+    } else if (entry.nameUpper.includes(q)) {
+      sc += 30;
+    } else {
+      sc += 18;
+    }
+    // Population weighting dominates tie-breaking so major municipal utilities (NYC 8.27M,
+    // SFPUC 848k, Miami-Dade 2.38M, Denver Water 1.29M, Honolulu 631k) beat tiny hotels/MHPs!
+    sc += Math.log10(Math.max(1, s.pop)) * 14;
+    if (s.pop >= 10000 && PURCHASED_SOURCES.has(s.primarySource)) sc += 2;
     scored.push({ hit: s, score: sc });
   }
-  scored.sort((a, b) => b.score - a.score);
+  scored.sort((a, b) => b.score - a.score || b.hit.pop - a.hit.pop);
   return {
     hits: scored.slice(0, 14).map((x) => x.hit),
     seedOnly: currentStage !== "full",
@@ -127,13 +140,23 @@ async function fetchJsonGzip(url: string): Promise<any> {
   return JSON.parse(text);
 }
 
+function resolveDataUrl(filename: string): string {
+  // Works on localhost dev (/src/workers/...), localhost preview (/assets/...),
+  // and subpath hosts like GitHub Pages (https://<user>.github.io/<repo>/assets/...).
+  const href = self.location.href;
+  if (href.includes("/assets/")) {
+    return new URL(`../data/${filename}`, href).href;
+  }
+  return new URL(`/data/${filename}`, self.location.origin).href;
+}
+
 async function boot() {
   try {
     emitStatus({ stage: "booting", progressPct: 5, systemsLoaded: 0, message: "Initializing Relate WASM..." });
     await init({ module_or_path: wasmUrl });
 
     // Stage 1: Instant (<300 ms) real Relate WASM seed hydration for featured US regions & major hubs
-    const seedResp = await fetch("/data/waterchain-fast.json");
+    const seedResp = await fetch(resolveDataUrl("waterchain-fast.json"));
     if (!seedResp.ok) throw new Error("Failed to load fast seed graph");
     const seedRaw = await seedResp.json();
 
@@ -161,9 +184,9 @@ async function boot() {
           stage: "hydrating",
           progressPct: 26,
           systemsLoaded: seedRaw.waterSystems.length,
-          message: "Downloading 50-state US EPA graph (2.6 MB gzip)...",
+          message: "Downloading 50-state US EPA graph (2.7 MB gzip)...",
         });
-        const fullRaw = await fetchJsonGzip("/data/waterchain-wasm.json.gz");
+        const fullRaw = await fetchJsonGzip(resolveDataUrl("waterchain-wasm.json.gz"));
         const fullIndex = toSearchIndex(fullRaw);
         const fullGeo = buildAllSystemsGeoJson(fullRaw);
 
@@ -263,11 +286,8 @@ self.onmessage = (ev: MessageEvent) => {
       case "runCypher": {
         if (!activeDb) throw new Error("Relate WASM is not ready yet");
         const q = String(payload.cypher || "");
-        const upper = ` ${q.toUpperCase()} `;
-        for (const kw of ["CREATE ", "MERGE ", "DELETE ", "DETACH ", "SET ", "REMOVE ", "DROP "]) {
-          if (upper.includes(kw)) {
-            throw new Error("Read-only explorer: write Cypher statements are disabled in the browser.");
-          }
+        if (/\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|LOAD\s+CSV|CALL\s+DBMS)\b/i.test(q)) {
+          throw new Error("Read-only explorer: write Cypher statements are disabled in the browser.");
         }
         result = execDb(activeDb, q, payload.params || null);
         break;

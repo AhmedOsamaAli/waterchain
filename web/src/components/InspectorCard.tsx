@@ -345,18 +345,22 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
                 >
                   {!focusedTown.isSinglePointOfFailure
                     ? `Covered by ${shortLabel(focusedTown.backupSuppliers?.[0]?.name || "Backup", 18)}`
-                    : focusedTown.hasLocalWells && focusedTown.localWellCount > 0
-                      ? `0 Backup Wholesalers · Has ${focusedTown.localWellCount} Local Well${focusedTown.localWellCount === 1 ? "" : "s"}`
-                      : "0 Backup Wholesalers · 0 Local Wells"}
+                    : (focusedTown.emergencyBackupSuppliers?.length || 0) > 0
+                      ? `Emergency Tie (${focusedTown.emergencyBackupSuppliers![0].avail}): ${shortLabel(focusedTown.emergencyBackupSuppliers![0].name, 16)}`
+                      : focusedTown.hasLocalWells && focusedTown.localWellCount > 0
+                        ? `0 Permanent Backups · Has ${focusedTown.localWellCount} Local Well${focusedTown.localWellCount === 1 ? "" : "s"}`
+                        : "0 Permanent · 0 Emergency · 0 Wells"}
                 </span>
               </div>
               <div style={{ fontSize: 12, color: "var(--ink-2)" }}>
                 {focusedTown.pop.toLocaleString()} residents ({focusedTown.city || focusedTown.state}) ·{" "}
                 {!focusedTown.isSinglePointOfFailure
                   ? `Stays covered by ${focusedTown.backupSuppliers.map((b) => b.name).slice(0, 3).join(", ")}.`
-                  : focusedTown.hasLocalWells && focusedTown.localWellCount > 0
-                    ? `Has 0 other permanent wholesale suppliers besides ${shortLabel(outage.hub.name, 22)}, but operates ${focusedTown.localWellCount} active local groundwater well(s) that may provide partial local fallback (well capacity not modeled).`
-                    : `Depends solely on ${shortLabel(outage.hub.name, 22)} with 0 other permanent wholesale suppliers and 0 local groundwater wells.`}
+                  : (focusedTown.emergencyBackupSuppliers?.length || 0) > 0
+                    ? `Has 0 other permanent wholesale suppliers besides ${shortLabel(outage.hub.name, 22)}, but EPA records an official Emergency/Seasonal intertie (${focusedTown.emergencyBackupSuppliers!.map((e) => `${e.name} [${e.avail}]`).slice(0, 2).join(", ")}) that operators can open during an outage${focusedTown.hasLocalWells && focusedTown.localWellCount > 0 ? `, plus ${focusedTown.localWellCount} local well(s)` : ""}.`
+                    : focusedTown.hasLocalWells && focusedTown.localWellCount > 0
+                      ? `Has 0 other permanent or emergency wholesale interties besides ${shortLabel(outage.hub.name, 22)}, but operates ${focusedTown.localWellCount} active local groundwater well(s) that may provide partial local fallback (well capacity not modeled).`
+                      : `Depends solely on ${shortLabel(outage.hub.name, 22)} with 0 other permanent or emergency EPA wholesale interties and 0 local groundwater wells.`}
               </div>
               <div className="act-btns" style={{ marginTop: 6 }}>
                 <button type="button" className="btn primary" onClick={() => onInspectSystem(focusedTown.id)}>
@@ -431,13 +435,22 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
               </div>
               <div className="town-grid" style={{ marginTop: 7 }}>
                 {uncoveredTowns.slice(0, 6).map((t) => {
+                  const hasEmerg = (t.emergencyBackupSuppliers?.length || 0) > 0;
                   const hasWells = Boolean(t.hasLocalWells && t.localWellCount > 0);
-                  const pillTone = !outageCut ? (hasWells ? "amber" : "water") : hasWells ? "amber" : "alert";
-                  const pillLabel = hasWells
-                    ? `Has ${t.localWellCount} Local Well${t.localWellCount === 1 ? "" : "s"}`
-                    : outageCut
-                      ? "0 Backup · 0 Wells"
-                      : "Only 1 Source";
+                  const pillTone = !outageCut
+                    ? hasEmerg || hasWells
+                      ? "amber"
+                      : "water"
+                    : hasEmerg || hasWells
+                      ? "amber"
+                      : "alert";
+                  const pillLabel = hasEmerg
+                    ? `Emergency Tie (${t.emergencyBackupSuppliers![0].avail})`
+                    : hasWells
+                      ? `Has ${t.localWellCount} Local Well${t.localWellCount === 1 ? "" : "s"}`
+                      : outageCut
+                        ? "0 Backup · 0 Wells"
+                        : "Only 1 Source";
                   return (
                     <div
                       key={t.id}
@@ -572,15 +585,25 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
   const selectedNode = chainNodes[clampedIdx];
   const email = buildUtilityEmail(trace);
 
+  // Build visual threshold ruler from real primary violation (normalizing UG/L <-> mg/L!)
+  const topViol = primaryChain?.violations[0] || trace.directViolations[0] || null;
+
   // Deduplicate filter recommendations (works first, then what does NOT fix!)
+  // Prioritize filters for the primary unmitigated contaminant (`topViol.contaminant`) so mixed
+  // chemical + microbial histories never display contradictory Boil vs Don't-Boil advice together.
   // For re-treated/supplemental context-only systems, do NOT show urgent filter alarms.
   const showFilterCards =
     verdict.tier === "DIRECT_VIOLATION" ||
     verdict.tier === "UPSTREAM_UNTREATED" ||
     verdict.tier === "UNKNOWN";
+  const primaryContamName = (topViol?.contaminant || "").toLowerCase();
+  const primaryOnlyFilters = primaryContamName
+    ? filterGuidance.filter((fg) => (fg.contaminant || "").toLowerCase() === primaryContamName)
+    : [];
+  const orderedFilters = primaryOnlyFilters.length > 0 ? primaryOnlyFilters : filterGuidance;
   const seenFilters = new Set<string>();
   const uniqFilters = showFilterCards
-    ? filterGuidance.filter((fg) => {
+    ? orderedFilters.filter((fg) => {
         const k = `${fg.filterId}:${fg.works}`;
         if (seenFilters.has(k)) return false;
         seenFilters.add(k);
@@ -589,9 +612,6 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
     : [];
   const effectiveFilters = uniqFilters.filter((f) => f.works).slice(0, 2);
   const ineffectiveFilters = uniqFilters.filter((f) => !f.works).slice(0, 2);
-
-  // Build visual threshold ruler from real primary violation (normalizing UG/L <-> mg/L!)
-  const topViol = primaryChain?.violations[0] || trace.directViolations[0] || null;
   let gaugeTitle = "Supply-Chain Compliance Window (2022–2026)";
   let gaugeValue = verdict.tier === "NO_RECORDED_VIOLATION" ? "0 VIOLATIONS" : verdict.subStatus;
   let gaugePct = verdict.severity === "safe" ? 100 : 88;
@@ -628,7 +648,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
       gaugeRight = topViol.rtcDate ? `RTC ${topViol.rtcDate}` : "No RTC Date";
       gaugeNote =
         verdict.tier === "UPSTREAM_RETREATED_OR_SUPPLEMENTAL"
-          ? "EPA records downstream re-treatment (IS_SOURCE_TREATED_IND = 'Y') — context only."
+          ? verdict.label
           : topViol.enfDesc || `Status: ${topViol.status}`;
     }
   }
@@ -648,6 +668,80 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
         <span>{locationMatchBadge.label}</span>
       </div>
     ) : null;
+
+  const upstreamPfasNode =
+    !target.pfasAbove2024Mcl && !target.pfasTested
+      ? upstreamChains
+          .filter((ch) => ch.isPurePurchasedChain)
+          .flatMap((ch) => ch.chainNodes.slice(0, -1))
+          .find((n) => n.pfasAbove2024Mcl && n.pfasSummary) || null
+      : null;
+
+  const renderEpaContextNotices = () => {
+    const hasLocalPfas = Boolean(target.pfasAbove2024Mcl && target.pfasSummary);
+    const hasUpPfas = Boolean(upstreamPfasNode);
+    const hasSigDef = Boolean(target.sigDeficiencyCount && target.sigDeficiencyCount > 0);
+    if (!hasLocalPfas && !hasUpPfas && !hasSigDef) return null;
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
+        {hasLocalPfas && (
+          <div
+            style={{
+              background: "#FFF5F4",
+              border: "1px solid #F2C4BE",
+              borderLeft: "3px solid var(--alert)",
+              borderRadius: 7,
+              padding: "7px 10px",
+              fontSize: 11.8,
+              lineHeight: 1.4,
+              color: "var(--ink)",
+            }}
+          >
+            <strong>EPA UCMR 5 PFAS Detection:</strong> {target.pfasSummary}.{" "}
+            <span style={{ color: "var(--ink-2)" }}>
+              (EPA 2024 PFAS limits take effect 2029, so PFAS does not appear in SDWA violations yet — NSF-53 Carbon or NSF-58 RO reduces PFAS.)
+            </span>
+          </div>
+        )}
+        {hasUpPfas && upstreamPfasNode && (
+          <div
+            style={{
+              background: "#FFF8EB",
+              border: "1px solid #EBD1A0",
+              borderLeft: "3px solid var(--amber)",
+              borderRadius: 7,
+              padding: "7px 10px",
+              fontSize: 11.8,
+              lineHeight: 1.4,
+              color: "var(--ink)",
+            }}
+          >
+            <strong>Upstream EPA UCMR 5 PFAS Blind Spot:</strong> {target.name} was not tested in UCMR 5, but upstream wholesaler{" "}
+            <strong>{upstreamPfasNode.name}</strong> detected <strong>{upstreamPfasNode.pfasSummary}</strong>.{" "}
+            <span style={{ color: "var(--ink-2)" }}>(NSF-53 Carbon or NSF-58 RO reduces PFAS.)</span>
+          </div>
+        )}
+        {hasSigDef && (
+          <div
+            style={{
+              background: "#FBF8F1",
+              border: "1px solid #DDD4C2",
+              borderLeft: "3px solid var(--amber)",
+              borderRadius: 7,
+              padding: "6px 10px",
+              fontSize: 11.5,
+              lineHeight: 1.4,
+              color: "var(--ink-2)",
+            }}
+          >
+            <strong>EPA Sanitary Survey (2022–2026):</strong> {target.sigDeficiencyCount} physical Significant Deficiency finding(s) on file
+            {target.sigDeficiencyAreas ? ` (${target.sigDeficiencyAreas}` : ""}
+            {target.sigDeficiencyDate ? `, latest ${target.sigDeficiencyDate})` : target.sigDeficiencyAreas ? ")" : ""}.
+          </div>
+        )}
+      </div>
+    );
+  };
 
   // FULLSCREEN EDITORIAL 2-COLUMN READING DOSSIER (when user clicks "Full Report")
   if (fullReportOpen) {
@@ -716,6 +810,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
                 <p className="hero-lead" style={{ fontSize: 14.5, marginTop: 12 }}>
                   {verdict.summary}
                 </p>
+                {renderEpaContextNotices()}
               </div>
 
               {/* Actionable Next Steps + NSF Filter Matrix */}
@@ -832,11 +927,15 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
                         : verdict.tier === "UPSTREAM_RETREATED_OR_SUPPLEMENTAL"
                           ? "#187D52"
                           : "#0F6FB8";
-                    const treatedUpToHere = Boolean(
-                      primaryChain?.chainPipes.slice(0, idx + 1).some((p) => p?.buyerTreated === "Y")
-                    );
+                    const verdictIsMitigated = verdict.tier === "UPSTREAM_RETREATED_OR_SUPPLEMENTAL";
+                    const treatedUpToHere =
+                      verdictIsMitigated &&
+                      Boolean(
+                        primaryChain?.chainPipes.slice(0, idx + 1).some((p) => p?.buyerTreated === "Y") ||
+                          verdict.subStatus === "TARGETED_TREATMENT"
+                      );
                     const pipeCol =
-                      treatedUpToHere || (primaryChain && !primaryChain.isPurePurchasedChain)
+                      treatedUpToHere || (verdictIsMitigated && primaryChain && !primaryChain.isPurePurchasedChain)
                         ? "#187D52"
                         : primaryChain && primaryChain.violations.length > 0 && primaryChain.isPurePurchasedChain
                           ? verdict.tier === "UNKNOWN"
@@ -1101,6 +1200,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
               </span>
             </div>
           )}
+            {renderEpaContextNotices()}
           {nearbyUtilities.length > 1 && (
             <div className="nearby-switcher-wrap">
               <button
@@ -1267,11 +1367,15 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
                     ? "#187D52"
                     : "#0F6FB8";
 
-              const treatedUpToHere = Boolean(
-                primaryChain?.chainPipes.slice(0, idx + 1).some((p) => p?.buyerTreated === "Y")
-              );
+              const verdictIsMitigated = verdict.tier === "UPSTREAM_RETREATED_OR_SUPPLEMENTAL";
+              const treatedUpToHere =
+                verdictIsMitigated &&
+                Boolean(
+                  primaryChain?.chainPipes.slice(0, idx + 1).some((p) => p?.buyerTreated === "Y") ||
+                    verdict.subStatus === "TARGETED_TREATMENT"
+                );
               const pipeCol =
-                treatedUpToHere || (primaryChain && !primaryChain.isPurePurchasedChain)
+                treatedUpToHere || (verdictIsMitigated && primaryChain && !primaryChain.isPurePurchasedChain)
                   ? "#187D52"
                   : primaryChain && primaryChain.violations.length > 0 && primaryChain.isPurePurchasedChain
                     ? verdict.tier === "UNKNOWN"

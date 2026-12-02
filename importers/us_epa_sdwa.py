@@ -377,11 +377,33 @@ class USEpaSdwaAdapter(CountryAdapter):
             zcta_zip, place_zip, county_zip
         )
 
+        # Load cached official EPA Envirofacts sdwis.treatment chemistry processes (0 runtime network calls!)
+        treat_cache_path = REPO_ROOT / "data" / "epa_sdwis_treatments.json"
+        sdwis_treatments_by_pws: Dict[str, List[Dict[str, str]]] = {}
+        if treat_cache_path.exists():
+            source_hashes["epa_sdwis_treatments.json"] = sha256_file(treat_cache_path)
+            t_doc = json.loads(treat_cache_path.read_text(encoding="utf-8"))
+            sdwis_treatments_by_pws = t_doc.get("byPwsid") or {}
+
+        # Load cached official EPA July 2026 UCMR 5 national PFAS detections (0 runtime network calls!)
+        ucmr5_cache_path = REPO_ROOT / "data" / "epa_ucmr5_pfas.json"
+        ucmr5_tested_no_detect: Set[str] = set()
+        ucmr5_detections: Dict[str, Dict[str, Any]] = {}
+        if ucmr5_cache_path.exists():
+            source_hashes["epa_ucmr5_pfas.json"] = sha256_file(ucmr5_cache_path)
+            u_doc = json.loads(ucmr5_cache_path.read_text(encoding="utf-8"))
+            if u_doc.get("ucmr5ZipSha256"):
+                source_hashes["ucmr5-occurrence-data.zip"] = u_doc["ucmr5ZipSha256"]
+            ucmr5_tested_no_detect = set(u_doc.get("testedNoDetectPwsids") or [])
+            ucmr5_detections = u_doc.get("detectionsByPwsid") or {}
+
         with zipfile.ZipFile(sdwa_zip) as z:
             # 1. Reference lookup codes
             contam_ref: Dict[str, str] = {}
             enf_ref: Dict[str, str] = {}
             svc_ref: Dict[str, str] = {}
+            treat_obj_ref: Dict[str, str] = {}
+            treat_proc_ref: Dict[str, str] = {}
             with z.open("SDWA_REF_CODE_VALUES.csv") as fp:
                 reader = csv.reader(io.TextIOWrapper(fp, encoding="utf-8", errors="replace"))
                 hdr = next(reader)
@@ -394,6 +416,10 @@ class USEpaSdwaAdapter(CountryAdapter):
                         enf_ref[vc] = sanitize_text(vd, 140)
                     elif vt == "SERVICE_AREA_TYPE_CODE":
                         svc_ref[vc] = sanitize_text(vd, 80)
+                    elif vt == "TREATMENT_OBJECTIVE_CODE":
+                        treat_obj_ref[vc] = sanitize_text(vd, 80)
+                    elif vt == "TREATMENT_PROCESS_CODE":
+                        treat_proc_ref[vc] = sanitize_text(vd, 100)
 
             # 2. Active Public Water Systems (PRIVACY: never read ADMIN_NAME/ORG_NAME/EMAIL_ADDR)
             submission_quarter = ""
@@ -450,8 +476,9 @@ class USEpaSdwaAdapter(CountryAdapter):
 
             total_active_us_pws = len(active_pws)
 
-            # 3. Active permanent CC pipes, Treatment Plants (TP), and WaterSources (IN/SP/IG/WL)
+            # 3. Active permanent CC pipes, Emergency/Seasonal CC backup interties, Treatment Plants (TP), and WaterSources
             cc_rows_by_pair: Dict[Tuple[str, str], List[Tuple[str, str, str]]] = collections.defaultdict(list)
+            emerg_cc_by_pair: Dict[Tuple[str, str], List[Tuple[str, str]]] = collections.defaultdict(list)
             tp_by_pws: Dict[str, List[Tuple[str, str]]] = collections.defaultdict(list)
             surface_sources_by_pws: Dict[str, List[Tuple[str, str, str, str]]] = collections.defaultdict(list)
             wells_by_pws: Dict[str, List[str]] = collections.defaultdict(list)
@@ -477,8 +504,9 @@ class USEpaSdwaAdapter(CountryAdapter):
                         continue
                     ft = row[i_ft].strip()
                     if ft == "CC":
-                        if row[i_av].strip() == "P":
-                            seller = row[i_sp].strip()
+                        av_code = row[i_av].strip().upper()
+                        seller = row[i_sp].strip()
+                        if av_code == "P":
                             if seller in active_pws and seller != p:
                                 cc_rows_by_pair[(seller, p)].append(
                                     (
@@ -486,6 +514,11 @@ class USEpaSdwaAdapter(CountryAdapter):
                                         row[i_stc].strip().upper(),
                                         sanitize_text(row[i_fnm], 120),
                                     )
+                                )
+                        elif av_code in ("E", "S", "I"):
+                            if seller in active_pws and seller != p:
+                                emerg_cc_by_pair[(seller, p)].append(
+                                    (av_code, sanitize_text(row[i_fnm], 120))
                                 )
                     elif ft == "TP":
                         tp_by_pws[p].append((row[i_fid].strip(), sanitize_text(row[i_fnm], 120)))
@@ -696,6 +729,46 @@ class USEpaSdwaAdapter(CountryAdapter):
                             "exceedsActionLevel": exceeds,
                         }
 
+            # 7b. Official EPA 2022–2026 Sanitary Survey Significant Deficiencies (SDWA_SITE_VISITS.csv)
+            sig_def_by_pws: Dict[str, Dict[str, Any]] = {}
+            EVAL_AREA_LABELS = {
+                "SOURCE_WATER_EVAL_CODE": "Source Water",
+                "TREATMENT_EVAL_CODE": "Treatment",
+                "FINISHED_WATER_STOR_EVAL_CODE": "Finished Water Storage",
+                "DISTRIBUTION_EVAL_CODE": "Distribution",
+                "PUMPS_EVAL_CODE": "Pumps & Facilities",
+                "MONITORING_EVAL_CODE": "Monitoring & Reporting",
+                "MANAGEMENT_OPS_EVAL_CODE": "Management & Ops",
+                "OPERATOR_COMPLIANCE_CODE": "Operator Compliance",
+                "DATA_VERIFICATION_EVAL_CODE": "Data Verification",
+                "OTHER_EVAL_CODE": "Other",
+            }
+            if "SDWA_SITE_VISITS.csv" in z.namelist():
+                with z.open("SDWA_SITE_VISITS.csv") as fp:
+                    reader = csv.reader(io.TextIOWrapper(fp, encoding="utf-8", errors="replace"))
+                    hdr = next(reader)
+                    i_p = hdr.index("PWSID")
+                    i_vd = hdr.index("VISIT_DATE")
+                    eval_idxs = [(hdr.index(col), lbl) for col, lbl in EVAL_AREA_LABELS.items() if col in hdr]
+                    for row in reader:
+                        p = row[i_p].strip()
+                        if p not in involved:
+                            continue
+                        iso = to_iso_date(row[i_vd])
+                        if len(iso) != 10 or iso < f"{self.min_violation_year}-01-01":
+                            continue
+                        areas = [lbl for idx_c, lbl in eval_idxs if idx_c < len(row) and row[idx_c].strip().upper() == "S"]
+                        if not areas:
+                            continue
+                        cur = sig_def_by_pws.get(p)
+                        if cur is None:
+                            sig_def_by_pws[p] = {"count": 1, "latestDate": iso, "areas": set(areas)}
+                        else:
+                            cur["count"] += 1
+                            if iso > cur["latestDate"]:
+                                cur["latestDate"] = iso
+                            cur["areas"].update(areas)
+
         # 8. Geocode every involved system using 2024 US Census ZCTA + Place + County Gazetteers
         # Pass 1: direct Census lookup STRICTLY validated against physical state bounding boxes!
         CONSOLIDATED_CITY_COUNTIES = {
@@ -802,6 +875,8 @@ class USEpaSdwaAdapter(CountryAdapter):
 
         geocoded_systems: List[Dict[str, Any]] = []
         geo_stats = collections.Counter()
+        treat_proc_nodes: Dict[str, Dict[str, str]] = {}
+        has_treat_proc_edges: Set[Tuple[str, str]] = set()
 
         for pid in sorted(involved):
             info = active_pws[pid]
@@ -815,9 +890,45 @@ class USEpaSdwaAdapter(CountryAdapter):
             wells = wells_by_pws.get(pid, [])
             tps = tp_by_pws.get(pid, [])
 
+            # Official EPA sdwis.treatment chemistry for this utility (objectives + process codes + readable labels)
+            raw_tprocs = sdwis_treatments_by_pws.get(pid, [])
+            obj_codes = sorted({x["objectiveCode"] for x in raw_tprocs if x.get("objectiveCode")})
+            proc_codes = sorted({x["processCode"] for x in raw_tprocs if x.get("processCode")})
+            proc_labels: List[str] = []
+            for x in raw_tprocs:
+                oc = x.get("objectiveCode", "")
+                pc = x.get("processCode", "")
+                oname = treat_obj_ref.get(oc, oc or "Other")
+                pname = treat_proc_ref.get(pc) or sanitize_text(x.get("processText", ""), 80) or f"Process {pc}"
+                if pname and pname not in proc_labels:
+                    proc_labels.append(pname)
+                tp_node_id = f"TPPROC:{oc}:{pc}"
+                if tp_node_id not in treat_proc_nodes:
+                    treat_proc_nodes[tp_node_id] = {
+                        "id": tp_node_id,
+                        "objectiveCode": oc,
+                        "objectiveName": oname,
+                        "processCode": pc,
+                        "processName": pname,
+                    }
+                has_treat_proc_edges.add((pid, tp_node_id))
+
             intake_names = " | ".join(
                 dict.fromkeys(nm for (_, nm, _, _) in surf if nm)
             )[:260]
+
+            # Official EPA July 2026 UCMR 5 PFAS ("Forever Chemicals") lab detections
+            u_det = ucmr5_detections.get(pid)
+            pfas_tested = (u_det is not None) or (pid in ucmr5_tested_no_detect)
+            pfas_above = bool(u_det and u_det.get("a"))
+            pfas_max_ppt = float(u_det["m"]) if u_det else 0.0
+            pfas_summary = str(u_det["s"])[:260] if u_det else ""
+
+            # Official EPA 2022–2026 Sanitary Survey physical Significant Deficiencies
+            sd_rec = sig_def_by_pws.get(pid)
+            sig_def_count = int(sd_rec["count"]) if sd_rec else 0
+            sig_def_date = str(sd_rec["latestDate"]) if sd_rec else ""
+            sig_def_areas = ", ".join(sorted(sd_rec["areas"]))[:180] if sd_rec else ""
 
             geocoded_systems.append(
                 {
@@ -843,6 +954,16 @@ class USEpaSdwaAdapter(CountryAdapter):
                     "servedCities": "; ".join(geo_cities.get(pid, [])[:8]),
                     "servedZips": "; ".join(geo_zips.get(pid, [])[:12]),
                     "intakeNames": intake_names,
+                    "treatmentObjectives": "|".join(obj_codes),
+                    "treatmentProcessCodes": "|".join(proc_codes),
+                    "treatmentProcesses": " | ".join(proc_labels)[:320],
+                    "pfasTested": pfas_tested,
+                    "pfasAbove2024Mcl": pfas_above,
+                    "pfasMaxPpt": pfas_max_ppt,
+                    "pfasSummary": pfas_summary,
+                    "sigDeficiencyCount": sig_def_count,
+                    "sigDeficiencyDate": sig_def_date,
+                    "sigDeficiencyAreas": sig_def_areas,
                 }
             )
 
@@ -1017,6 +1138,24 @@ class USEpaSdwaAdapter(CountryAdapter):
                 }
             )
 
+        # Emergency / Seasonal / Interim official EPA backup interties (distinct from normal SUPPLIES flow!)
+        emergency_backups_list: List[Dict[str, Any]] = []
+        for (s, b), erows in sorted(emerg_cc_by_pair.items()):
+            if s not in involved or b not in involved:
+                continue
+            avails = sorted({r[0] for r in erows})
+            avail = "E" if "E" in avails else avails[0]
+            fac_names = [r[1] for r in erows if r[1]]
+            emergency_backups_list.append(
+                {
+                    "start": s,
+                    "end": b,
+                    "avail": avail,
+                    "facilityName": fac_names[0] if fac_names else "",
+                    "connCount": len(erows),
+                }
+            )
+
         # WaterSource nodes: ALL surface/spring/infiltration intakes + 1 consolidated WL node per well-equipped system
         water_sources: List[Dict[str, Any]] = []
         feeds_intake: List[Tuple[str, str]] = []
@@ -1177,6 +1316,16 @@ class USEpaSdwaAdapter(CountryAdapter):
                     "servedCities:string",
                     "servedZips:string",
                     "intakeNames:string",
+                    "treatmentObjectives:string",
+                    "treatmentProcessCodes:string",
+                    "treatmentProcesses:string",
+                    "pfasTested:boolean",
+                    "pfasAbove2024Mcl:boolean",
+                    "pfasMaxPpt:float",
+                    "pfasSummary:string",
+                    "sigDeficiencyCount:int",
+                    "sigDeficiencyDate:string",
+                    "sigDeficiencyAreas:string",
                 ],
                 (
                     [
@@ -1202,6 +1351,16 @@ class USEpaSdwaAdapter(CountryAdapter):
                         s["servedCities"],
                         s["servedZips"],
                         s["intakeNames"],
+                        s["treatmentObjectives"],
+                        s["treatmentProcessCodes"],
+                        s["treatmentProcesses"],
+                        "true" if s["pfasTested"] else "false",
+                        "true" if s["pfasAbove2024Mcl"] else "false",
+                        s["pfasMaxPpt"],
+                        s["pfasSummary"],
+                        s["sigDeficiencyCount"],
+                        s["sigDeficiencyDate"],
+                        s["sigDeficiencyAreas"],
                     ]
                     for s in geocoded_systems
                 ),
@@ -1339,6 +1498,15 @@ class USEpaSdwaAdapter(CountryAdapter):
                 ),
             )
 
+            emerg_csv = write_csv(
+                "emergency_backups.csv",
+                [":START_ID(WS)", ":END_ID(WS)", "avail:string", "facilityName:string", "connCount:int"],
+                (
+                    [e["start"], e["end"], e["avail"], e["facilityName"], e["connCount"]]
+                    for e in emergency_backups_list
+                ),
+            )
+
             feeds_csv = write_csv("feeds_intake.csv", [":START_ID(SRC)", ":END_ID(WS)"], feeds_intake)
             oper_csv = write_csv("operates.csv", [":START_ID(WS)", ":END_ID(TP)"], operates)
             hv_csv = write_csv("has_violation.csv", [":START_ID(WS)", ":END_ID(VIOL)"], has_violation)
@@ -1370,12 +1538,29 @@ class USEpaSdwaAdapter(CountryAdapter):
             serves_area_csv = write_csv("serves_area.csv", [":START_ID(WS)", ":END_ID(SA)"], serves_area_list)
             covers_csv = write_csv("covers.csv", [":START_ID(TILE)", ":END_ID(SA)"], covers_edges)
 
+            tproc_list = sorted(treat_proc_nodes.values(), key=lambda x: x["id"])
+            tproc_csv = write_csv(
+                "treatment_processes.csv",
+                ["id:ID(TPROC)", "objectiveCode:string", "objectiveName:string", "processCode:string", "processName:string"],
+                (
+                    [tp["id"], tp["objectiveCode"], tp["objectiveName"], tp["processCode"], tp["processName"]]
+                    for tp in tproc_list
+                ),
+            )
+            has_tproc_list = sorted(has_treat_proc_edges)
+            has_tproc_csv = write_csv(
+                "has_treatment_process.csv",
+                [":START_ID(WS)", ":END_ID(TPROC)"],
+                has_tproc_list,
+            )
+
             import_report = run_relate_import(
                 output_rl,
                 nodes=[
                     ("WaterSystem", ws_csv),
                     ("WaterSource", wsrc_csv),
                     ("TreatmentPlant", tp_csv),
+                    ("TreatmentProcess", tproc_csv),
                     ("Violation", viol_csv),
                     ("TapSample", tap_csv),
                     ("Contaminant", contam_csv),
@@ -1385,8 +1570,10 @@ class USEpaSdwaAdapter(CountryAdapter):
                 ],
                 relationships=[
                     ("SUPPLIES", sup_csv),
+                    ("EMERGENCY_BACKUP", emerg_csv),
                     ("FEEDS_INTAKE", feeds_csv),
                     ("OPERATES", oper_csv),
+                    ("HAS_TREATMENT_PROCESS", has_tproc_csv),
                     ("HAS_VIOLATION", hv_csv),
                     ("FOR_CONTAMINANT", fc_csv),
                     ("HAS_TAP_SAMPLE", ht_csv),
@@ -1429,6 +1616,7 @@ CREATE INDEX contam_code IF NOT EXISTS FOR (c:Contaminant) ON (c.code);
                 "sourceHashes": source_hashes,
                 "waterSystems": geocoded_systems,
                 "supplies": supplies_list,
+                "emergencyBackups": emergency_backups_list,
                 "waterSources": water_sources,
                 "feedsIntake": feeds_intake,
                 "treatmentPlants": treatment_plants,
@@ -1447,8 +1635,10 @@ CREATE INDEX contam_code IF NOT EXISTS FOR (c:Contaminant) ON (c.code);
                 "covers": covers_edges,
             }
             raw_json = json.dumps(wasm_payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-            with gzip.open(wasm_bundle_out, "wb", compresslevel=9) as gz:
+            tmp_gz = wasm_bundle_out.with_suffix(".gz.tmp")
+            with gzip.open(tmp_gz, "wb", compresslevel=9) as gz:
                 gz.write(raw_json)
+            tmp_gz.replace(wasm_bundle_out)
 
         rl_sha = sha256_file(output_rl)
         elapsed = round(time.perf_counter() - t0, 2)
@@ -1459,11 +1649,17 @@ CREATE INDEX contam_code IF NOT EXISTS FOR (c:Contaminant) ON (c.code);
             "majorSelfSuppliedCities": len(major_self_supplied),
             "waterSystems": len(geocoded_systems),
             "suppliesEdges": len(supplies_list),
+            "emergencyBackupEdges": len(emergency_backups_list),
+            "pfasTestedSystems": sum(1 for s in geocoded_systems if s["pfasTested"]),
+            "pfasAbove2024MclSystems": sum(1 for s in geocoded_systems if s["pfasAbove2024Mcl"]),
+            "sigDeficiencySystems": sum(1 for s in geocoded_systems if s["sigDeficiencyCount"] > 0),
             "mutualAidDirectedEdges": len(mutual_aid_edges),
             "mutualAidPairs": len(mutual_aid_edges) // 2,
             "multiHopCycleEdges": len(multihop_cycle_edges),
             "waterSources": len(water_sources),
             "treatmentPlants": len(treatment_plants),
+            "treatmentProcesses": len(tproc_list),
+            "hasTreatmentProcessEdges": len(has_tproc_list),
             "violations": len(violation_list),
             "tapSamples": len(tap_samples),
             "contaminants": len(contaminants),
@@ -1473,6 +1669,15 @@ CREATE INDEX contam_code IF NOT EXISTS FOR (c:Contaminant) ON (c.code);
             "servesAreaEdges": len(serves_area_list),
             "spatialTiles": len(spatial_tiles_list),
             "coversEdges": len(covers_edges),
+        }
+
+        clean_import_report = {
+            "nodes": import_report.get("nodes"),
+            "relationships": import_report.get("relationships"),
+            "nodes_by_label": import_report.get("nodes_by_label"),
+            "relationships_by_type": import_report.get("relationships_by_type"),
+            "rejected": import_report.get("rejected"),
+            "elapsed_ms": import_report.get("elapsed_ms"),
         }
 
         manifest = {
@@ -1494,7 +1699,7 @@ CREATE INDEX contam_code IF NOT EXISTS FOR (c:Contaminant) ON (c.code);
             "sourceHashes": source_hashes,
             "geocodeBreakdown": dict(geo_stats),
             "counts": counts,
-            "relateImportReport": import_report,
+            "relateImportReport": clean_import_report,
             "elapsedSeconds": elapsed,
         }
 

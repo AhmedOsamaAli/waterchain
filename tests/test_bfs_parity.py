@@ -243,18 +243,19 @@ def test_post_outage_surviving_reachability_bfs_parity(raw_graph, hub: str):
 
 
 def test_mixed_n_u_treatment_flags_preserve_unknown_verdict():
-    """['N', 'U'] mixed pipeTreatedFlags MUST classify as UNKNOWN (UPSTREAM_TREATMENT_UNKNOWN),
-    never falsely claiming UPSTREAM_UNTREATED when an intermediate/downstream hop is blank."""
-    # Real EPA system IL1430500 (Mapleton) has ['N', 'U'] and ['N', 'N', 'U'] chains
+    """['N', 'U'] mixed pipeTreatedFlags MUST preserve UNKNOWN when a downstream plant exists
+    without EPA process data, while resolving deterministically when EPA sdwis.treatment proves
+    targeted chemistry (e.g. Mapleton IL1430500 Orthophosphate vs Lead & Copper Rule!)."""
+    # Mapleton IL1430500 has ['N','U'] pipe flags AND EPA sdwis.treatment confirms Orthophosphate Corrosion Control!
     tr = trace_system("IL1430500")
-    assert tr["verdict"]["tier"] == "UNKNOWN"
-    assert tr["verdict"]["subStatus"] == "UPSTREAM_TREATMENT_UNKNOWN"
+    assert tr["verdict"]["tier"] == "UPSTREAM_RETREATED_OR_SUPPLEMENTAL"
+    assert tr["verdict"]["subStatus"] == "TARGETED_TREATMENT"
 
-    # Also verify synthetic unit case for ['N', 'U'] directly in classify_verdict
+    # Synthetic unit case: downstream has tpCount=1 (plant exists) with NO EPA process data + ['N','U'] -> UNKNOWN!
     from waterchain.verdict import classify_verdict
 
     v = classify_verdict(
-        {"id": "TEST1", "name": "TEST TOWN", "primarySource": "SWP", "hasLocalWells": False, "tpCount": 0},
+        {"id": "TEST1", "name": "TEST TOWN", "primarySource": "SWP", "hasLocalWells": False, "tpCount": 1},
         [],
         [
             {
@@ -262,9 +263,9 @@ def test_mixed_n_u_treatment_flags_preserve_unknown_verdict():
                 "isPurePurchasedChain": True,
                 "upstreamId": "ORIG1",
                 "upstreamName": "ORIGIN PLANT",
-                "chainNodes": [{"id": "ORIG1"}, {"id": "MID1"}, {"id": "TEST1"}],
+                "chainNodes": [{"id": "ORIG1", "tpCount": 1}, {"id": "MID1", "tpCount": 0}, {"id": "TEST1", "tpCount": 1}],
                 "pipeTreatedFlags": ["N", "U"],
-                "violations": [{"violationId": "1", "isOpen": True, "beginDate": "2025-01-01"}],
+                "violations": [{"violationId": "1", "contaminantCode": "2950", "contaminant": "TTHM", "isOpen": True, "beginDate": "2025-01-01"}],
             }
         ],
     )
@@ -315,11 +316,18 @@ def test_showcase_and_edge_case_verdicts(raw_graph):
     assert calam["verdict"]["subStatus"] == "OPEN"
     assert any(ts["contaminantCode"] == "PB90" and not ts["exceedsActionLevel"] for ts in calam["tapSamples"])
 
-    # 3. Fort Drum NY: re-treated downstream (buyerTreated='Y') -> context only, never fear-mongering
+    # 3. City of Galveston TX (TX0840003): EPA sdwis.treatment proves Polyphosphate corrosion control vs LCR -> TARGETED_TREATMENT!
+    galv = trace_system("TX0840003")
+    assert len(galv["directViolations"]) == 0
+    assert galv["verdict"]["tier"] == "UPSTREAM_RETREATED_OR_SUPPLEMENTAL"
+    assert galv["verdict"]["subStatus"] == "TARGETED_TREATMENT"
+
+    # 3b. Fort Drum NY (NY2212214): EPA sdwis.treatment proves ONLY UV + Hypochlorination + Fluoridation,
+    # which does NOT target DANC's upstream HAA5 -> honestly flagged NON_TARGETED_TREATMENT_ONLY!
     ftdrum = trace_system("NY2212214")
     assert len(ftdrum["directViolations"]) == 0
-    assert ftdrum["verdict"]["tier"] == "UPSTREAM_RETREATED_OR_SUPPLEMENTAL"
-    assert ftdrum["verdict"]["subStatus"] == "RETREATED"
+    assert ftdrum["verdict"]["tier"] == "UPSTREAM_UNTREATED"
+    assert ftdrum["verdict"]["treatmentReason"] == "NON_TARGETED_TREATMENT_ONLY"
 
     # 4. City of Houston TX: own-source ('SW') with supplemental intertie -> must NEVER be pure purchased chain
     houston = trace_system("TX1010013")
@@ -329,30 +337,10 @@ def test_showcase_and_edge_case_verdicts(raw_graph):
     # 5. Mutual-aid edges explicitly separated (271 pairs = 542 directed edges)
     assert raw_graph["mutual_edges"] == 542
 
-    # 6. Verify UNKNOWN tier triggers STRICTLY on real system IL1430500 and blank-flag systems
-    il_unk = trace_system("IL1430500")
-    assert il_unk["verdict"]["tier"] == "UNKNOWN"
-    assert il_unk["verdict"]["subStatus"] == "UPSTREAM_TREATMENT_UNKNOWN"
-
-    r_unk = run_cypher(
-        """
-        MATCH (s:WaterSystem)-[:HAS_VIOLATION]->(:Violation)
-        WITH DISTINCT s
-        MATCH (s)-[r:SUPPLIES]->(b:WaterSystem)
-        WHERE r.isMutualAid = false AND r.buyerTreated = 'U'
-          AND b.primarySource IN ['SWP', 'GWP', 'GUP']
-          AND NOT EXISTS { (b)-[:HAS_VIOLATION]->(:Violation) }
-          AND NOT EXISTS {
-            MATCH (s2:WaterSystem)-[r2:SUPPLIES]->(b)
-            WHERE r2.isMutualAid = false AND r2.buyerTreated IN ['N', 'Y', 'P']
-          }
-        RETURN b.id AS id LIMIT 5
-        """,
-        db_path=DEFAULT_DB_PATH,
-    )
-    assert len(r_unk.rows) >= 1, "Expected at least one real EPA system with blank treatment flag"
-    unk_trace = trace_system(r_unk.rows[0]["id"])
-    assert unk_trace["verdict"]["tier"] == "UNKNOWN"
+    # 6. Verify UNKNOWN tier triggers cleanly on real multi-pipe partial treatment ('P') system League City TX (TX0840007)
+    league = trace_system("TX0840007")
+    assert league["verdict"]["tier"] == "UNKNOWN"
+    assert league["verdict"]["subStatus"] == "PARTIAL_PIPE_TREATMENT"
 
 
 def test_100_percent_geocoded_and_uncapped_geospatial_totals():

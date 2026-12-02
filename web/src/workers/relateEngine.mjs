@@ -38,7 +38,7 @@ export async function hydrateBundleIntoDb(
   raw,
   { yieldBetweenChunks = false, onProgress = null } = {}
 ) {
-  const chunk = raw.seedOnly ? 500 : 1200;
+  const chunk = raw.seedOnly ? 600 : 3000;
 
   onProgress?.(8, `Hydrating ${raw.waterSystems.length.toLocaleString()} US water systems...`);
   for (let i = 0; i < raw.waterSystems.length; i += chunk) {
@@ -52,6 +52,16 @@ export async function hydrateBundleIntoDb(
         tpCount: r.tpCount, serviceAreas: r.serviceAreas, officePhone: r.officePhone,
         country: r.country, lat: r.lat, lon: r.lon, geoSource: r.geoSource,
         servedCities: r.servedCities, servedZips: r.servedZips, intakeNames: r.intakeNames,
+        treatmentObjectives: coalesce(r.treatmentObjectives, ''),
+        treatmentProcessCodes: coalesce(r.treatmentProcessCodes, ''),
+        treatmentProcesses: coalesce(r.treatmentProcesses, ''),
+        pfasTested: coalesce(r.pfasTested, false),
+        pfasAbove2024Mcl: coalesce(r.pfasAbove2024Mcl, false),
+        pfasMaxPpt: coalesce(r.pfasMaxPpt, 0.0),
+        pfasSummary: coalesce(r.pfasSummary, ''),
+        sigDeficiencyCount: coalesce(r.sigDeficiencyCount, 0),
+        sigDeficiencyDate: coalesce(r.sigDeficiencyDate, ''),
+        sigDeficiencyAreas: coalesce(r.sigDeficiencyAreas, ''),
         loc: CASE WHEN r.lat IS NOT NULL AND r.lon IS NOT NULL THEN point({latitude: r.lat, longitude: r.lon}) ELSE NULL END
       })`,
       { rows: raw.waterSystems.slice(i, i + chunk) }
@@ -71,6 +81,18 @@ export async function hydrateBundleIntoDb(
          isMutualAid: r.isMutualAid, isMultiHopCycle: r.isMultiHopCycle
        }]->(b)`,
       { rows: raw.supplies.slice(i, i + chunk) }
+    );
+    if (yieldBetweenChunks) await yieldTick();
+  }
+
+  for (let i = 0; i < (raw.emergencyBackups || []).length; i += chunk) {
+    execDb(
+      db,
+      `UNWIND $rows AS r MATCH (s:WaterSystem {id: r.start}), (b:WaterSystem {id: r.end})
+       CREATE (s)-[:EMERGENCY_BACKUP {
+         avail: r.avail, facilityName: r.facilityName, connCount: r.connCount
+       }]->(b)`,
+      { rows: raw.emergencyBackups.slice(i, i + chunk) }
     );
     if (yieldBetweenChunks) await yieldTick();
   }
@@ -319,6 +341,87 @@ export function annotateTapSamplesTemporally(tapSamples, directViolations, upstr
     });
 }
 
+const DBP_CODES = new Set(["2950", "2456", "0400", "2920", "1009", "1011"]);
+const MICROBIAL_CODES = new Set(["8000", "3014", "3000", "3013", "0200", "0300", "0700", "0800", "0100"]);
+const LEAD_COPPER_CODES = new Set(["5000", "5200", "1030", "1022", "PB90", "CU90"]);
+const RADIONUCLIDE_CODES = new Set(["4000", "4006", "4010", "4020", "4030", "4101"]);
+const INORGANIC_CODES = new Set([
+  "1005", "1040", "1041", "1025", "1010", "1045", "1074",
+  "1015", "1020", "1035", "1085", "1024", "1038",
+]);
+
+const CHEM_TARGET_RULES = {
+  dbp: [new Set(["B", "O"]), new Set(["100", "101", "102", "105", "110", "115", "120", "125", "341", "480", "640"])],
+  microbial: [
+    new Set(["D", "P"]),
+    new Set(["345", "346", "347", "348", "349", "400", "401", "403", "420", "421", "423", "461", "540", "541", "543", "720"]),
+  ],
+  lead_copper: [new Set(["C"]), new Set(["440", "441", "442", "443", "444", "445", "447", "449", "460", "640", "740"])],
+  inorganics: [new Set(["I", "F", "M", "S"]), new Set(["121", "341", "460", "480", "640"])],
+  radionuclides: [new Set(["R", "S"]), new Set(["460", "480", "640"])],
+  organics: [new Set(["O", "B"]), new Set(["100", "101", "102", "105", "110", "115", "120", "125", "341", "460", "640"])],
+};
+
+export function classifyChemClass(code, name = "") {
+  const c = String(code || "").trim().toUpperCase();
+  const n = String(name || "").toUpperCase();
+  if (DBP_CODES.has(c) || ["TTHM", "TRIHALOMETHANE", "HAA5", "HALOACETIC", "DISINFECTION BYPRODUCT", "CHLORITE", "BROMATE", "CARBON, TOTAL"].some((k) => n.includes(k))) {
+    return "dbp";
+  }
+  if (MICROBIAL_CODES.has(c) || ["COLIFORM", "E. COLI", "SURFACE WATER TREATMENT", "GROUNDWATER RULE", "TURBIDITY", "CRYPTOSPORIDIUM"].some((k) => n.includes(k))) {
+    return "microbial";
+  }
+  if (LEAD_COPPER_CODES.has(c) || ["LEAD", "COPPER"].some((k) => n.includes(k))) {
+    return "lead_copper";
+  }
+  if (RADIONUCLIDE_CODES.has(c) || ["RADIUM", "URANIUM", "ALPHA", "BETA", "RADIONUCLIDE"].some((k) => n.includes(k))) {
+    return "radionuclides";
+  }
+  if (INORGANIC_CODES.has(c) || ["ARSENIC", "NITRATE", "NITRITE", "FLUORIDE", "BARIUM", "SELENIUM", "CHROMIUM", "MERCURY", "CADMIUM", "ANTIMONY", "CYANIDE"].some((k) => n.includes(k))) {
+    return "inorganics";
+  }
+  return "organics";
+}
+
+export function assessDownstreamTreatment(target, ch, viols) {
+  const chainNodes = ch.chainNodes || [];
+  const downNodes = chainNodes.length >= 2 ? chainNodes.slice(1) : [target];
+  const hasDownstreamTp =
+    downNodes.some((n) => Number(n.tpCount || 0) > 0) || Number(target.tpCount || 0) > 0;
+
+  const objs = new Set();
+  const procs = new Set();
+  const procNames = [];
+  for (const n of downNodes) {
+    for (const oc of String(n.treatmentObjectives || "").split("|")) {
+      if (oc.trim()) objs.add(oc.trim().toUpperCase());
+    }
+    for (const pc of String(n.treatmentProcessCodes || "").split("|")) {
+      if (pc.trim()) procs.add(pc.trim());
+    }
+    for (const pn of String(n.treatmentProcesses || "").split(" | ")) {
+      const s = pn.trim();
+      if (s && !procNames.includes(s)) procNames.push(s);
+    }
+  }
+  const hasProcessData = objs.size > 0 || procs.size > 0;
+  const primaryV = (viols || [])[0] || {};
+  const chemClass = classifyChemClass(primaryV.contaminantCode || "", primaryV.contaminant || "");
+  const [reqObjs, reqProcs] = CHEM_TARGET_RULES[chemClass];
+  let targetsPrimary = false;
+  for (const oc of objs) if (reqObjs.has(oc)) targetsPrimary = true;
+  for (const pc of procs) if (reqProcs.has(pc)) targetsPrimary = true;
+
+  return {
+    hasDownstreamTp,
+    hasProcessData,
+    targetsPrimary,
+    chemClass,
+    processNames: procNames.slice(0, 6),
+    objectiveCodes: [...objs].sort(),
+  };
+}
+
 export function classifyVerdict(target, directViolations, upstreamChains) {
   const directSorted = sortViolationsDeterministically(directViolations);
   const caveats = [];
@@ -328,12 +431,27 @@ export function classifyVerdict(target, directViolations, upstreamChains) {
     );
   }
   if (target.tpCount > 0) {
+    const tprocs = String(target.treatmentProcesses || "").trim();
+    if (tprocs) {
+      caveats.push(
+        `Local EPA treatment processes (${target.tpCount} plant(s)): ${tprocs} (EPA lists process presence, not operating dosage).`
+      );
+    } else {
+      caveats.push(
+        `Local treatment facilities: ${target.name} lists ${target.tpCount} active EPA treatment plant(s) — confirm with the utility whether they treat purchased water or local wells.`
+      );
+    }
+  }
+  if (
+    upstreamChains.some((ch) =>
+      (ch.violations || []).some((v) => classifyChemClass(v.contaminantCode, v.contaminant) === "lead_copper")
+    )
+  ) {
     caveats.push(
-      `Local EPA treatment facility record: ${target.name} operates ${target.tpCount} active Treatment Plant (TP) record(s) — confirm with the utility whether those treat purchased water or local wells.`
+      "Lead & Copper plumbing context: lead and copper primarily enter water from local service lines and household plumbing; an upstream Lead & Copper Rule notice matters because corrosive water chemistry can travel through wholesale pipes — check local tap lab tests."
     );
   }
 
-  // Detect BLENDED_MULTI_SOURCE across multiple direct permanent sellers
   const directSellers = new Set();
   const violBranches = new Set();
   for (const ch of upstreamChains) {
@@ -351,12 +469,39 @@ export function classifyVerdict(target, directViolations, upstreamChains) {
 
   if (upstreamChains.some((c) => !c.isPurePurchasedChain)) {
     caveats.push(
-      "Supplemental intertie present: this utility has its own primary water source and only uses a supplemental intertie."
+      "Secondary wholesale connection: this utility produces its own primary water and only uses this pipe as a supplemental link."
     );
   }
   if (upstreamChains.some((c) => c.pipeTreatedFlags.some((f) => f === "U" || f === "P"))) {
     caveats.push(
-      "Incomplete EPA metadata: at least one wholesale pipe leaves IS_SOURCE_TREATED_IND blank ('U') or partial ('P')."
+      "Incomplete EPA pipe flag: at least one wholesale pipe leaves EPA's source-treatment flag blank ('U') or mixed ('P')."
+    );
+  }
+  if (target.pfasAbove2024Mcl && target.pfasSummary) {
+    caveats.push(
+      `EPA UCMR 5 PFAS detection: ${target.pfasSummary} (EPA April 2024 final MCL compliance starts 2029, so PFAS does not appear in SDWA violations yet — NSF-53 Activated Carbon or NSF-58 RO reduces PFAS).`
+    );
+  } else if (!target.pfasTested) {
+    let upPfas = null;
+    for (const ch of upstreamChains) {
+      if (!ch.isPurePurchasedChain) continue;
+      for (const n of (ch.chainNodes || []).slice(0, -1)) {
+        if (n.pfasAbove2024Mcl && n.pfasSummary) {
+          upPfas = n;
+          break;
+        }
+      }
+      if (upPfas) break;
+    }
+    if (upPfas) {
+      caveats.push(
+        `Upstream EPA UCMR 5 PFAS blind spot: ${target.name} was not tested in UCMR 5, but upstream supplier ${upPfas.name} (${upPfas.id}) detected ${upPfas.pfasSummary} (EPA 2024 PFAS compliance starts 2029; NSF-53 Carbon or NSF-58 RO reduces PFAS).`
+      );
+    }
+  }
+  if (Number(target.sigDeficiencyCount || 0) > 0) {
+    caveats.push(
+      `EPA Sanitary Survey inspection: ${target.sigDeficiencyCount} physical Significant Deficiency finding(s) recorded in 2022–2026 (latest ${target.sigDeficiencyDate || "recent"}: ${target.sigDeficiencyAreas || "see EPA ECHO"}).`
     );
   }
 
@@ -365,6 +510,7 @@ export function classifyVerdict(target, directViolations, upstreamChains) {
     return {
       tier: "DIRECT_VIOLATION",
       subStatus: openDirect.length > 0 ? "OPEN" : "RESOLVED",
+      treatmentReason: "DIRECT",
       label: openDirect.length > 0 ? "Direct EPA Health Violation (Open)" : "Direct EPA Health Violation (Resolved)",
       severity: openDirect.length > 0 ? "alert" : "amber",
       summary:
@@ -388,65 +534,125 @@ export function classifyVerdict(target, directViolations, upstreamChains) {
     const flags = ch.pipeTreatedFlags.map((f) => String(f || "U").toUpperCase());
     const anyY = flags.includes("Y");
     const allExplicitN = flags.length > 0 && flags.every((f) => f === "N");
+    const hasPartialP = flags.includes("P");
     const hasOpen = ch.violations.some((v) => v.isOpen);
+    const tInfo = assessDownstreamTreatment(target, ch, ch.violations);
 
     if (!ch.isPurePurchasedChain) {
       supplementalChains.push({ idx, ch });
-    } else if (anyY) {
-      retreatedChains.push({ idx, ch });
+      continue;
+    }
+
+    if (anyY) {
+      if (tInfo.hasProcessData && tInfo.targetsPrimary) {
+        retreatedChains.push({ idx, ch, subStatus: "TARGETED_TREATMENT", tInfo });
+      } else if (tInfo.hasProcessData && !tInfo.targetsPrimary) {
+        (hasOpen ? untreatedOpen : untreatedResolved).push({ idx, ch, reason: "NON_TARGETED_TREATMENT_ONLY", tInfo });
+      } else if (!tInfo.hasDownstreamTp) {
+        (hasOpen ? untreatedOpen : untreatedResolved).push({ idx, ch, reason: "SELLER_TREATED_FLAG_NO_LOCAL_TP", tInfo });
+      } else {
+        retreatedChains.push({ idx, ch, subStatus: "RETREATED", tInfo });
+      }
     } else if (allExplicitN) {
-      if (hasOpen) untreatedOpen.push({ idx, ch });
-      else untreatedResolved.push({ idx, ch });
+      (hasOpen ? untreatedOpen : untreatedResolved).push({ idx, ch, reason: "EXPLICIT_UNTREATED", tInfo });
+    } else if (hasPartialP) {
+      if (!tInfo.hasDownstreamTp && !tInfo.hasProcessData) {
+        (hasOpen ? untreatedOpen : untreatedResolved).push({ idx, ch, reason: "SELLER_TREATED_FLAG_NO_LOCAL_TP", tInfo });
+      } else if (tInfo.hasProcessData && !tInfo.targetsPrimary) {
+        (hasOpen ? untreatedOpen : untreatedResolved).push({ idx, ch, reason: "NON_TARGETED_TREATMENT_ONLY", tInfo });
+      } else {
+        unknownChains.push({ idx, ch, subStatus: "PARTIAL_PIPE_TREATMENT", tInfo });
+      }
     } else {
-      // Strictly preserves uncertainty for ['N','U'], ['U'], or ['P'] without later 'Y'
-      unknownChains.push({ idx, ch });
+      if (tInfo.hasProcessData && tInfo.targetsPrimary) {
+        retreatedChains.push({ idx, ch, subStatus: "TARGETED_TREATMENT", tInfo });
+      } else if (tInfo.hasProcessData && !tInfo.targetsPrimary) {
+        (hasOpen ? untreatedOpen : untreatedResolved).push({ idx, ch, reason: "BLANK_FLAG_NON_TARGETED_TP", tInfo });
+      } else if (!tInfo.hasDownstreamTp) {
+        (hasOpen ? untreatedOpen : untreatedResolved).push({ idx, ch, reason: "BLANK_FLAG_ZERO_LOCAL_TP", tInfo });
+      } else {
+        unknownChains.push({ idx, ch, subStatus: "UPSTREAM_TREATMENT_UNKNOWN", tInfo });
+      }
     }
   }
 
+  const buildUntreatedSummary = (top, reason, tInfo, isOpen) => {
+    const topV = (top.violations || [])[0] || {};
+    const contam = topV.contaminant || "a regulated contaminant";
+    const stateWord = isOpen ? "an open/unaddressed" : "a resolved 2022–2026";
+    const hopsTxt = `${top.hops} hop${top.hops !== 1 ? "s" : ""} away`;
+    const procsTxt = tInfo.processNames.slice(0, 3).join(", ");
+    if (reason === "SELLER_TREATED_FLAG_NO_LOCAL_TP") {
+      return `${target.name} shows 0 local EPA violations, but upstream supplier ${top.upstreamName} (${hopsTxt}) had ${stateWord} ${contam} violation. Although EPA marks the wholesale pipe as treated by the seller, EPA lists 0 active downstream treatment plants along this route.`;
+    }
+    if (reason === "NON_TARGETED_TREATMENT_ONLY" || reason === "BLANK_FLAG_NON_TARGETED_TP") {
+      return `${target.name} shows 0 local EPA violations, but upstream supplier ${top.upstreamName} (${hopsTxt}) had ${stateWord} ${contam} violation. Downstream plant processes on file in EPA (${procsTxt}) do not target ${contam} — check local tap results.`;
+    }
+    if (reason === "BLANK_FLAG_ZERO_LOCAL_TP") {
+      return `${target.name} shows 0 local EPA violations, but upstream supplier ${top.upstreamName} (${hopsTxt}) had ${stateWord} ${contam} violation. EPA left the pipe treatment flag blank and lists 0 active downstream treatment plants along this route.`;
+    }
+    return `${target.name} shows 0 local EPA violations, but upstream supplier ${top.upstreamName} (${hopsTxt}) had ${stateWord} ${contam} violation with no downstream re-treatment recorded along the wholesale chain.`;
+  };
+
   if (untreatedOpen.length > 0) {
-    const { idx, ch: top } = untreatedOpen[0];
+    const { idx, ch: top, reason, tInfo } = untreatedOpen[0];
     return {
       tier: "UPSTREAM_UNTREATED",
       subStatus: "OPEN",
+      treatmentReason: reason,
       label: "Upstream Violation (OPEN) · Check Recommended",
       severity: "alert",
-      summary: `${target.name} shows 0 local EPA violations, but upstream wholesaler ${top.upstreamName} (${top.hops} hop${top.hops > 1 ? "s" : ""} away) carries an OPEN/UNADDRESSED EPA health violation with explicit IS_SOURCE_TREATED_IND='N' along every hop.`,
+      summary: buildUntreatedSummary(top, reason, tInfo, true),
       caveats,
       primaryChainIndex: idx,
     };
   }
   if (untreatedResolved.length > 0) {
-    const { idx, ch: top } = untreatedResolved[0];
+    const { idx, ch: top, reason, tInfo } = untreatedResolved[0];
     return {
       tier: "UPSTREAM_UNTREATED",
       subStatus: "RESOLVED",
+      treatmentReason: reason,
       label: "Upstream Violation (Resolved) · Check Recommended",
       severity: "alert",
-      summary: `${target.name} shows 0 local EPA violations, but upstream wholesaler ${top.upstreamName} (${top.hops} hop${top.hops > 1 ? "s" : ""} away) had a resolved 2022–2026 health violation with explicit IS_SOURCE_TREATED_IND='N' along every hop.`,
+      summary: buildUntreatedSummary(top, reason, tInfo, false),
       caveats,
       primaryChainIndex: idx,
     };
   }
   if (unknownChains.length > 0) {
-    const { idx, ch: top } = unknownChains[0];
+    const { idx, ch: top, subStatus } = unknownChains[0];
+    const hopsTxt = `${top.hops} hop${top.hops !== 1 ? "s" : ""} away`;
+    const isPartial = subStatus === "PARTIAL_PIPE_TREATMENT";
     return {
       tier: "UNKNOWN",
-      subStatus: "UPSTREAM_TREATMENT_UNKNOWN",
-      label: "Unknown — EPA Treatment Flag Blank",
+      subStatus,
+      treatmentReason: subStatus,
+      label: isPartial ? "Partially Treated Wholesale Connection" : "Unknown — EPA Treatment Process Not Listed",
       severity: "amber",
-      summary: `Upstream supplier ${top.upstreamName} (${top.hops} hop${top.hops > 1 ? "s" : ""} away) had a 2022–2026 health violation, and at least one pipe has a blank/partial downstream treatment flag ([${top.pipeTreatedFlags.join(", ")}]). Public EPA records do not prove whether re-treatment occurred.`,
+      summary: isPartial
+        ? `Upstream supplier ${top.upstreamName} (${hopsTxt}) had a 2022–2026 EPA health violation, and EPA records multiple pipes along this connection where some are treated and others are untreated.`
+        : `Upstream supplier ${top.upstreamName} (${hopsTxt}) had a 2022–2026 EPA health violation. Downstream operates a treatment plant, but EPA left both the pipe flag and treatment process list blank — confirm directly with your utility.`,
       caveats,
       primaryChainIndex: idx,
     };
   }
   if (retreatedChains.length > 0) {
-    const { idx, ch: top } = retreatedChains[0];
+    const { idx, ch: top, subStatus, tInfo } = retreatedChains[0];
+    const hopsTxt = `${top.hops} hop${top.hops !== 1 ? "s" : ""} away`;
+    const topV = (top.violations || [])[0] || {};
+    const contam = topV.contaminant || "this contaminant";
+    const procsTxt = tInfo.processNames.slice(0, 3).join(", ");
+    const isTargeted = subStatus === "TARGETED_TREATMENT" && Boolean(procsTxt);
     return {
       tier: "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
-      subStatus: "RETREATED",
-      label: "Downstream Treatment Recorded — Verify Target",
+      subStatus,
+      treatmentReason: subStatus,
+      label: isTargeted ? "Targeted Downstream Treatment On File" : "Downstream Treatment Plant Recorded — Verify Process",
       severity: "safe",
-      summary: `Upstream supplier ${top.upstreamName} (${top.hops} hop${top.hops > 1 ? "s" : ""} away) had a 2022–2026 EPA notice. Downstream treatment is recorded in EPA (IS_SOURCE_TREATED_IND='Y') — verify with your utility whether treatment specifically targets this contaminant.`,
+      summary: isTargeted
+        ? `Upstream supplier ${top.upstreamName} (${hopsTxt}) had a 2022–2026 ${contam} notice, and EPA's treatment registry lists downstream processes targeting this contaminant class (${procsTxt}).`
+        : `Upstream supplier ${top.upstreamName} (${hopsTxt}) had a 2022–2026 ${contam} notice. EPA records downstream treatment at an active treatment plant, though specific processes are not listed in EPA's registry — verify with your utility.`,
       caveats,
       primaryChainIndex: idx,
     };
@@ -456,9 +662,10 @@ export function classifyVerdict(target, directViolations, upstreamChains) {
     return {
       tier: "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
       subStatus: "SUPPLEMENTAL",
-      label: "Context Only — Own-Source Supplemental Intertie",
+      treatmentReason: "SUPPLEMENTAL",
+      label: "Context Only — Own-Source Secondary Link",
       severity: "safe",
-      summary: `${target.name} produces its own primary water (${target.primarySource}) and only links to ${top.upstreamName} via a supplemental intertie (not sole-source dependency).`,
+      summary: `${target.name} produces its own primary water and only connects to ${top.upstreamName} as a secondary wholesale link (not sole-source dependency).`,
       caveats,
       primaryChainIndex: idx,
     };
@@ -467,6 +674,7 @@ export function classifyVerdict(target, directViolations, upstreamChains) {
   return {
     tier: "NO_RECORDED_VIOLATION",
     subStatus: "CLEAN_WINDOW",
+    treatmentReason: "CLEAN",
     label: "No 2022–2026 Health Violations Recorded",
     severity: "safe",
     summary: `No 2022–2026 health-based EPA violations were recorded for ${target.name} or its permanent upstream wholesale suppliers.`,
@@ -494,6 +702,16 @@ export function runTraceQuery(db, pwsid, { submissionQuarter = "2026Q3", sourceH
            w.officePhone AS officePhone, w.country AS country,
            w.lat AS lat, w.lon AS lon, w.geoSource AS geoSource,
            w.intakeNames AS intakeNames,
+           w.treatmentObjectives AS treatmentObjectives,
+           w.treatmentProcessCodes AS treatmentProcessCodes,
+           w.treatmentProcesses AS treatmentProcesses,
+           coalesce(w.pfasTested, false) AS pfasTested,
+           coalesce(w.pfasAbove2024Mcl, false) AS pfasAbove2024Mcl,
+           coalesce(w.pfasMaxPpt, 0.0) AS pfasMaxPpt,
+           coalesce(w.pfasSummary, '') AS pfasSummary,
+           coalesce(w.sigDeficiencyCount, 0) AS sigDeficiencyCount,
+           coalesce(w.sigDeficiencyDate, '') AS sigDeficiencyDate,
+           coalesce(w.sigDeficiencyAreas, '') AS sigDeficiencyAreas,
            collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
              id: v.id, violationId: v.violationId, contaminantCode: v.contaminantCode,
              contaminant: v.contaminant, category: v.category, measure: v.measure,
@@ -544,6 +762,16 @@ export function runTraceQuery(db, pwsid, { submissionQuarter = "2026Q3", sourceH
     lon: row.lon,
     geoSource: row.geoSource || "",
     intakeNames: row.intakeNames || "",
+    treatmentObjectives: row.treatmentObjectives || "",
+    treatmentProcessCodes: row.treatmentProcessCodes || "",
+    treatmentProcesses: row.treatmentProcesses || "",
+    pfasTested: Boolean(row.pfasTested),
+    pfasAbove2024Mcl: Boolean(row.pfasAbove2024Mcl),
+    pfasMaxPpt: Number(row.pfasMaxPpt || 0),
+    pfasSummary: row.pfasSummary || "",
+    sigDeficiencyCount: Number(row.sigDeficiencyCount || 0),
+    sigDeficiencyDate: row.sigDeficiencyDate || "",
+    sigDeficiencyAreas: row.sigDeficiencyAreas || "",
   };
 
   const qUp = `MATCH (target:WaterSystem {id: $pwsid})
@@ -563,7 +791,17 @@ RETURN length(p) AS hops,
          isSchoolOrDaycare: n.isSchoolOrDaycare, hasLocalWells: n.hasLocalWells,
          localWellCount: n.localWellCount, tpCount: n.tpCount, serviceAreas: n.serviceAreas,
          officePhone: n.officePhone, country: n.country, lat: n.lat, lon: n.lon,
-         geoSource: n.geoSource, intakeNames: n.intakeNames
+         geoSource: n.geoSource, intakeNames: n.intakeNames,
+         treatmentObjectives: n.treatmentObjectives,
+         treatmentProcessCodes: n.treatmentProcessCodes,
+         treatmentProcesses: n.treatmentProcesses,
+         pfasTested: coalesce(n.pfasTested, false),
+         pfasAbove2024Mcl: coalesce(n.pfasAbove2024Mcl, false),
+         pfasMaxPpt: coalesce(n.pfasMaxPpt, 0.0),
+         pfasSummary: coalesce(n.pfasSummary, ''),
+         sigDeficiencyCount: coalesce(n.sigDeficiencyCount, 0),
+         sigDeficiencyDate: coalesce(n.sigDeficiencyDate, ''),
+         sigDeficiencyAreas: coalesce(n.sigDeficiencyAreas, '')
        }] AS chainNodes,
        [r IN orderedRels | {
          buyerTreated: r.buyerTreated, sellerTreatment: r.sellerTreatment,
@@ -810,7 +1048,14 @@ WITH d,
      [x IN collect(DISTINCT CASE WHEN sp IS NULL THEN NULL ELSE [
        n IN reverse(nodes(sp)) | {id: n.id, name: n.name, lat: n.lat, lon: n.lon}
      ] END) WHERE x IS NOT NULL] AS backupPaths,
-     edgeRows
+     edgeRows,
+     cutSubtreeIds
+OPTIONAL MATCH (em:WaterSystem)-[eb:EMERGENCY_BACKUP]->(d)
+WHERE NOT em.id IN cutSubtreeIds
+WITH d, survivingAlternateSources, backupSuppliers, backupPaths, edgeRows,
+     [x IN collect(DISTINCT CASE WHEN em IS NULL THEN NULL ELSE {
+       id: em.id, name: em.name, avail: eb.avail, lat: em.lat, lon: em.lon
+     } END) WHERE x IS NOT NULL] AS emergencyBackupSuppliers
 RETURN d.id AS id, d.name AS name, d.state AS state, d.city AS city,
        d.pop AS pop, d.isSchoolOrDaycare AS isSchoolOrDaycare,
        d.hasLocalWells AS hasLocalWells, d.localWellCount AS localWellCount,
@@ -819,6 +1064,7 @@ RETURN d.id AS id, d.name AS name, d.state AS state, d.city AS city,
        (survivingAlternateSources = 0) AS isSinglePointOfFailure,
        backupSuppliers,
        backupPaths,
+       emergencyBackupSuppliers,
        edgeRows
 ORDER BY isSinglePointOfFailure DESC, d.pop DESC, d.id ASC`;
 
@@ -903,6 +1149,16 @@ ORDER BY isSinglePointOfFailure DESC, d.pop DESC, d.id ASC`;
         lat: s.lat ?? null,
         lon: s.lon ?? null,
       })),
+      emergencyBackupSuppliers: (r.emergencyBackupSuppliers || [])
+        .filter(Boolean)
+        .sort((a, b) => String(a.id).localeCompare(String(b.id)))
+        .map((e) => ({
+          id: e.id,
+          name: e.name,
+          avail: e.avail || "E",
+          lat: e.lat ?? null,
+          lon: e.lon ?? null,
+        })),
     };
   });
 

@@ -127,9 +127,9 @@ def test_verdict_primary_chain_parity_and_intermediate_y_treatment(pwsid: str):
             if v["subStatus"] == "OPEN":
                 assert any(vl["isOpen"] for vl in chosen["violations"])
 
-    # Also prove intermediate ['Y', 'N'] chain classifies as RETREATED with primaryChainIndex = 0
+    # Also prove intermediate ['Y', 'N'] chain with downstream tpCount=1 (no sdwis.treatment record) classifies as RETREATED
     syn = classify_verdict(
-        {"id": "T1", "name": "TEST", "primarySource": "SWP", "hasLocalWells": False, "tpCount": 0},
+        {"id": "T1", "name": "TEST", "primarySource": "SWP", "hasLocalWells": False, "tpCount": 1},
         [],
         [
             {
@@ -137,15 +137,41 @@ def test_verdict_primary_chain_parity_and_intermediate_y_treatment(pwsid: str):
                 "isPurePurchasedChain": True,
                 "upstreamId": "ORIG1",
                 "upstreamName": "ORIGIN PLANT",
-                "chainNodes": [{"id": "ORIG1"}, {"id": "MID1"}, {"id": "T1"}],
+                "chainNodes": [{"id": "ORIG1", "tpCount": 1}, {"id": "MID1", "tpCount": 1}, {"id": "T1", "tpCount": 0}],
                 "pipeTreatedFlags": ["Y", "N"],
-                "violations": [{"violationId": "1", "isOpen": False, "beginDate": "2024-05-01"}],
+                "violations": [{"violationId": "1", "contaminantCode": "2950", "contaminant": "TTHM", "isOpen": False, "beginDate": "2024-05-01"}],
             }
         ],
     )
     assert syn["tier"] == "UPSTREAM_RETREATED_OR_SUPPLEMENTAL"
     assert syn["subStatus"] == "RETREATED"
     assert syn["primaryChainIndex"] == 0
+
+
+def test_sdwis_treatment_chemistry_catches_false_y_and_resolves_unknowns():
+    """Verify our EPA sdwis.treatment chemistry upgrade fixes ALL 4 real reporting traps:
+    1. MD0130002 (Howard County MD, 286k): false 'Y' with tpCount=0 -> SELLER_TREATED_FLAG_NO_LOCAL_TP
+    2. NY2212214 (Fort Drum NY): UV+Chlorine does NOT target HAA5 -> NON_TARGETED_TREATMENT_ONLY
+    3. SC0820002 (BCWSA Sangaree SC, 95k): blank 'U' with tpCount=0 -> BLANK_FLAG_ZERO_LOCAL_TP
+    4. TX0840003 (City of Galveston TX, 52k): Polyphosphate targets LCR -> TARGETED_TREATMENT
+    """
+    hc = trace_system("MD0130002", db_path=DEFAULT_DB_PATH)
+    assert hc["verdict"]["tier"] == "UPSTREAM_UNTREATED"
+    assert hc["verdict"]["treatmentReason"] == "SELLER_TREATED_FLAG_NO_LOCAL_TP"
+
+    fd = trace_system("NY2212214", db_path=DEFAULT_DB_PATH)
+    assert fd["verdict"]["tier"] == "UPSTREAM_UNTREATED"
+    assert fd["verdict"]["treatmentReason"] == "NON_TARGETED_TREATMENT_ONLY"
+    assert "Ultraviolet Radiation" in fd["verdict"]["summary"] or "Hypochlorination" in fd["verdict"]["summary"]
+
+    sc = trace_system("SC0820002", db_path=DEFAULT_DB_PATH)
+    assert sc["verdict"]["tier"] == "UPSTREAM_UNTREATED"
+    assert sc["verdict"]["treatmentReason"] == "BLANK_FLAG_ZERO_LOCAL_TP"
+
+    galv = trace_system("TX0840003", db_path=DEFAULT_DB_PATH)
+    assert galv["verdict"]["tier"] == "UPSTREAM_RETREATED_OR_SUPPLEMENTAL"
+    assert galv["verdict"]["subStatus"] == "TARGETED_TREATMENT"
+    assert "Polyphosphate" in galv["verdict"]["summary"]
 
 
 def test_temporal_max_tap_sample_date():
@@ -274,3 +300,72 @@ def test_direct_violation_in_reports_and_html_escaping():
     assert "&lt;script&gt;" in html_doc
     if tr.get("filterGuidance"):
         assert "Contaminant-Specific NSF/ANSI Filter Guidance" in html_doc
+
+
+def test_major_us_cities_rank_first_in_cli_search():
+    """Search accuracy promise: major US cities always resolve to their real primary municipal utility."""
+    from waterchain.verdict import resolve_system_id
+
+    expected = {
+        "New York": "NY7003493",
+        "San Francisco": "CA3810011",
+        "Miami": "FL4130871",
+        "Denver": "CO0116001",
+        "Honolulu": "HI0000331",
+        "Anchorage": "AK2210906",
+        "Seattle": "WA5377050",
+        "78640": "TX1050002",
+    }
+    for q, want_id in expected.items():
+        hits = resolve_system_id(q)
+        assert hits, f"Expected hits for '{q}'"
+        assert hits[0]["id"] == want_id, f"For '{q}' expected #1={want_id}, got {hits[0]['id']} ({hits[0]['name']}, pop={hits[0]['pop']})"
+
+
+def test_sync_epa_rejects_invalid_pwsid_path_injection():
+    """Security: live EPA Envirofacts sync rejects malformed/path-traversal PWSID inputs."""
+    from waterchain.sync_epa import fetch_live_epa_violations
+
+    for bad in ("../etc/passwd", "TX1050001?foo=bar", "TX 105", "", "DROP TABLE"):
+        with pytest.raises(ValueError, match="Invalid US EPA PWSID"):
+            fetch_live_epa_violations(bad)
+
+
+def test_zero_assumption_ucmr5_pfas_emergency_backups_and_site_visits():
+    """Zero-assumption federal enrichment: 6,789 sdwis.treatment, 3,070 EMERGENCY_BACKUP, 4,262 Site Visits, 7,289 UCMR 5 PFAS."""
+    # 1. Johns Hopkins Bayview (MD1300008) resolved from UPSTREAM_TREATMENT_UNKNOWN via live sdwis.treatment Chloramines
+    tr_jh = trace_system("MD1300008", db_path=DEFAULT_DB_PATH)
+    assert tr_jh["verdict"]["tier"] == "UPSTREAM_UNTREATED"
+    assert tr_jh["verdict"]["treatmentReason"] == "BLANK_FLAG_NON_TARGETED_TP"
+
+    # 2. Randolph County AL (AL0001537) resolved from PARTIAL_PIPE_TREATMENT (0 local plants & 0 sdwis.treatment rows)
+    tr_al = trace_system("AL0001537", db_path=DEFAULT_DB_PATH)
+    assert tr_al["verdict"]["tier"] == "UPSTREAM_UNTREATED"
+    assert tr_al["verdict"]["treatmentReason"] == "SELLER_TREATED_FLAG_NO_LOCAL_TP"
+
+    # 3. Local EPA UCMR 5 PFAS detection above EPA 2024 4.0 ppt MCL (Miami-Dade FL4130871 & Sacramento CA3410010)
+    tr_mia = trace_system("FL4130871", db_path=DEFAULT_DB_PATH)
+    assert tr_mia["target"]["pfasTested"] is True
+    assert tr_mia["target"]["pfasAbove2024Mcl"] is True
+    assert "PFOS" in tr_mia["target"]["pfasSummary"]
+
+    # 4. Upstream EPA UCMR 5 PFAS Blind Spot on untested purchased town (College Park GA1210002)
+    tr_cp = trace_system("GA1210002", db_path=DEFAULT_DB_PATH)
+    assert tr_cp["target"]["pfasTested"] is False
+    assert any("Upstream EPA UCMR 5 PFAS blind spot" in c for c in tr_cp["verdict"]["caveats"])
+
+    # 5. Official EPA EMERGENCY_BACKUP (E/S/I) interties + Sanitary Survey Significant Deficiencies populated in .rl
+    counts = run_cypher(
+        """
+        MATCH ()-[eb:EMERGENCY_BACKUP]->()
+        WITH count(eb) AS emergEdges
+        MATCH (w:WaterSystem)
+        RETURN emergEdges,
+               sum(CASE WHEN w.sigDeficiencyCount > 0 THEN 1 ELSE 0 END) AS sigDefSystems,
+               sum(CASE WHEN w.pfasAbove2024Mcl = true THEN 1 ELSE 0 END) AS pfasAboveSystems
+        """,
+        db_path=DEFAULT_DB_PATH,
+    ).rows[0]
+    assert counts["emergEdges"] >= 3000
+    assert counts["sigDefSystems"] >= 4000
+    assert counts["pfasAboveSystems"] >= 1400

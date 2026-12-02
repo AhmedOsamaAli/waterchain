@@ -46,8 +46,15 @@ def test_domain_mcp_tools_toon_outputs():
 
 
 def test_mcp_rejects_write_cypher():
-    with pytest.raises(ValueError, match="read-only"):
-        tool_run_readonly_cypher("CREATE (x:Test {id:'bad'}) RETURN x")
+    for bad in (
+        "CREATE (x:Test {id:'bad'}) RETURN x",
+        "CREATE\n(x:Test {id:'bad'}) RETURN x",
+        "MATCH (n) DETACH\tDELETE n",
+        "merge (x:Bad {id:'1'})",
+        "LOAD CSV FROM 'file:///etc/passwd' AS row RETURN row",
+    ):
+        with pytest.raises(ValueError, match="read-only"):
+            tool_run_readonly_cypher(bad)
 
 
 def test_native_relate_mcp_stdio_handshake():

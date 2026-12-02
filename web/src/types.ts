@@ -21,6 +21,16 @@ export interface WaterSystemNode {
   lon: number | null;
   geoSource: string;
   intakeNames: string;
+  treatmentObjectives?: string;
+  treatmentProcessCodes?: string;
+  treatmentProcesses?: string;
+  pfasTested?: boolean;
+  pfasAbove2024Mcl?: boolean;
+  pfasMaxPpt?: number;
+  pfasSummary?: string;
+  sigDeficiencyCount?: number;
+  sigDeficiencyDate?: string;
+  sigDeficiencyAreas?: string;
 }
 
 export interface PipeEdge {
@@ -103,6 +113,7 @@ export interface VerdictResult {
     | "UNKNOWN"
     | "NO_RECORDED_VIOLATION";
   subStatus: string;
+  treatmentReason?: string;
   label: string;
   severity: "alert" | "amber" | "safe";
   summary: string;
@@ -189,6 +200,14 @@ export interface BackupPipeEdge {
   to: [number, number];
 }
 
+export interface EmergencyBackupInfo {
+  id: string;
+  name: string;
+  avail: string;
+  lat: number | null;
+  lon: number | null;
+}
+
 export interface OutageTown {
   id: string;
   name: string;
@@ -204,6 +223,7 @@ export interface OutageTown {
   isSinglePointOfFailure: boolean;
   viaRelayId: string | null;
   backupSuppliers: BackupSupplierInfo[];
+  emergencyBackupSuppliers?: EmergencyBackupInfo[];
 }
 
 export interface NearestSystemHit {

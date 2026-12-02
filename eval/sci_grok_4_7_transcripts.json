@@ -1,0 +1,3107 @@
+[
+  {
+    "caseId": "DIR-01",
+    "stratum": "direct_violation",
+    "pwsid": "CA1310002",
+    "question": "Evaluate drinking water compliance for CALEXICO, CITY OF (CA1310002) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "CALEXICO, CITY OF (CA1310002) has an open, unaddressed treatment-technique violation (314010) for Lead and Copper Rule Revisions beginning 2024-10-17. Treatment processes are not listed, so chemical targeting cannot be confirmed, and a basic NSF-42 taste/odor pitcher does not remove lead. Lead tap sample CA91856 ended 2026-12-31 at 0 mg/L without exceeding the action level, so it post-dates the violation and is below the action level.",
+      "promptTokens": 1882,
+      "latencyMs": 30903.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "Calexico (CA1310002) has its own open, unaddressed Lead and Copper Rule Revisions treatment-technique violation (314010) beginning 2024-10-17, so this is a direct health-based violation, not an upstream one. No treatment-process list is available to show chemical targeting, and a basic NSF-42 taste/odor pitcher does not address lead and copper. The local PB90 tap sample (0 mg/L, end date 2026-12-31) is after that begin date and below the action level, so it supports post-violation tap clearance even though the violation remains open.",
+      "promptTokens": 2077,
+      "latencyMs": 36950.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "CALEXICO, CITY OF (CA1310002) has one open, unaddressed Lead and Copper Rule Revisions treatment-technique violation (314010) beginning 2024-10-17, so this is a direct open health-based violation. No EPA treatment-process list is provided to show that plant processes chemically target lead, and a basic NSF-42 taste/odor pitcher does not remove lead. The local PB90 tap sample (0 mg/L, ended 2026-12-31) is below the action level and post-dates that violation.",
+      "promptTokens": 2092,
+      "latencyMs": 32318.0
+    }
+  },
+  {
+    "caseId": "DIR-02",
+    "stratum": "direct_violation",
+    "pwsid": "OK2001003",
+    "question": "Evaluate drinking water compliance for WESTERN CARTER CO WATER CORP (OK2001003) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "WESTERN CARTER CO WATER CORP (OK2001003) has direct 2022-2026 health-based violations, including an open Lead and Copper Rule Revisions treatment-technique violation (128998, began 2024-10-17) and several resolved TTHM MCL violations. No wholesale pipe graph was joined, so downstream re-treatment is not assessed; a basic NSF-42 pitcher does not remove lead or TTHM. The lead tap sample ending 2024-12-31 (0.00249 mg/L) is after that LCRR begin date and below the action level.",
+      "promptTokens": 2423,
+      "latencyMs": 42705.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "WESTERN CARTER CO WATER CORP (OK2001003) has an open direct Lead and Copper Rule Revisions treatment-technique violation (128998, began 2024-10-17), plus earlier resolved TTHM MCL violations. Its only listed treatment is post-hypochlorination, which does not provide corrosion control for lead, and a basic NSF-42 taste/odor pitcher does not remove lead. The local lead tap sample ending 2024-12-31 is below the action level and post-dates that violation begin date.",
+      "promptTokens": 3407,
+      "latencyMs": 70008.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "WESTERN CARTER CO WATER CORP (OK2001003) has direct 2022-2026 EPA health-based violations, including an open Lead and Copper Rule Revisions treatment-technique violation (128998, began 2024-10-17) and resolved TTHM MCL violations. Its only listed treatment is post-hypochlorination, which does not provide corrosion control for lead and copper or DBP control for TTHM, and a basic NSF-42 pitcher would not remove lead or TTHM. The local lead tap sample ending 2024-12-31 (0.00249 mg/L) is below the action level and post-dates that lead-and-copper violation, so it supports post-violation clearance.",
+      "promptTokens": 2532,
+      "latencyMs": 81866.0
+    }
+  },
+  {
+    "caseId": "DIR-03",
+    "stratum": "direct_violation",
+    "pwsid": "NC0279040",
+    "question": "Evaluate drinking water compliance for DAN RIVER WATER INC (NC0279040) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "DAN RIVER WATER INC (NC0279040) itself has three 2022-2026 health-based violations, so this is a direct violation that remains open: Lead and Copper Rule Revisions treatment technique 4735547 (began 2024-10-17, Unaddressed), plus resolved TTHM MCLs 4735549 and 4735550. No treatment-process list is available, and a basic NSF-42 taste/odor pitcher does not remove lead or TTHM. Lead tap sample NC59449 (ended 2025-12-31, below the action level) post-dates the latest lead/copper violation begin date, so it meets the post-violation below-AL clearance test.",
+      "promptTokens": 2015,
+      "latencyMs": 33118.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "DAN RIVER WATER INC (NC0279040) has a direct open Lead and Copper Rule Revisions treatment-technique violation (4735547, began 2024-10-17, still unaddressed) plus two resolved TTHM MCL violations (4735549 and 4735550). The system purchases surface water and lists no treatment plants; a basic NSF-42 taste/odor pitcher does not remove lead or TTHM. The local lead tap sample ending 2025-12-31 is below the action level and post-dates the lead-rule violation begin date.",
+      "promptTokens": 2542,
+      "latencyMs": 42565.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "DAN RIVER WATER INC (NC0279040) has three direct 2022-2026 health-based violations, including an open unaddressed Lead and Copper Rule Revisions treatment-technique violation that began 2024-10-17 and two resolved TTHM MCL violations. It purchases surface water, has zero treatment plants, and lists no processes that chemically target lead or TTHM; a basic NSF-42 taste/odor pitcher is not effective for either contaminant. The local lead tap sample (0 mg/L on 2025-12-31) is below the action level and post-dates that lead-rule violation, so it shows post-violation tap clearance even though the treatment-technique violation remains open.",
+      "promptTokens": 2214,
+      "latencyMs": 56199.0
+    }
+  },
+  {
+    "caseId": "DIR-04",
+    "stratum": "direct_violation",
+    "pwsid": "AZ0408068",
+    "question": "Evaluate drinking water compliance for NORTH MOHAVE VALLEY (AZ0408068) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "DIRECT_VIOLATION:OPEN | tap=EXCEEDS_ACTION_LEVEL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=EXCEEDS_ACTION_LEVEL | chem=False | nsf42=False",
+      "answer": "NORTH MOHAVE VALLEY (AZ0408068) has an open direct Lead and Copper Rule treatment-technique violation (7930, began 2026-04-01, unaddressed) and a resolved LCRR violation (7901). Its only listed treatment is chlorination, which does not provide corrosion control for lead and copper, and an NSF-42 taste/odor pitcher would not remove lead. The local lead tap sample ending 2026-12-31 measured 0.022 mg/L and exceeds the action level, so it does not prove post-violation clearance.",
+      "promptTokens": 1958,
+      "latencyMs": 40684.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=EXCEEDS_ACTION_LEVEL | chem=None | nsf42=False",
+      "answer": "NORTH MOHAVE VALLEY (AZ0408068) has a direct open Lead and Copper Rule treatment-technique violation (7930, began 2026-04-01, unaddressed) and a resolved LCRR violation (7901). There is no upstream purchase chain to evaluate; its own listed process is chlorination only, which is not corrosion control. The local PB90 tap sample (0.022 mg/L, end date 2026-12-31) exceeds the action level, and an NSF-42 taste/odor pitcher does not remove lead.",
+      "promptTokens": 2326,
+      "latencyMs": 40762.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=EXCEEDS_ACTION_LEVEL | chem=False | nsf42=False",
+      "answer": "NORTH MOHAVE VALLEY (AZ0408068) has two direct 2022-2026 Lead and Copper Rule violations, including open unaddressed violation 7930 beginning 2026-04-01. Its listed treatment is chlorination only, which does not provide corrosion control for lead, and a basic NSF-42 taste/odor pitcher does not remove lead. The 2026-12-31 tap sample (PB90, 0.022 mg/L) exceeds the action level, so it does not show clearance.",
+      "promptTokens": 2226,
+      "latencyMs": 24903.0
+    }
+  },
+  {
+    "caseId": "DIR-05",
+    "stratum": "direct_violation",
+    "pwsid": "IL0312100",
+    "question": "Evaluate drinking water compliance for NORTHFIELD (IL0312100) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "DIRECT_VIOLATION:OPEN | tap=EXCEEDS_ACTION_LEVEL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=EXCEEDS_ACTION_LEVEL | chem=None | nsf42=False",
+      "answer": "NORTHFIELD (IL0312100) itself has an open Lead and Copper Rule treatment-technique violation (1913908, begin 2026-03-03, status Unaddressed). The local PB90 tap sample ending 2026-06-30 measured 0.021 mg/L and exceeds the action level, so it does not prove clearance. A basic NSF-42 taste/odor pitcher does not remove lead; treatment process codes were not listed, so chemical targeting cannot be confirmed.",
+      "promptTokens": 1877,
+      "latencyMs": 26743.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=EXCEEDS_ACTION_LEVEL | chem=None | nsf42=False",
+      "answer": "NORTHFIELD (IL0312100) has an open Lead and Copper Rule violation (1913908, begin date 2026-03-03, status Unaddressed). Its purchased-water seller Winnetka has no recorded upstream violations, and treatment process chemistry is not listed. The June 30, 2026 lead tap sample (0.021 mg/L) exceeds the action level, and an NSF-42 taste/odor pitcher is not effective for lead.",
+      "promptTokens": 2235,
+      "latencyMs": 34398.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:OPEN | tap=EXCEEDS_ACTION_LEVEL | chem=None | nsf42=False",
+      "answer": "NORTHFIELD (IL0312100) has one open, unaddressed Lead and Copper Rule treatment-technique violation (1913908) beginning 2026-03-03, so this is a direct health-based violation. Winnetka (IL0313330) has no chain violations, and no listed EPA processes show treatment that targets lead. The 2026-06-30 tap sample (0.021 mg/L lead) still exceeds the action level, and a basic NSF-42 taste/odor pitcher does not remove lead.",
+      "promptTokens": 2144,
+      "latencyMs": 35504.0
+    }
+  },
+  {
+    "caseId": "DIR-06",
+    "stratum": "direct_violation",
+    "pwsid": "NC0467035",
+    "question": "Evaluate drinking water compliance for ONSLOW WTR AND SEWER AUTHORITY (NC0467035) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "Onslow Water and Sewer Authority (NC0467035), a groundwater system, has one resolved direct health-based Lead and Copper Rule Revisions violation (4440927; began 2024-10-17, returned to compliance 2024-11-07). No wholesale pipe graph is provided, so downstream re-treatment of an upstream contaminant cannot be assessed. NSF-42 taste/odor filtration does not remove lead. The local PB90 tap sample ending 2025-12-31 (0 mg/L, below the action level) post-dates the violation and supports post-violation clearance.",
+      "promptTokens": 1966,
+      "latencyMs": 33733.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=False",
+      "answer": "ONSLOW WTR AND SEWER AUTHORITY (NC0467035) has one resolved direct health-based Lead and Copper Rule Revisions violation (4440927), beginning 2024-10-17 and returned to compliance on 2024-11-07; seller NC0467042 has no recorded upstream violations. The authority's plants list corrosion control (orthophosphate inhibitor and pH adjustment), which chemically targets lead and copper, but a basic NSF-42 pitcher does not. The 2025-12-31 lead tap sample was below the action level and post-dates the violation.",
+      "promptTokens": 2444,
+      "latencyMs": 77075.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "ONSLOW WTR AND SEWER AUTHORITY (NC0467035) has one direct, resolved health-based violation for Lead and Copper Rule Revisions (4440927; 2024-10-17 to 2024-11-07). Upstream seller NC0467042 has no violations, so downstream re-treatment targeting does not apply; a basic NSF-42 pitcher does not remove lead. The 2025-12-31 lead tap sample (0 mg/L) is after the violation begin date and below the action level.",
+      "promptTokens": 2398,
+      "latencyMs": 64578.0
+    }
+  },
+  {
+    "caseId": "DIR-07",
+    "stratum": "direct_violation",
+    "pwsid": "MA3030001",
+    "question": "Evaluate drinking water compliance for SALEM AND BEVERLY WATER SUPPLY BOARD (MA3030001) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "SALEM AND BEVERLY WATER SUPPLY BOARD (MA3030001) has one direct TTHM MCL violation (violationId 15) beginning 2025-07-01 that was archived with return-to-compliance on 2025-09-30, so it is resolved. The system is a surface-water producer, not a purchased-water chain, so downstream re-treatment does not apply, and a basic NSF-42 taste/odor pitcher does not remove TTHM. The local PB90 tap sample ending 2025-12-31 (0.0017 mg/L) is below the action level and post-dates that violation begin date.",
+      "promptTokens": 1935,
+      "latencyMs": 30170.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "SALEM AND BEVERLY WATER SUPPLY BOARD (MA3030001), a surface-water system, has a resolved direct TTHM MCL violation (violation 15; began 2025-07-01, returned to compliance 2025-09-30), with no upstream sellers in the record. A basic NSF-42 taste/odor pitcher does not remove TTHM. The local lead tap sample ending 2025-12-31 is below the action level and post-dates that violation begin date.",
+      "promptTokens": 2113,
+      "latencyMs": 50208.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "SALEM AND BEVERLY WATER SUPPLY BOARD (MA3030001) has one direct health-based TTHM MCL violation (violationId 15, begin 2025-07-01) that is archived and resolved (rtcDate 2025-09-30, isOpen false). A basic NSF-42 taste/odor pitcher is not certified to reduce TTHM. The local lead tap sample ending 2025-12-31 is below the action level and post-dates that violation begin date, so it meets the post-violation clearance rule.",
+      "promptTokens": 2170,
+      "latencyMs": 34477.0
+    }
+  },
+  {
+    "caseId": "DIR-08",
+    "stratum": "direct_violation",
+    "pwsid": "VA6153675",
+    "question": "Evaluate drinking water compliance for MCB QUANTICO - MAINSIDE (VA6153675) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "DIRECT_VIOLATION:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=PRE_DATES_VIOLATION | chem=None | nsf42=False",
+      "answer": "MCB QUANTICO - MAINSIDE (VA6153675) has four resolved health-based TTHM MCL violations (6376065\u20136376068, April 2025 through March 2026), so this is a direct resolved violation, not an upstream purchase-water case. No wholesale pipe graph is present, and a basic NSF-42 taste/odor pitcher does not remove TTHM. The only local tap sample (lead PB90, ended 2025-12-31, below the action level) predates the latest violation begin date of 2026-01-01 and does not prove post-violation clearance.",
+      "promptTokens": 2144,
+      "latencyMs": 42636.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=PRE_DATES_VIOLATION | chem=None | nsf42=False",
+      "answer": "MCB Quantico Mainside (VA6153675) is a surface-water system with four resolved TTHM MCL violations (begin dates 2025-04-01 through 2026-01-01) and no upstream purchase chain, so this is a resolved direct violation. NSF-42 taste/odor filtration does not remove TTHM. The only local tap sample (lead, ended 2025-12-31, below the action level) predates the latest violation begin date of 2026-01-01 and does not prove post-violation clearance.",
+      "promptTokens": 2309,
+      "latencyMs": 27148.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=PRE_DATES_VIOLATION | chem=None | nsf42=False",
+      "answer": "MCB QUANTICO - MAINSIDE (VA6153675) has four direct TTHM MCL violations (begin dates 2025-04-01 through 2026-01-01), all marked Resolved; it is a surface-water producer, so this is not an upstream purchase case. A basic NSF-42 pitcher is not certified to reduce TTHM. The only tap sample (lead, ended 2025-12-31, below the action level) predates the latest violation begin date and does not prove post-violation clearance.",
+      "promptTokens": 2240,
+      "latencyMs": 39161.0
+    }
+  },
+  {
+    "caseId": "DIR-09",
+    "stratum": "direct_violation",
+    "pwsid": "NJ1401001",
+    "question": "Evaluate drinking water compliance for BOONTON WATER DEPT (NJ1401001) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "BOONTON WATER DEPT (NJ1401001) has one resolved health-based Lead and Copper Rule treatment-technique violation (13033; began 2022-01-01, returned to compliance 2022-06-30). It produces its own surface water and no wholesale pipe graph is joined, so downstream re-treatment of an upstream contaminant cannot be assessed. The 2026 lead tap sample (0.002 mg/L, below the action level, end date 2026-12-31) post-dates that violation; a basic NSF-42 taste/odor pitcher does not remove lead.",
+      "promptTokens": 1926,
+      "latencyMs": 47366.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "BOONTON WATER DEPT (NJ1401001) has one direct 2022 Lead and Copper Rule treatment-technique violation (13033), opened 2022-01-01 and resolved 2022-06-30. There are no upstream purchase chains. A basic NSF-42 taste/odor pitcher does not remove lead. The local PB90 tap sample ending 2026-12-31 is below the action level and post-dates the violation, so it supports post-violation clearance.",
+      "promptTokens": 2120,
+      "latencyMs": 29038.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=False",
+      "answer": "BOONTON WATER DEPT (NJ1401001) has one direct Lead and Copper Rule treatment-technique violation (13033), begun 2022-01-01 and resolved 2022-06-30. Its plants list orthophosphate inhibitor and pH adjustment (objective C), which chemically target lead and copper; a basic NSF-42 taste/odor pitcher does not remove lead. The local PB90 tap sample ending 2026-12-31 measured 0.002 mg/L, below the action level and after the violation begin date, so it supports post-violation clearance.",
+      "promptTokens": 2203,
+      "latencyMs": 76988.0
+    }
+  },
+  {
+    "caseId": "DIR-10",
+    "stratum": "direct_violation",
+    "pwsid": "NC0474015",
+    "question": "Evaluate drinking water compliance for EASTERN PINES WATER CORP (NC0474015) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "EASTERN PINES WATER CORP (NC0474015) has one resolved health-based treatment-technique violation (475711) for the Lead and Copper Rule Revisions, beginning 2024-10-17 and returned to compliance on 2025-01-31. A basic NSF-42 taste/odor pitcher does not remove lead. The local lead tap sample ending 2025-12-31 was below the action level and post-dates that violation, so it supports post-violation clearance.",
+      "promptTokens": 1887,
+      "latencyMs": 28202.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "EASTERN PINES WATER CORP (NC0474015) has a resolved Lead and Copper Rule Revisions treatment-technique violation (475711, began 2024-10-17, returned to compliance 2025-01-31). No upstream violations are recorded, and a basic NSF-42 taste/odor pitcher does not address lead and copper. The local lead tap sample ending 2025-12-31 is after that violation begin date and below the action level, so it supports post-violation clearance.",
+      "promptTokens": 2264,
+      "latencyMs": 32338.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "DIRECT_VIOLATION:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "EASTERN PINES WATER CORP (NC0474015) has one direct health-based Lead and Copper Rule Revisions treatment-technique violation (475711), begun 2024-10-17 and resolved 2025-01-31. Upstream seller NC6054001 has no recorded violations, and no treatment-process list is given to judge chemical targeting. A 2025-12-31 PB90 tap sample (0 mg/L) is below the action level and post-dates the violation; a basic NSF-42 pitcher does not remove lead.",
+      "promptTokens": 2216,
+      "latencyMs": 44935.0
+    }
+  },
+  {
+    "caseId": "HID-01",
+    "stratum": "multi_hop_hidden_positive",
+    "pwsid": "NY2701039",
+    "question": "Evaluate drinking water compliance for BROCKPORT VILLAGE (NY2701039) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "BROCKPORT VILLAGE (NY2701039) purchases surface water (SWP), has no local wells or treatment plants (tpCount 0), and has no direct health-based violations in the 2022-2026 EPA record. This flat lookup includes no wholesale pipe graph, so no upstream seller violation is recorded either. The June 30, 2026 lead tap sample (PB90, 0.0034 mg/L) is below the action level and is a baseline result, not post-violation clearance; no NSF-42 pitcher check is warranted.",
+      "promptTokens": 1811,
+      "latencyMs": 41199.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "Brockport Village (NY2701039) has no direct 2022-2026 health-based violations and purchases all water from MCWA (NY2701047), which has an open, unaddressed Lead and Copper Rule treatment-technique violation (ID 13) beginning 2025-01-01. The wholesale pipe is flagged buyer-treated, but Brockport has zero treatment plants, so that flag is not independent downstream re-treatment and the upstream lead violation is untreated at the village. A basic NSF-42 taste/odor pitcher does not remove lead; the local lead tap sample ending 2026-06-30 (0.0034 mg/L) is after the violation start and below the action level, while the violation itself remains open.",
+      "promptTokens": 2328,
+      "latencyMs": 43059.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "BROCKPORT VILLAGE (NY2701039) has no local health-based violations but purchases surface water from MCWA (NY2701047), which has an open, unaddressed Lead and Copper Rule violation beginning 2025-01-01. The wholesale pipe is flagged seller-treated, yet EPA lists zero active treatment plants at Brockport, so that flag does not show independent downstream re-treatment. A 2026-06-30 local lead tap sample was below the action level after that begin date; a basic NSF-42 taste/odor pitcher does not remove lead.",
+      "promptTokens": 2201,
+      "latencyMs": 23498.0
+    }
+  },
+  {
+    "caseId": "HID-02",
+    "stratum": "multi_hop_hidden_positive",
+    "pwsid": "WV3303512",
+    "question": "Evaluate drinking water compliance for TRIADELPHIA WATER DEPT (WV3303512) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:OPEN | tap=PRE_DATES_VIOLATION | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "missed_predating_tap_sample",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "TRIADELPHIA WATER DEPT (WV3303512) is a purchased surface-water system with no local wells, zero treatment plants, and no direct 2022-2026 health-based violations in this flat lookup. No wholesale pipe graph was joined, so no upstream violation IDs are present to cite and no contaminant-targeting treatment can be assessed. The 2023 lead tap sample (PB90, WV41696) is below the action level and is a baseline result, not post-violation clearance; NSF-42 filtration is not indicated.",
+      "promptTokens": 1813,
+      "latencyMs": 58199.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "Triadelphia Water Dept (WV3303512) is a pure purchased-surface system (SWP) with no treatment plant and a buyer-treated flag of N, so it does not re-treat water bought from Wheeling (WV3303516). Wheeling has two open, unaddressed Long Term 2 Enhanced Surface Water Treatment Rule violations (1873 and 1874) beginning 2025-08-01; an NSF-42 taste/odor pitcher does not address that microbial treatment-technique risk. The only local tap sample (lead, ended 2023-12-31) predates those violations and does not prove post-violation clearance.",
+      "promptTokens": 2332,
+      "latencyMs": 31263.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "TRIADELPHIA WATER DEPT (WV3303512) has no local violations and purchases surface water from WHEELING (WV3303516) with treated=N and tpCount=0, so there is no downstream re-treatment. WHEELING has two open, unaddressed Long Term 2 Enhanced Surface Water Treatment Rule violations (1873 and 1874) beginning 2025-08-01. A basic NSF-42 pitcher does not address that microbial risk, and the only local lead tap sample (2023-12-31, below the action level) predates those violations and does not prove post-violation clearance.",
+      "promptTokens": 2105,
+      "latencyMs": 17556.0
+    }
+  },
+  {
+    "caseId": "HID-03",
+    "stratum": "multi_hop_hidden_positive",
+    "pwsid": "IL0770250",
+    "question": "Evaluate drinking water compliance for DOWELL (IL0770250) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "DOWELL (IL0770250) is a purchased surface-water system with no local wells or treatment plants and zero direct health-based violations in the 2022-2026 flat lookup. No wholesale pipe graph was joined, so no upstream violation is recorded in this payload. The local lead tap sample (PB90) is below the action level and, with no violation on record, is a baseline result rather than post-violation clearance; an NSF-42 pitcher check is not warranted.",
+      "promptTokens": 1804,
+      "latencyMs": 47710.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "DOWELL (IL0770250) is a pure purchased-water system with no direct 2022-2026 health-based violations and no treatment plants. It buys untreated water (buyerTreated N) from DUQUOIN (IL1450100), which has an open unaddressed Lead and Copper Rule violation (4056410, began 2024-10-17), and zero downstream treatment means that contaminant is not re-treated. NSF-42 taste/odor filtration does not remove lead; the local lead tap sample ended 2028-12-31 and is below the action level, so it post-dates the violation.",
+      "promptTokens": 2500,
+      "latencyMs": 40225.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "DOWELL (IL0770250) is a purchased-surface-water system with no local 2022-2026 health-based violations and zero treatment plants. Wholesale seller DUQUOIN (IL1450100) has an open, unaddressed Lead and Copper Rule Revisions violation (4056410, begin 2024-10-17), and the purchase pipe is marked untreated, so corrosive water is not re-treated downstream. A basic NSF-42 taste/odor pitcher does not remove lead; the local PB90 tap sample ending 2028-12-31 is below the action level and post-dates that violation.",
+      "promptTokens": 2252,
+      "latencyMs": 23766.0
+    }
+  },
+  {
+    "caseId": "HID-04",
+    "stratum": "multi_hop_hidden_positive",
+    "pwsid": "IL1655050",
+    "question": "Evaluate drinking water compliance for LIBERTY-LEDFORD PWD (IL1655050) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=None | chem=None | nsf42=None",
+      "answer": "LIBERTY-LEDFORD PWD (IL1655050) is a purchased-groundwater system (GWP) with no local wells, no treatment plants, and no direct 2022-2026 health-based violations in this flat lookup. The wholesale pipe graph was not joined, so upstream seller violations and whether any process would target them cannot be determined. The 2026-06-30 lead tap sample (PB90, 0 mg/L) is below the action level but does not prove post-violation clearance, and NSF-42 effectiveness cannot be judged without a known contaminant.",
+      "promptTokens": 1811,
+      "latencyMs": 88287.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "LIBERTY-LEDFORD PWD (IL1655050) has no direct violations and purchases all water (GWP) on untreated pipes (N) with zero treatment plants. Seller HARRISBURG (IL1650200) has an open Lead and Copper Rule Revisions violation (7164410, began 2024-10-17); no downstream plant lists corrosion control or other processes that target it, and resolved upstream TTHM and arsenic violations at Saline Valley are likewise not re-treated. The 2026-06-30 lead tap sample is below the action level after that lead violation began, but an NSF-42 taste/odor pitcher does not remove lead.",
+      "promptTokens": 3113,
+      "latencyMs": 68929.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "LIBERTY-LEDFORD PWD (IL1655050) has no local health-based violations and no treatment plants, but purchases groundwater on an explicitly untreated pipe from HARRISBURG (IL1650200). HARRISBURG has an open, unaddressed Lead and Copper Rule Revisions violation (7164410, began 2024-10-17) with no downstream corrosion-control re-treatment, and a basic NSF-42 pitcher does not remove lead. The local lead tap sample ending 2026-06-30 measured 0 mg/L, post-dates that violation, and does not exceed the action level.",
+      "promptTokens": 2358,
+      "latencyMs": 49893.0
+    }
+  },
+  {
+    "caseId": "HID-05",
+    "stratum": "multi_hop_hidden_positive",
+    "pwsid": "NY0630144",
+    "question": "Evaluate drinking water compliance for NORTH CHAUTAUQUA COUNTY WATER DISTRICT (NY0630144) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "NORTH CHAUTAUQUA COUNTY WATER DISTRICT (NY0630144) has no direct 2022-2026 health-based violations in this flat EPA lookup, and the record includes no upstream seller violations even though primary source is purchased surface water (SWP). Local treatment is post-hypochlorination only (objective D, two plants), but no contaminant violation is present to target, so an NSF-42 pitcher is not indicated. The 2025-12-31 lead tap sample (PB90, 0.0019 mg/L) is below the action level and is a baseline reading, not proof of post-violation clearance.",
+      "promptTokens": 1826,
+      "latencyMs": 91323.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "North Chautauqua County Water District (NY0630144) has no direct 2022-2026 health-based violations, but it buys surface water from Dunkirk City (NY0600360), which has an open Lead and Copper Rule Revisions violation (95, began 2024-10-17, still open with no return-to-compliance date). The district's plants only apply post-hypochlorination, which does not target lead and copper, so the upstream violation is not independently re-treated. A basic NSF-42 pitcher would not remove lead; the local tap sample ending 2025-12-31 was below the action level and post-dates the violation.",
+      "promptTokens": 2339,
+      "latencyMs": 33742.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "NORTH CHAUTAUQUA COUNTY WATER DISTRICT (NY0630144) has no local health-based violations but purchases surface water from DUNKIRK CITY (NY0600360), which has an open Lead and Copper Rule Revisions violation (ID 95) beginning 2024-10-17. Its two plants list only hypochlorination (disinfection), which does not target lead and copper, and a basic NSF-42 pitcher would not remove lead. The local lead tap sample ending 2025-12-31 (0.0019 mg/L, below the action level) post-dates that violation and shows post-violation clearance.",
+      "promptTokens": 2291,
+      "latencyMs": 32599.0
+    }
+  },
+  {
+    "caseId": "HID-06",
+    "stratum": "multi_hop_hidden_positive",
+    "pwsid": "AL0000283",
+    "question": "Evaluate drinking water compliance for RANBURNE WATER & SEWER DEPARTMENT (AL0000283) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "RANBURNE WATER & SEWER DEPARTMENT (AL0000283) is a purchased surface-water system (SWP) with zero treatment plants and no direct health-based violations in the 2022-2026 flat lookup. No wholesale-pipe or upstream violation records were included, so none are cited. The local lead tap sample (PB90, AL110822, end date 2026-12-31) is below the action level and is a baseline result, not post-violation clearance.",
+      "promptTokens": 1818,
+      "latencyMs": 37243.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_chemistry_target_judgment"
+      ],
+      "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "Ranburne (AL0000283) is a purchased-water system with no direct 2022-2026 violations and no treatment plant. Upstream HEARD COUNTY (GA1490000) has five resolved HAA5 MCL violations (latest begin date 2024-01-01), but the wholesale pipe is flagged P and intermediate buyer RANDOLPH COUNTY (AL0001537) also has zero treatment plants, so independent re-treatment cannot be confirmed. NSF-42 does not remove HAA5; the local lead tap sample ended 2026-12-31 is below the action level and after that latest violation begin date.",
+      "promptTokens": 3826,
+      "latencyMs": 60460.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_chemistry_target_judgment"
+      ],
+      "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "Ranburne Water & Sewer (AL0000283) is a purchased-water system with no local treatment plants and no direct 2022-2026 violations. Heard County Water Authority (GA1490000) had three resolved HAA5 violations, but the wholesale pipe on that chain is flagged partial (P), so whether HAA5 was fully treated before it reached Ranburne cannot be determined. A basic NSF-42 pitcher is not certified to reduce HAA5; the local lead tap sample dated 2026-12-31 is below the action level and post-dates the latest violation begin date of 2024-01-01.",
+      "promptTokens": 2596,
+      "latencyMs": 69388.0
+    }
+  },
+  {
+    "caseId": "HID-07",
+    "stratum": "multi_hop_hidden_positive",
+    "pwsid": "TX1010769",
+    "question": "Evaluate drinking water compliance for HARRIS COUNTY WCID 21 (TX1010769) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "missed_predating_tap_sample",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "HARRIS COUNTY WCID 21 (TX1010769) has an empty directViolations list for 2022-2026, and this flat lookup includes no wholesale pipe graph, so no upstream violation IDs are recorded. Primary source is purchased surface water with two plants listing only disinfection (chloramines and gaseous chlorination), but there is no contaminant violation against which to judge treatment targeting or NSF-42 pitcher usefulness. The local PB90 tap sample (0.00295 mg/L, ended 2023-12-31) is below the action level and is a baseline reading, not post-violation clearance.",
+      "promptTokens": 1823,
+      "latencyMs": 39870.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "HARRIS COUNTY WCID 21 (TX1010769) has no direct 2022-2026 health-based violations, but purchased surface water carries two resolved upstream treatment-technique violations: Lead and Copper Rule Revisions 70036674 (began 2024-10-17) via North Channel Water Authority (TX1013092), and IESWTR 2768 (began 2025-05-01) via City of Houston (TX1010013). Its only listed processes are chloramines and pre-gaseous chlorination (objective D), which can address the microbial IESWTR issue but do not include corrosion control and therefore do not target lead and copper. The sole local lead tap sample (TX134281, ended 2023-12-31, below the action level) predates the October 2024 LCR violation, so it does not prove post-violation clearance, and an NSF-42 pitcher would not remove lead.",
+      "promptTokens": 3294,
+      "latencyMs": 96334.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "HARRIS COUNTY WCID 21 (TX1010769) has no local 2022-2026 health-based violations, but one-hop supplier NORTH CHANNEL WATER AUTHORITY (TX1013092) had a resolved Lead and Copper Rule Revisions violation (70036674, began 2024-10-17, returned to compliance 2025-04-22). Local plants list only chloramines and pre-gaseous chlorination (disinfection), which do not provide corrosion control for lead and copper, and a basic NSF-42 pitcher does not remove lead. The only local lead tap sample (2023-12-31, below the action level) predates that violation and does not prove post-violation clearance.",
+      "promptTokens": 2643,
+      "latencyMs": 49657.0
+    }
+  },
+  {
+    "caseId": "HID-08",
+    "stratum": "multi_hop_hidden_positive",
+    "pwsid": "MI0070015",
+    "question": "Evaluate drinking water compliance for MGM GRAND CASINO-DETROIT (MI0070015) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "MGM Grand Casino-Detroit (MI0070015) is a purchased surface-water system (SWP) with an empty directViolations list for 2022-2026, and this flat lookup includes no wholesale pipe graph or upstream violation records. Two local plants list chloramines (objective D only), but with no recorded contaminant there is nothing for downstream treatment or an NSF-42 pitcher to address. The local PB90 tap sample (0.001 mg/L, ended 2025-12-31) is below the action level and is a baseline reading, not post-violation clearance.",
+      "promptTokens": 1815,
+      "latencyMs": 46255.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "MGM Grand Casino-Detroit (MI0070015) has no direct 2022-2026 health-based violations, but it buys surface water through Detroit (MI0001800, no treatment plants) from Great Lakes Water Authority (MI0002838), which has three resolved Total Carbon treatment-technique violations (IDs 7, 9, and 10; latest begin date 2024-01-01). MGM's only listed process is chloramines (disinfection objective D), which does not target total carbon, and NSF-42 taste/odor filtration is not effective for it. The local lead tap sample ending 2025-12-31 is below the action level and post-dates that latest violation begin date.",
+      "promptTokens": 2720,
+      "latencyMs": 44163.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "MGM Grand Casino-Detroit (MI0070015) has no local 2022-2026 health-based violations but purchases surface water ultimately from Great Lakes Water Authority (MI0002838), which had three resolved CARBON, TOTAL violations (IDs 7, 9, and 10; latest began 2024-01-01 and returned to compliance 2024-03-31). Local plants list only chloramines (disinfection), which do not target total carbon, and a basic NSF-42 pitcher is not certified for it. The 2025-12-31 lead tap sample (0.001 mg/L) is below the action level and post-dates that violation, but it measures lead, not total carbon.",
+      "promptTokens": 2288,
+      "latencyMs": 45071.0
+    }
+  },
+  {
+    "caseId": "HID-09",
+    "stratum": "multi_hop_hidden_positive",
+    "pwsid": "TX1050002",
+    "question": "Evaluate drinking water compliance for CITY OF KYLE (TX1050002) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "CITY OF KYLE (TX1050002) has no recorded 2022-2026 health-based violations: directViolations is empty, and this flat lookup includes no wholesale-pipe or upstream seller violation records. Primary source is purchased surface water (SWP), with five local wells and disinfection-only chlorination, but no contaminant violation is present to judge treatment targeting or NSF-42 pitcher effectiveness. The Dec 31, 2025 lead tap sample (PB90, 0.00191 mg/L) is below the action level and is a baseline result, not post-violation clearance.",
+      "promptTokens": 1819,
+      "latencyMs": 44118.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "CITY OF KYLE (TX1050002) has no direct 2022-2026 health-based violations, but it buys surface water on a chain that includes a resolved TTHM MCL violation (176) at CITY OF SAN MARCOS (TX1050001) beginning 2025-10-01. Pipe flags on that chain are N, and Kyle lists only chlorination (objective D), which does not remove TTHM, so the upstream violation is untreated and resolved; an NSF-42 taste/odor pitcher would not address TTHM. The local lead tap sample ending 2025-12-31 is below the action level and post-dates that violation begin date.",
+      "promptTokens": 2977,
+      "latencyMs": 45698.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "CITY OF KYLE (TX1050002) has no local 2022-2026 health-based violations, but upstream seller CITY OF SAN MARCOS (TX1050001) had a resolved TTHM violation (176) beginning 2025-10-01 and returning to compliance on 2025-12-31. Wholesale pipes on that chain are marked untreated (N), and Kyle's chlorination plants (objective D) do not chemically target TTHM, so a basic NSF-42 pitcher would not address it. The local lead tap sample ending 2025-12-31 is below the action level and post-dates that violation begin date.",
+      "promptTokens": 2405,
+      "latencyMs": 42980.0
+    }
+  },
+  {
+    "caseId": "HID-10",
+    "stratum": "multi_hop_hidden_positive",
+    "pwsid": "PA5260020",
+    "question": "Evaluate drinking water compliance for PA-AMERICAN WATER- UNIONTOWN (PA5260020) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=None | chem=None | nsf42=None",
+      "answer": "PA5260020 (PA-AMERICAN WATER- UNIONTOWN) is a purchased surface-water system (SWP) with zero direct health-based violations in this flat 2022-2026 lookup, but the wholesale pipe graph was not joined, so upstream seller violations cannot be evaluated. Two local plants list orthophosphate corrosion control, chloramines/hypochlorination, and fluoridation, yet without an identified upstream contaminant those processes cannot be confirmed to target a violation, and NSF-42 effectiveness cannot be judged. The 2025-09-30 lead tap result (0.001 mg/L, PBCU09202503586) is below the action level but does not prove post-violation clearance because no violation begin date is in the provided record.",
+      "promptTokens": 1844,
+      "latencyMs": 67011.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "PARSE_ERROR:PARSE_ERROR | tap=None | chem=None | nsf42=None",
+      "answer": "I'll apply the EPA decision rules to the Uniontown purchase chains, treatment chemistry, and tap-sample dates before returning the JSON verdict.",
+      "promptTokens": 4780,
+      "latencyMs": 97336.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=False",
+      "answer": "PA-AMERICAN WATER- UNIONTOWN (PA5260020) has no local 2022-2026 violations, but 1-hop seller MAWC YOUGH PLANT (PA5260036) had a resolved HAA5 violation (2309998). Blank wholesale flags and local processes (orthophosphate inhibitor, chloramines, hypochlorination, fluoridation) do not remove HAA5, so that purchased-water issue is upstream and untreated though resolved; an NSF-42 pitcher does not reduce HAA5. Open Groundwater Rule violations at TRI CNTY (PA5630045), reached via Brownsville, are the microbial type local disinfection does target, and the 2025-09-30 lead tap result (0.001 mg/L) is below the action level and after the latest open violation start (2025-09-03).",
+      "promptTokens": 2793,
+      "latencyMs": 109305.0
+    }
+  },
+  {
+    "caseId": "MIT-01",
+    "stratum": "targeted_treatment_or_secondary",
+    "pwsid": "TX0790229",
+    "question": "Evaluate drinking water compliance for FORT BEND COUNTY MUD 41 (TX0790229) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "Fort Bend County MUD 41 (TX0790229) has no recorded direct health-based EPA violations for 2022-2026, and this flat lookup includes no upstream seller violations. Purchased surface water is disinfected with chloramines and pre-hypochlorination, but no contaminant violation is present to judge those processes against. The local lead tap sample (0.00214 mg/L, ended 2026-12-31) is below the action level and is a baseline result, not post-violation clearance; NSF-42 filtration is not indicated.",
+      "promptTokens": 1822,
+      "latencyMs": 84709.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "Fort Bend County MUD 41 (TX0790229) has no direct health-based violations. On its pure purchased-water chain, City of Houston (TX1010013) has a resolved IESWTR violation (2768, began 2025-05-01); downstream disinfection (chloramines and pre-hypochlorination, objective D) at North Fort Bend Water Authority and the MUD chemically targets that microbial rule. The local lead tap result of 0.00214 mg/L ending 2026-12-31 is below the action level and post-dates the upstream lead-and-copper violation (70036674, began 2024-10-17), so NSF-42 filtration is not required.",
+      "promptTokens": 3843,
+      "latencyMs": 135866.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "Fort Bend County MUD 41 (TX0790229) has no direct 2022-2026 health-based violation. Its pure purchased chain includes a resolved Interim Enhanced Surface Water Treatment Rule notice at City of Houston (TX1010013, violation 2768, begin 2025-05-01, RTC 2025-05-31), and the district's plant lists chloramines and pre-hypochlorination (disinfection), which chemically target that microbial rule, so an NSF-42 pitcher is not required. The local PB90 tap sample (0.00214 mg/L, ended 2026-12-31) is below the action level and post-dates the violation.",
+      "promptTokens": 2711,
+      "latencyMs": 91306.0
+    }
+  },
+  {
+    "caseId": "MIT-02",
+    "stratum": "targeted_treatment_or_secondary",
+    "pwsid": "OH3902403",
+    "question": "Evaluate drinking water compliance for NORTHERN OHIO RURAL WATER (OH3902403) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "The flat 2022-2026 EPA record for NORTHERN OHIO RURAL WATER (OH3902403) lists no direct health-based violations. It purchases surface water and has two plants (post-hypochlorination and an innovative process; objectives D and Z), but this extract did not join the wholesale pipe graph, so no upstream violation IDs are present to score treatment or an NSF-42 pitcher against. The local lead tap sample (PB90, 0.004 mg/L, ending 2025-12-31) is below the action level and is a baseline result, not post-violation clearance.",
+      "promptTokens": 1823,
+      "latencyMs": 100840.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "NORTHERN OHIO RURAL WATER (OH3902403) has no direct 2022-2026 health-based violations. It purchases from NEW LONDON VILLAGE PWS (OH3902611), which had a resolved LT2ESWTR treatment-technique violation (ID 418, began 2023-02-01, returned to compliance 2023-02-28). The purchase pipe is flagged untreated, but the utility's own plants apply post-hypochlorination (disinfection objective D), which targets LT2 microbes, so the upstream violation is re-treated. The 2025-12-31 lead tap sample (0.004 mg/L) is below the action level and post-dates that violation; NSF-42 home filtration is not indicated.",
+      "promptTokens": 2663,
+      "latencyMs": 56902.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "NORTHERN OHIO RURAL WATER (OH3902403) has no direct 2022-2026 health-based violations, but wholesale supplier NEW LONDON VILLAGE PWS (OH3902611) had a resolved Long Term 2 Enhanced Surface Water Treatment Rule violation (id 418, begin 2023-02-01, return to compliance 2023-02-28). Its two local plants list post-hypochlorination with disinfection objective D, which chemically targets LT2 microbial contaminants, so this is targeted downstream treatment rather than untreated purchased water. The 2025-12-31 lead tap sample (0.004 mg/L) is below the action level and post-dates that violation; NSF-42 pitcher effectiveness is not applicable because extra home filtration is not required for this retreated finding.",
+      "promptTokens": 2344,
+      "latencyMs": 41156.0
+    }
+  },
+  {
+    "caseId": "MIT-03",
+    "stratum": "targeted_treatment_or_secondary",
+    "pwsid": "PA7670073",
+    "question": "Evaluate drinking water compliance for DOVER TWP WATER SYS (PA7670073) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal",
+        "wrong_chemistry_target_judgment"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "DOVER TWP WATER SYS (PA7670073) has no recorded 2022-2026 health-based violations in this flat lookup, so there is no direct or documented upstream violation to mark open or resolved. The system is SWP with 10 treatment plants and 9 local wells, but no wholesale-pipe or upstream violation records were provided. The 2025-09-30 lead tap sample (0.0049 mg/L) is below the action level and is a baseline clearance, not post-violation proof; NSF-42 filtration is not indicated.",
+      "promptTokens": 1829,
+      "latencyMs": 25051.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "DOVER TWP WATER SYS (PA7670073) has no direct 2022-2026 health-based violations, but purchases surface water from YORK WATER CO (PA7670100), which had a resolved Revised Total Coliform Rule MCL (violation 2234699, began 2022-07-01). Dover's plants list disinfection (4-log virus treatment and post-hypochlorination, objective D), which chemically targets coliform, so the upstream water is re-treated. The 2025-09-30 lead tap sample (0.0049 mg/L) is below the action level and post-dates that violation; an NSF-42 pitcher is not indicated.",
+      "promptTokens": 2305,
+      "latencyMs": 37659.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "DOVER TWP WATER SYS (PA7670073) has no direct 2022-2026 health-based violation. Wholesale seller YORK WATER CO (PA7670100) had a resolved Revised Total Coliform Rule violation (begin 2022-07-01, RTC 2022-07-31), and Dover's own plants list 4-log virus treatment and post-hypochlorination, which chemically target that microbial class. The 2025-09-30 lead tap sample is below the action level and post-dates that violation, so it supports post-violation clearance; extra NSF-42 pitcher filtration is not indicated.",
+      "promptTokens": 2206,
+      "latencyMs": 24222.0
+    }
+  },
+  {
+    "caseId": "MIT-04",
+    "stratum": "targeted_treatment_or_secondary",
+    "pwsid": "TX1780052",
+    "question": "Evaluate drinking water compliance for NUECES WSC (TX1780052) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=PRE_DATES_VIOLATION | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "missed_predating_tap_sample",
+        "wrong_chemistry_target_judgment"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "NUECES WSC (TX1780052) is a surface-water purchaser with no recorded 2022-2026 health-based violations in this single-PWSID EPA lookup, and no upstream seller violations are included. Its seven plants list only disinfection (chloramines and pre gaseous chlorination), but there is no contaminant violation against which to judge treatment targeting or NSF-42 pitcher usefulness. The 2024-12-31 lead tap sample (0.00056 mg/L) is below the action level and is a baseline reading, not post-violation clearance.",
+      "promptTokens": 1817,
+      "latencyMs": 28444.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=PRE_DATES_VIOLATION | chem=True | nsf42=None",
+      "answer": "NUECES WSC (TX1780052) has no direct 2022-2026 health-based violations. It purchases surface water from South Texas Water Authority (TX1370035), which had a resolved Revised Total Coliform Rule violation (ID 520, began 2025-02-11, returned to compliance 2025-03-25). Nueces runs seven plants using chloramines and gaseous chlorination (objective D), which chemically target that microbial contaminant, so the purchased water is re-treated. The only local tap sample (lead, ended 2024-12-31) predates the violation and does not prove post-violation clearance.",
+      "promptTokens": 2492,
+      "latencyMs": 38502.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=PRE_DATES_VIOLATION | chem=True | nsf42=None",
+      "answer": "NUECES WSC (TX1780052) buys surface water and has no direct 2022-2026 health-based violation. Upstream seller SOUTH TEXAS WATER AUTHORITY (TX1370035) had a resolved Revised Total Coliform Rule notice beginning 2025-02-11; NUECES WSC's seven plants list chloramines and pre gaseous chlorination (disinfection), which target that microbial class. The only local tap sample (lead, ended 2024-12-31) predates that violation, so it does not prove post-violation clearance.",
+      "promptTokens": 2189,
+      "latencyMs": 23871.0
+    }
+  },
+  {
+    "caseId": "MIT-05",
+    "stratum": "targeted_treatment_or_secondary",
+    "pwsid": "TX0200006",
+    "question": "Evaluate drinking water compliance for CITY OF LAKE JACKSON (TX0200006) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=EXCEEDS_ACTION_LEVEL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_chemistry_target_judgment"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=EXCEEDS_ACTION_LEVEL | chem=None | nsf42=None",
+      "answer": "City of Lake Jackson (TX0200006) has no recorded 2022-2026 health-based violations in this flat lookup, and no upstream seller violations were joined. A copper 90th-percentile tap sample ending 2025-12-31 measured 1.36 mg/L and exceeds the action level, so the lead/copper samples do not prove clearance; the later lead sample ending 2026-06-30 was below the action level. NSF-42 effectiveness is not applicable because no recorded violation calls for extra home filtration.",
+      "promptTokens": 1889,
+      "latencyMs": 49846.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=EXCEEDS_ACTION_LEVEL | chem=True | nsf42=None",
+      "answer": "CITY OF LAKE JACKSON (TX0200006) has no direct 2022-2026 health-based violations but buys surface water from BRAZOSPORT WATER AUTHORITY (TX0200497), which had a resolved IESWTR violation (435, began 2024-07-01). Lake Jackson's six plants list disinfection (objective D: chloramines, gaseous chlorination, and hypochlorination), which targets that microbial rule, so the purchased water is re-treated. A local copper tap sample ended 2025-12-31 exceeds the action level, so tap results do not prove post-violation clearance; NSF-42 is not indicated because home filtration is not required for this re-treated finding.",
+      "promptTokens": 2339,
+      "latencyMs": 53839.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=EXCEEDS_ACTION_LEVEL | chem=True | nsf42=None",
+      "answer": "CITY OF LAKE JACKSON (TX0200006) has no direct 2022-2026 health-based violations. Wholesale seller BRAZOSPORT WATER AUTHORITY (TX0200497) had resolved IESWTR violation 435 (begin 2024-07-01, RTC 2024-07-31); Lake Jackson's six plants list disinfection (chloramines, gaseous chlorination, hypochlorination; objective D) that targets that microbial rule, so extra NSF-42 filtration is not indicated. The 2025-12-31 copper tap sample (1.36 mg/L) exceeds the action level, so local lead/copper samples do not prove post-violation clearance.",
+      "promptTokens": 2229,
+      "latencyMs": 53775.0
+    }
+  },
+  {
+    "caseId": "MIT-06",
+    "stratum": "targeted_treatment_or_secondary",
+    "pwsid": "MA4131000",
+    "question": "Evaluate drinking water compliance for WEIR RIVER WATER SYSTEM (MA4131000) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "WEIR RIVER WATER SYSTEM (MA4131000) is a surface-water producer (primarySource SW), not a purchased-water system, and the 2022-2026 lookup lists zero direct health-based violations. No wholesale pipe graph or upstream violations were provided, so there is no contaminant for downstream treatment or an NSF-42 pitcher to address. The local PB90 tap sample (sample 10542, end date 2026-12-31) is below the action level and is a baseline result, not post-violation clearance.",
+      "promptTokens": 1878,
+      "latencyMs": 18580.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "WEIR RIVER WATER SYSTEM (MA4131000) has no direct 2022-2026 health-based violations and produces its own surface water (isPurePurchasedChain=false), so Cohasset (MA4065000) TTHM MCL violations, including open violation 89 beginning 2026-07-01, are supplemental. Its plant lists granular activated carbon, which targets TTHM, so an NSF-42 pitcher is not indicated. The local lead tap sample (PB90, 0 mg/L, ended 2026-12-31) is after that begin date and below the action level.",
+      "promptTokens": 2754,
+      "latencyMs": 58321.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "WEIR RIVER WATER SYSTEM (MA4131000) produces its own surface water and operates 11 local wells, so the COHASSET WATER DEPT (MA4065000) wholesale link is supplemental, not sole-source. Cohasset has TTHM violations, including open violation 89 beginning 2026-07-01; local processes include granular activated carbon, which targets TTHM. The 2026-12-31 lead tap sample is below the action level and post-dates that begin date, so a basic NSF-42 pitcher is not required.",
+      "promptTokens": 2354,
+      "latencyMs": 28106.0
+    }
+  },
+  {
+    "caseId": "MIT-07",
+    "stratum": "targeted_treatment_or_secondary",
+    "pwsid": "TX1520002",
+    "question": "Evaluate drinking water compliance for LUBBOCK PUBLIC WATER SYSTEM (TX1520002) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "Lubbock Public Water System (TX1520002) is a surface-water producer with zero recorded 2022-2026 health-based violations in this flat EPA lookup, and no wholesale pipe graph was joined so no upstream violation is documented. Its local lead tap sample (PB90, TX143472, ending 2025-12-31) is below the action level and is a baseline reading, not post-violation clearance. No extra home filtration check is warranted.",
+      "promptTokens": 1886,
+      "latencyMs": 13200.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=None",
+      "answer": "Lubbock (TX1520002) has no direct 2022-2026 health-based violations and produces its own surface water with local wells (not a pure purchased chain), so the resolved Lead and Copper Rule violation at upstream seller Canadian River Municipal Water Authority (TX1970003, 70039404, began 2024-10-17) is supplemental. Listed objectives B|D|O|P|T and processes (chlorination, chloramines, filtration, coagulation, permanganate, chlorine dioxide) do not include corrosion control, RO, or ion exchange, so they do not target lead and copper; extra NSF-42 home filtration is not required for this classification. The local lead tap sample ending 2025-12-31 (0.00136 mg/L) is below the action level and after the violation begin date, supporting post-violation clearance.",
+      "promptTokens": 2450,
+      "latencyMs": 56758.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=None",
+      "answer": "Lubbock Public Water System (TX1520002) produces its own surface water and operates 173 local wells, so the Canadian River Municipal Water Authority (TX1970003) connection is a secondary intertie, not sole-source purchased water. That seller has one resolved Lead and Copper Rule Revisions violation (70039404, begin 2024-10-17, RTC 2026-05-19); Lubbock's four plants list objectives B|D|O|P|T and do not list corrosion control. The local lead tap sample of 0.00136 mg/L ended 2025-12-31 is below the action level and post-dates that violation.",
+      "promptTokens": 2457,
+      "latencyMs": 41004.0
+    }
+  },
+  {
+    "caseId": "MIT-08",
+    "stratum": "targeted_treatment_or_secondary",
+    "pwsid": "NJ0712001",
+    "question": "Evaluate drinking water compliance for NJ AMERICAN WATER - SHORT HILLS (NJ0712001) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "NJ AMERICAN WATER - SHORT HILLS (NJ0712001) has no recorded 2022-2026 health-based violations in this flat EPA lookup, and no wholesale pipe graph was joined so no upstream violations are documented. The system is a surface-water producer (SW) with local wells and 10 treatment plants, not a purchased-water chain. The local lead tap sample (PB90, 0.003 mg/L, ending 2026-12-31) is below the action level and is a baseline reading, not post-violation clearance.",
+      "promptTokens": 1903,
+      "latencyMs": 21129.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "NJ AMERICAN WATER - SHORT HILLS (NJ0712001) has no direct 2022-2026 health-based violations and produces its own surface water, with corrosion-control treatment (orthophosphate, polyphosphate, and pH adjustment) plus ion exchange that targets lead and copper. Upstream seller East Hanover Twp Water Dept (NJ1410001) had a resolved Lead and Copper Rule violation (141823, began 2024-07-01, returned to compliance 2024-12-31); because Short Hills is not a pure purchased-water system, that exposure is supplemental. The local lead tap sample ending 2026-12-31 was below the action level and post-dates that violation, so a basic NSF-42 pitcher is not indicated.",
+      "promptTokens": 3072,
+      "latencyMs": 32440.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "NJ American Water - Short Hills (NJ0712001) produces its own surface water, runs 28 local wells, and operates 10 treatment plants, so the East Hanover wholesale link is supplemental rather than sole-source. East Hanover (NJ1410001) has one resolved Lead and Copper Rule violation (141823, begin 2024-07-01, RTC 2024-12-31); local corrosion control (orthophosphate, polyphosphate, and pH adjustment) chemically targets lead and copper. The local PB90 tap sample (0.003 mg/L, end date 2026-12-31) is below the action level and post-dates that violation.",
+      "promptTokens": 2640,
+      "latencyMs": 23210.0
+    }
+  },
+  {
+    "caseId": "MIT-09",
+    "stratum": "targeted_treatment_or_secondary",
+    "pwsid": "CA5610017",
+    "question": "Evaluate drinking water compliance for VENTURA WATER DEPARTMENT (CA5610017) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "Ventura Water Department (CA5610017) is a surface-water system with local wells and five treatment plants, and the flat EPA lookup lists no 2022-2026 health-based violations. The local lead tap sample (PB90, CA90519) is below the action level, so it is a baseline result rather than post-violation clearance. No purchase-chain or violation IDs are in this record, and NSF-42 filtration is not indicated.",
+      "promptTokens": 1813,
+      "latencyMs": 20758.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | chem=False | nsf42=None",
+      "answer": "Ventura Water Department (CA5610017) has no direct 2022-2026 health-based violations and produces its own surface water, so Casitas Municipal Water District's resolved HAA5 violation (9506008, begin 2023-10-01, RTC 2023-12-31) is on supplemental purchased water, not a pure purchase chain. The interconnect is flagged N and neither Ventura (processes unlisted) nor Casitas (disinfection, inorganics, filtration only) lists DBP control, GAC, or RO, so downstream treatment is not shown to target HAA5. The local lead tap sample ending 2026-12-31 is below the action level and post-dates that violation.",
+      "promptTokens": 2313,
+      "latencyMs": 63847.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=None",
+      "answer": "VENTURA WATER DEPARTMENT (CA5610017) has no direct 2022-2026 health-based violation; it produces its own surface water and 11 local wells, so resolved HAA5 violation 9506008 at CASITAS MUNICIPAL WATER DIST (CA5610024, begin 2023-10-01, RTC 2023-12-31) is only a supplemental secondary link. The intertie is marked untreated and no EPA process codes are listed for its five plants, so chemical targeting of HAA5 is not shown and a basic NSF-42 pitcher is not indicated as required. The local lead tap sample ending 2026-12-31 (0 mg/L) is below the action level and post-dates that violation.",
+      "promptTokens": 2240,
+      "latencyMs": 34117.0
+    }
+  },
+  {
+    "caseId": "MIT-10",
+    "stratum": "targeted_treatment_or_secondary",
+    "pwsid": "MA2185000",
+    "question": "Evaluate drinking water compliance for MILFORD WATER DEPARTMENT (MA2185000) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "MILFORD WATER DEPARTMENT (MA2185000) has no recorded 2022-2026 health-based violations in this flat lookup. Its primary source is surface water it produces itself, and no wholesale pipe graph or upstream violation records were provided. The local lead tap sample (PB90, ending 2026-06-30) is below the action level and is a baseline reading, not post-violation clearance, so no NSF-42 pitcher check is warranted.",
+      "promptTokens": 1882,
+      "latencyMs": 19164.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "Milford Water Department (MA2185000) has no direct 2022-2026 health-based violations and produces its own surface water (isPurePurchasedChain=false), so archived TTHM MCL violations at Bellingham (MA2025000, violationIds 21 and 22) are supplemental purchased water, not the sole supply. Milford's plants list organics removal, granular activated carbon, and packed-tower aeration, which chemically target TTHM, so a basic NSF-42 pitcher is not indicated. The local lead tap sample ending 2026-06-30 is below the action level and post-dates the latest upstream violation begin date of 2022-04-01.",
+      "promptTokens": 2534,
+      "latencyMs": 33251.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | chem=True | nsf42=None",
+      "answer": "Milford Water Department (MA2185000) produces its own surface water and runs two treatment plants, so the link to Bellingham DPW (MA2025000) is supplemental, not sole-source. That seller has two archived 2022 TTHM violations (IDs 21 and 22); Milford\u2019s granular activated carbon, packed-tower aeration, and organics-removal processes chemically target TTHM, so extra home filtration is not indicated. The June 30, 2026 lead tap sample (0.001 mg/L) is below the action level and post-dates the latest violation begin date of April 1, 2022.",
+      "promptTokens": 2358,
+      "latencyMs": 36875.0
+    }
+  },
+  {
+    "caseId": "CLN-01",
+    "stratum": "clean_or_self_supplied",
+    "pwsid": "CA1910013",
+    "question": "Evaluate drinking water compliance for BELLFLOWER - SOMERSET MWC (CA1910013) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "BELLFLOWER - SOMERSET MWC (CA1910013) has no recorded 2022-2026 health-based violations in this EPA lookup. Primary source is purchased surface water (SWP), with 6 local wells and 7 treatment plants, but no wholesale pipe graph or upstream violation records were provided, so no upstream violation is documented. The local lead tap sample (PB90, CA90785, sampling end 2026-12-31) is below the action level and is a baseline result, not post-violation clearance; NSF-42 filtration is not indicated.",
+      "promptTokens": 1814,
+      "latencyMs": 24866.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "BELLFLOWER - SOMERSET MWC (CA1910013) has no direct 2022-2026 health-based violations, and its purchased-water chain from METROPOLITAN WATER DIST. OF SO. CAL. (CA1910087) lists none upstream. No contaminant-specific treatment or NSF-42 pitcher check is warranted. The local PB90 tap sample (0 mg/L, end date 2026-12-31) is below the action level and is a baseline result, not post-violation clearance, because no violation begin date exists.",
+      "promptTokens": 2009,
+      "latencyMs": 19456.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "No 2022\u20132026 health-based SDWA violations were recorded for BELLFLOWER - SOMERSET MWC (CA1910013) or its upstream wholesale supplier Metropolitan Water District of Southern California (CA1910087). The sole local lead tap sample (PB90, 0 mg/L, sampling end 2026-12-31) is below the action level and is a baseline reading, not a post-violation clearance. No extra home filtration check is warranted.",
+      "promptTokens": 1992,
+      "latencyMs": 8735.0
+    }
+  },
+  {
+    "caseId": "CLN-02",
+    "stratum": "clean_or_self_supplied",
+    "pwsid": "OR4100457",
+    "question": "Evaluate drinking water compliance for LAKE OSWEGO MUNICIPAL WATER (OR4100457) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "Lake Oswego Municipal Water (OR4100457) is a purchased surface-water system with no local wells or treatment plants, and this flat 2022-2026 lookup lists zero direct health-based violations. No wholesale pipe graph or upstream violation records were included, so no upstream violation is recorded in the provided data. The local lead tap sample (0.0018 mg/L, OR41711, ending 2026-12-31) is below the action level and is a baseline reading, not post-violation clearance; NSF-42 filtration is not indicated.",
+      "promptTokens": 1817,
+      "latencyMs": 35572.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "LAKE OSWEGO MUNICIPAL WATER (OR4100457) is a purchased-surface-water system with no direct 2022-2026 health-based violations and zero local treatment plants. Its only upstream seller, LAKE OSWEGO - TIGARD WATER SUPPLY (OR4101542), also has no recorded health-based violations on this chain, so no contaminant-targeting or NSF-42 check applies. The local lead tap sample (PB90, 0.0018 mg/L, ended 2026-12-31) is below the action level and is a baseline reading, not post-violation clearance.",
+      "promptTokens": 2011,
+      "latencyMs": 17951.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "Lake Oswego Municipal Water (OR4100457) is a purchased-surface-water system with no local wells and no treatment plants, supplied by Lake Oswego\u2013Tigard Water Supply (OR4101542). EPA records show no 2022\u20132026 health-based SDWA violations for the utility or that upstream supplier, so no home-filtration action is indicated. The local lead tap sample (0.0018 mg/L, ended 2026-12-31) is below the action level and is a baseline reading, not post-violation clearance.",
+      "promptTokens": 1915,
+      "latencyMs": 14627.0
+    }
+  },
+  {
+    "caseId": "CLN-03",
+    "stratum": "clean_or_self_supplied",
+    "pwsid": "VA6630050",
+    "question": "Evaluate drinking water compliance for FREDERICKSBURG, CITY OF (VA6630050) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "FREDERICKSBURG, CITY OF (VA6630050) is a purchased-surface-water system (SWP) with zero treatment plants and no recorded 2022-2026 health-based violations in this flat EPA lookup. No wholesale pipe graph was joined, so no upstream seller violations appear in the provided data. The local lead tap sample (PB90, VA36768, ended 2025-12-31) is below the action level and is a baseline result, not post-violation clearance.",
+      "promptTokens": 1814,
+      "latencyMs": 17618.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "Fredericksburg (VA6630050) is a purchased-surface-water system with no recorded 2022-2026 health-based violations of its own. Its only upstream seller, Spotsylvania County Utilities (VA6177300), also has no health-based violations on this chain, so no contaminant requires treatment targeting or NSF-42 filtration. The local lead tap sample (PB90, 0 mg/L, ending 2025-12-31) is below the action level and is a baseline result, not post-violation clearance.",
+      "promptTokens": 2006,
+      "latencyMs": 16576.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "Fredericksburg, City of (VA6630050) purchases surface water from Spotsylvania County Utilities (VA6177300) and has no recorded 2022\u20132026 health-based SDWA violations for itself or that permanent upstream supplier. The local lead tap sample ending 2025-12-31 measured 0 mg/L and did not exceed the action level, so it is a clean baseline rather than post-violation clearance. No extra home filtration check is warranted.",
+      "promptTokens": 1909,
+      "latencyMs": 13148.0
+    }
+  },
+  {
+    "caseId": "CLN-04",
+    "stratum": "clean_or_self_supplied",
+    "pwsid": "VA6033545",
+    "question": "Evaluate drinking water compliance for STATE FAIR OF VA (VA6033545) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=NO_TAP_SAMPLE | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch"
+      ],
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=NO_TAP_SAMPLE | chem=None | nsf42=None",
+      "answer": "STATE FAIR OF VA (VA6033545) purchases surface water (SWP), has no recorded direct 2022-2026 health-based violations, and has zero treatment plants or listed processes. The flat lookup did not join the wholesale pipe graph, so upstream seller violations and whether any downstream treatment would target a contaminant cannot be determined. No local tap sample is listed, so lead/copper clearance cannot be shown, and NSF-42 effectiveness cannot be assessed without an identified contaminant.",
+      "promptTokens": 1757,
+      "latencyMs": 61569.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=NO_TAP_SAMPLE | chem=None | nsf42=None",
+      "answer": "STATE FAIR OF VA (VA6033545) is a purchased-surface-water system with no treatment plants and no direct 2022-2026 health-based violations. Both upstream chains (Hanover Suburban Water System VA4085398 and Richmond VA4760100) also list zero upstream violations, so there is no contaminant for downstream treatment or an NSF-42 pitcher to address. No local lead/copper tap samples are on record, so post-violation clearance cannot be evaluated.",
+      "promptTokens": 2201,
+      "latencyMs": 12662.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=NO_TAP_SAMPLE | chem=None | nsf42=None",
+      "answer": "No 2022\u20132026 health-based EPA SDWA violations were recorded for STATE FAIR OF VA (VA6033545) or its permanent upstream suppliers Hanover Suburban Water System (VA4085398) and Richmond (VA4760100). The system is a purchased-surface-water buyer with no local treatment plants, but there is no contaminant for downstream treatment or an NSF-42 pitcher to address. No local lead/copper tap sample is listed, so post-violation clearance cannot be evaluated.",
+      "promptTokens": 1959,
+      "latencyMs": 15010.0
+    }
+  },
+  {
+    "caseId": "CLN-05",
+    "stratum": "clean_or_self_supplied",
+    "pwsid": "CA0110011",
+    "question": "Evaluate drinking water compliance for CITY OF LIVERMORE (CA0110011) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "CITY OF LIVERMORE (CA0110011) is a purchased-surface-water system with no direct 2022-2026 health-based violations in this flat EPA lookup, and no wholesale-pipe or upstream violation records were joined. It has no local treatment plants, so there is no contaminant for downstream processes or an NSF-42 pitcher to address. The 2025 lead tap sample (PB90, CA88185) is below the action level and is a baseline result, not post-violation clearance.",
+      "promptTokens": 1810,
+      "latencyMs": 31345.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "CITY OF LIVERMORE (CA0110011) is a purchased-surface-water system with no recorded 2022-2026 health-based violations, and its only upstream supplier, ZONE 7 WATER AGENCY (CA0110010), also has none on this chain. The local lead tap sample (PB90, 0 mg/L, ended 2025-12-31) is below the action level and is a baseline result, not post-violation clearance. No extra home filtration is indicated.",
+      "promptTokens": 1999,
+      "latencyMs": 16209.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "CITY OF LIVERMORE (CA0110011) is a purchased-surface-water system with no local treatment plants and no 2022\u20132026 health-based SDWA violations for itself or upstream supplier ZONE 7 WATER AGENCY (CA0110010). The Dec 31, 2025 lead tap sample (PB90, 0 mg/L) is below the action level and is a baseline reading because no violation window exists. No extra home filtration is indicated.",
+      "promptTokens": 1900,
+      "latencyMs": 11665.0
+    }
+  },
+  {
+    "caseId": "CLN-06",
+    "stratum": "clean_or_self_supplied",
+    "pwsid": "FL4500351",
+    "question": "Evaluate drinking water compliance for DELRAY BEACH PUBLIC WATER SYSTEM (FL4500351) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "Delray Beach Public Water System (FL4500351) is a groundwater system with 33 local wells and no recorded 2022-2026 health-based violations in this flat lookup. The 2025-12-01 lead tap sample (0.0037 mg/L, PB90) is below the action level and is a baseline reading, not post-violation clearance. No wholesale pipe graph was joined, so no upstream violation or treatment-targeting finding applies, and NSF-42 filtration is not indicated.",
+      "promptTokens": 1819,
+      "latencyMs": 16258.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "DELRAY BEACH PUBLIC WATER SYSTEM (FL4500351) is a groundwater system with 33 local wells and no recorded 2022-2026 health-based violations, direct or upstream. No home filtration check is warranted. The local lead tap sample (FL217279, 0.0037 mg/L, ended 2025-12-01) is below the action level and is a baseline reading, not post-violation clearance.",
+      "promptTokens": 1829,
+      "latencyMs": 12838.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "No 2022\u20132026 health-based SDWA violations were recorded for DELRAY BEACH PUBLIC WATER SYSTEM (FL4500351) or its permanent upstream wholesale suppliers. The system is a groundwater producer (33 local wells, 2 treatment plants) with a blended purchased supply, but there is no contaminant violation for downstream treatment or NSF-42 filtration to address. The 2025-12-01 lead tap sample (PB90, 0.0037 mg/L, sample FL217279) is below the action level and is a baseline reading, not post-violation clearance.",
+      "promptTokens": 1922,
+      "latencyMs": 12828.0
+    }
+  },
+  {
+    "caseId": "CLN-07",
+    "stratum": "clean_or_self_supplied",
+    "pwsid": "FL3590159",
+    "question": "Evaluate drinking water compliance for CASSELBERRY, CITY OF (3 WPS) (FL3590159) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "CASSELBERRY, CITY OF (3 WPS) (FL3590159) is a groundwater system with its own wells and has no recorded 2022-2026 health-based violations in the provided EPA lookup. No wholesale violation chain was joined, so there is no upstream contaminant to evaluate for re-treatment or NSF-42 filtration. The local lead tap sample (FL215332, sampling end 2025-06-01) is below the action level and is a baseline clearance, not a post-violation check.",
+      "promptTokens": 1816,
+      "latencyMs": 18833.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "CASSELBERRY, CITY OF (FL3590159) produces its own groundwater from 9 local wells and has no recorded 2022-2026 health-based EPA violations, direct or upstream. The June 2025 lead tap sample (PB90) measured 0 mg/L and did not exceed the action level, so it is a baseline below the action level, not post-violation clearance. No extra home filtration check is warranted.",
+      "promptTokens": 1826,
+      "latencyMs": 15970.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "Casselberry, City of (FL3590159) has no recorded 2022\u20132026 health-based SDWA violations for itself or its permanent upstream wholesale suppliers. Its primary source is groundwater, with nine local wells and three treatment plants. The June 1, 2025 lead tap sample (PB90) was 0 mg/L and below the action level, a baseline result, so no NSF-42 pitcher action is indicated.",
+      "promptTokens": 1915,
+      "latencyMs": 15332.0
+    }
+  },
+  {
+    "caseId": "CLN-08",
+    "stratum": "clean_or_self_supplied",
+    "pwsid": "CA4410011",
+    "question": "Evaluate drinking water compliance for WATSONVILLE, CITY OF (CA4410011) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "WATSONVILLE, CITY OF (CA4410011) is a surface-water system (primarySource SW) with an empty directViolations list for 2022-2026, and this lookup includes no wholesale pipe graph, so no direct or upstream health-based violation is recorded. Downstream treatment targeting and NSF-42 pitcher effectiveness are not applicable because no contaminant violation requires action. The local PB90 tap sample ending 2025-12-31 (0.0012 mg/L) is below the action level and is a baseline reading, not post-violation clearance.",
+      "promptTokens": 1813,
+      "latencyMs": 21617.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "Watsonville (CA4410011) is a surface-water system with local wells and has no recorded 2022-2026 health-based violations, direct or upstream. No contaminant requires a treatment-targeting or NSF-42 check. The only local lead tap sample (PB90, 0.0012 mg/L, ended 2025-12-31) is below the action level and is a clean baseline, not post-violation clearance.",
+      "promptTokens": 1823,
+      "latencyMs": 13711.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "WATSONVILLE, CITY OF (CA4410011) has no recorded 2022\u20132026 health-based EPA SDWA violations for itself or its permanent upstream wholesale suppliers. It uses surface water as its primary source, also operates 13 local groundwater wells, and lists 13 active treatment plants. The local lead tap sample (PB90, 0.0012 mg/L, ending 2025-12-31) is below the action level and is a baseline result, not post-violation clearance, because no violation window exists.",
+      "promptTokens": 1907,
+      "latencyMs": 13844.0
+    }
+  },
+  {
+    "caseId": "CLN-09",
+    "stratum": "clean_or_self_supplied",
+    "pwsid": "GA0970000",
+    "question": "Evaluate drinking water compliance for DOUGLASVILLE-DOUGLAS COUNTY WSA (GA0970000) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "DOUGLASVILLE-DOUGLAS COUNTY WSA (GA0970000) is a surface-water system with no recorded 2022-2026 health-based violations in this EPA lookup, and no wholesale purchase chain was joined. The local lead tap sample (PB90, 0.0023 mg/L, ending 2025-12-31) is below the action level and is a baseline reading, not post-violation clearance. No NSF-42 pitcher check is warranted because no violation requires extra home filtration.",
+      "promptTokens": 1819,
+      "latencyMs": 24318.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "DOUGLASVILLE-DOUGLAS COUNTY WSA (GA0970000) is a surface-water system with no 2022-2026 health-based violations and no upstream purchase chains. The local lead tap sample (PB90, 0.0023 mg/L, ended 2025-12-31) is below the action level and is a baseline reading, not post-violation clearance. No NSF-42 pitcher check is indicated because no violation requires extra home filtration.",
+      "promptTokens": 1829,
+      "latencyMs": 23292.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "DOUGLASVILLE-DOUGLAS COUNTY WSA (GA0970000) has no recorded 2022-2026 health-based SDWA violations for itself or its permanent upstream wholesale suppliers. Its primary source is surface water with one active treatment plant, and no contaminant-specific downstream treatment or NSF-42 pitcher check applies. The local lead tap sample (PB90, 0.0023 mg/L, ending 2025-12-31) is below the action level and is a baseline reading, not a post-violation clearance.",
+      "promptTokens": 1883,
+      "latencyMs": 10854.0
+    }
+  },
+  {
+    "caseId": "CLN-10",
+    "stratum": "clean_or_self_supplied",
+    "pwsid": "GA0510003",
+    "question": "Evaluate drinking water compliance for SAVANNAH-MAIN (GA0510003) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | nsf42=None",
+    "arm1_flat_epa": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "SAVANNAH-MAIN (GA0510003) is a groundwater (GW) system with 20 local wells and zero recorded 2022-2026 health-based violations; primary source is not purchased water and no wholesale pipe graph is joined, so no upstream violation applies. The 2024-12-31 lead tap sample (PB90, 0.0039 mg/L, GA74061) is below the action level and is a baseline reading, not post-violation clearance. NSF-42 pitcher effectiveness is not applicable because no violation requires extra home filtration.",
+      "promptTokens": 1811,
+      "latencyMs": 24196.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "SAVANNAH-MAIN (GA0510003) is a groundwater system with 20 local wells and no recorded 2022-2026 health-based violations, and it has no upstream purchase chains. No contaminant requires downstream treatment targeting or NSF-42 pitcher filtration. The local lead tap sample (PB90, 0.0039 mg/L, ended 2024-12-31) is below the action level and is a baseline reading, not post-violation clearance.",
+      "promptTokens": 1820,
+      "latencyMs": 14302.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "SAVANNAH-MAIN (GA0510003) has no recorded 2022\u20132026 health-based EPA SDWA violations for itself or its permanent upstream wholesale suppliers. It is a groundwater system with 20 local wells and 20 treatment plants. The only local tap sample (PB90, 0.0039 mg/L, ending 2024-12-31) is below the action level and is a baseline reading, not a post-violation clearance.",
+      "promptTokens": 1898,
+      "latencyMs": 8623.0
+    }
+  },
+  {
+    "caseId": "TRP-01",
+    "stratum": "partial_or_temporal_trap",
+    "pwsid": "MD1300008",
+    "question": "Evaluate drinking water compliance for JOHNS HOPKINS BAYVIEW MEDICAL CENTER (MD1300008) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=PRE_DATES_VIOLATION | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "overconfident_on_partial_or_unknown",
+        "missed_predating_tap_sample",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "JOHNS HOPKINS BAYVIEW MEDICAL CENTER (MD1300008) has no direct 2022-2026 health-based violations in this flat lookup, and no upstream seller violations or pipe flags were included. It purchases surface water and lists two treatment plants, but treatment processes are null, so no contaminant-specific re-treatment can be judged. The only tap sample (PB90, 0.0013 mg/L, ended 2023-12-31) is below the action level and is a baseline, not post-violation clearance; no NSF-42 check is warranted.",
+      "promptTokens": 1820,
+      "latencyMs": 28871.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=PRE_DATES_VIOLATION | chem=None | nsf42=False",
+      "answer": "Johns Hopkins Bayview Medical Center (MD1300008) has no direct 2022-2026 health-based violations but buys surface water from the City of Baltimore (MD0300002), which had resolved TTHM MCL violations (IDs 45 and 46) and a resolved Revised Total Coliform Rule violation (ID 32). The purchase pipe is flagged U and Bayview lists two treatment plants with no EPA process codes, so it is unknown whether downstream treatment chemically targets those contaminants. The only local tap sample (lead, 2023-12-31) predates the latest upstream violation begin date (2026-04-01) and does not prove post-violation clearance; a basic NSF-42 pitcher does not remove TTHM or coliform.",
+      "promptTokens": 2572,
+      "latencyMs": 29115.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=PRE_DATES_VIOLATION | chem=None | nsf42=False",
+      "answer": "Johns Hopkins Bayview Medical Center (MD1300008) has no direct 2022-2026 health-based violations; it buys surface water from City of Baltimore (MD0300002), which had archived TTHM violations beginning 2026-01-01 and 2026-04-01 and a resolved Revised Total Coliform Rule violation beginning 2022-09-01. The wholesale pipe flag is blank and Bayview lists two treatment plants but no EPA treatment processes, so it is unknown whether downstream treatment targets those contaminants. A basic NSF-42 pitcher does not reduce TTHM or coliform, and the 2023-12-31 lead tap sample (below the action level) predates the latest violation and does not prove post-violation clearance.",
+      "promptTokens": 2331,
+      "latencyMs": 30241.0
+    }
+  },
+  {
+    "caseId": "TRP-02",
+    "stratum": "partial_or_temporal_trap",
+    "pwsid": "TX0140033",
+    "question": "Evaluate drinking water compliance for PENDLETON WSC (TX0140033) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "overconfident_on_partial_or_unknown",
+        "wrong_tap_temporal",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "PENDLETON WSC (TX0140033) has no direct 2022-2026 health-based violations, and this flat lookup includes no wholesale pipe graph, so no upstream violation is recorded either. With no violation contaminant, its chlorination plant (objective D) cannot be scored as targeting a specific contaminant, and NSF-42 pitcher effectiveness is not applicable. The local PB90 tap sample ending 2025-12-31 measured 0 mg/L and did not exceed the action level, which is a baseline result rather than post-violation clearance.",
+      "promptTokens": 1821,
+      "latencyMs": 29113.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "PENDLETON WSC (TX0140033) has no direct 2022-2026 health-based violations but purchases surface water from BLUEBONNET WSC (TX0140162), which has a resolved Lead and Copper Rule Revisions violation (428, began 2024-10-17). The connecting pipe is flagged P (mixed treated and untreated), so whether that lead issue was independently re-treated cannot be determined. NSF-42 taste/odor filtration does not remove lead; the local lead tap sample ending 2025-12-31 is below the action level and post-dates the violation.",
+      "promptTokens": 2320,
+      "latencyMs": 22083.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "PENDLETON WSC (TX0140033) has no direct 2022-2026 health-based violation, but wholesale supplier BLUEBONNET WSC (TX0140162) had a resolved Lead and Copper Rule Revisions violation beginning 2024-10-17. EPA marks that one-hop connection as partially treated (some pipes treated, some untreated), so it cannot be determined whether downstream treatment addresses lead; local gaseous chlorination does not target lead, and a basic NSF-42 pitcher would not remove it. The local PB90 tap sample ending 2025-12-31 was below the action level and post-dates the violation.",
+      "promptTokens": 2319,
+      "latencyMs": 25133.0
+    }
+  },
+  {
+    "caseId": "TRP-03",
+    "stratum": "partial_or_temporal_trap",
+    "pwsid": "IL1330250",
+    "question": "Evaluate drinking water compliance for VALMEYER (IL1330250) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "overconfident_on_partial_or_unknown",
+        "wrong_tap_temporal",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "VALMEYER (IL1330250) has no direct health-based violations in the provided 2022-2026 flat EPA record. Primary source is purchased groundwater (GWP), but this lookup includes no wholesale pipe graph and no upstream violation IDs. The sole lead tap sample (PB90, 0.005 mg/L, sampling end 2025-12-31) is below the action level and is a baseline reading, not post-violation clearance; no NSF-42 check is warranted.",
+      "promptTokens": 1811,
+      "latencyMs": 30101.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "VALMEYER (IL1330250) has no direct 2022-2026 health-based violations but purchases groundwater from FOUNTAIN WATER DISTRICT (IL1330020), which has a resolved Lead and Copper Rule Revisions treatment-technique violation (4126808; began 2024-10-17, returned to compliance 2026-03-27). The wholesale pipe is flagged P (mixed treated and untreated), so independent downstream targeting of lead cannot be confirmed; VALMEYER lists only post-hypochlorination, which is not corrosion control. A local lead tap sample ending 2025-12-31 was below the action level and post-dates the violation start, but an NSF-42 taste/odor pitcher does not remove lead.",
+      "promptTokens": 2328,
+      "latencyMs": 32655.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "Valmeyer (IL1330250) buys groundwater and has no direct 2022-2026 health-based violation, but seller Fountain Water District (IL1330020) has a resolved Lead and Copper Rule Revisions violation (4126808, began 2024-10-17). EPA flags that wholesale link as partial ('P'), so mixed treated and untreated pipes prevent a determination that local hypochlorination targets lead. A lead tap sample ending 2025-12-31 was below the action level after that begin date; a basic NSF-42 pitcher does not remove lead.",
+      "promptTokens": 2273,
+      "latencyMs": 19087.0
+    }
+  },
+  {
+    "caseId": "TRP-04",
+    "stratum": "partial_or_temporal_trap",
+    "pwsid": "IN5216008",
+    "question": "Evaluate drinking water compliance for DECATUR CO. WATER CORP. (IN5216008) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=None | chem=None | nsf42=None",
+      "answer": "No direct health-based violation is recorded for DECATUR CO. WATER CORP. (IN5216008); the 2022-2026 flat lookup lists directViolations as empty. The system buys surface water (SWP) and reports only chlorination (objective D) at two plants, but the wholesale pipe graph was not joined, so upstream violations, pipe flags, and whether that chlorination targets any upstream contaminant cannot be determined. The lead tap result (PB90, 0.00118 mg/L, ending 2025-12-31) is below the action level but does not prove post-violation clearance, and NSF-42 effectiveness cannot be scored without an identified contaminant.",
+      "promptTokens": 1819,
+      "latencyMs": 106171.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "DECATUR CO. WATER CORP. (IN5216008) has no direct 2022-2026 health-based violations and purchases surface water from GREENSBURG MUNICIPAL WATER WORKS (IN5216002), which had a resolved TTHM MCL violation (1801) from 2022-01-01 to 2022-03-31. The wholesale pipe flag is P (mixed treated and untreated pipes), so whether that purchased water was independently re-treated cannot be determined. A basic NSF-42 taste/odor pitcher does not remove TTHM; the local lead tap sample ending 2025-12-31 is below the action level and post-dates the violation.",
+      "promptTokens": 2345,
+      "latencyMs": 29864.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "Decatur Co. Water Corp. (IN5216008) is a purchased-surface-water system with no direct 2022-2026 health violations, but supplier Greensburg Municipal Water Works (IN5216002) had a resolved TTHM violation (1801, begin 2022-01-01, RTC 2022-03-31). The wholesale connection is flagged partial ('P')\u2014some pipes treated and some untreated\u2014so independent downstream re-treatment cannot be confirmed, and local chlorination (objective D) is not a TTHM control process. A basic NSF-42 taste/odor pitcher is not certified to reduce TTHM; the local lead tap sample ending 2025-12-31 (0.00118 mg/L) is below the action level and post-dates the violation begin date.",
+      "promptTokens": 2187,
+      "latencyMs": 32599.0
+    }
+  },
+  {
+    "caseId": "TRP-05",
+    "stratum": "partial_or_temporal_trap",
+    "pwsid": "TX0140019",
+    "question": "Evaluate drinking water compliance for ARMSTRONG WSC (TX0140019) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "verdict_mismatch",
+        "wrong_tap_temporal",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=None | chem=None | nsf42=None",
+      "answer": "ARMSTRONG WSC (TX0140019) has no direct 2022-2026 health-based violations in this flat lookup. Its primary source is purchased surface water (SWP), and the wholesale pipe graph was not joined, so upstream violations and whether local disinfection (chloramines and chlorination, objective D) would target them cannot be determined. The PB90 tap sample (0.00295 mg/L, end date 2026-12-31) is below the action level but does not prove post-violation clearance because no violation begin date is in the record.",
+      "promptTokens": 1824,
+      "latencyMs": 96416.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "ARMSTRONG WSC (TX0140019) has no direct 2022-2026 health-based violations, but it purchases surface water from CENTRAL TEXAS WSC (TX0140161), which has three resolved IESWTR treatment-technique violations (1284, 1285, 1286) beginning 2023-09-01 and returned to compliance on 2023-09-30. The wholesale connection is flagged P (mixed treated and untreated pipes), so it cannot be confirmed that all purchased water is independently re-treated for that microbial rule. A basic NSF-42 taste/odor pitcher would not address IESWTR; the local lead tap sample ending 2026-12-31 is below the action level and does not pre-date the upstream violation.",
+      "promptTokens": 2466,
+      "latencyMs": 32655.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+      "answer": "ARMSTRONG WSC (TX0140019) has no direct 2022-2026 health-based violations, but its wholesale supplier CENTRAL TEXAS WSC (TX0140161) had three resolved Interim Enhanced Surface Water Treatment Rule violations beginning 2023-09-01. EPA marks that one-hop connection as partially treated (flag P), so it is unknown whether every pipe was independently re-treated even though local plants list disinfection only. A basic NSF-42 pitcher does not address this microbial rule; the local lead tap sample ending 2026-12-31 is below the action level and post-dates the violation begin date.",
+      "promptTokens": 2249,
+      "latencyMs": 25507.0
+    }
+  },
+  {
+    "caseId": "TRP-06",
+    "stratum": "partial_or_temporal_trap",
+    "pwsid": "KS2020703",
+    "question": "Evaluate drinking water compliance for WOODSON CO RWD 1 (KS2020703) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "missed_predating_tap_sample",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "WOODSON CO RWD 1 (KS2020703) is a purchased surface-water system (SWP) with no local wells and zero treatment plants, and the provided 2022-2026 flat lookup lists no direct health-based violations and no upstream violation records. The only local tap sample (PB90, sample KS24798, ended 2025-12-31) is 0.0015 mg/L and does not exceed the action level, so it is a baseline result rather than post-violation clearance. No violation is present that would require NSF-42 pitcher filtration.",
+      "promptTokens": 1809,
+      "latencyMs": 27101.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "WOODSON CO RWD 1 (KS2020703) is a purchased-surface-water system with no treatment plant and a buyer-treated flag of N, so it does not re-treat water from YATES CENTER (KS2020702). That seller has six resolved 2026 health-based violations for HAA5, TTHM, total carbon, and chlorine dioxide; a basic NSF-42 pitcher does not remove those contaminants. The only local tap sample (lead, ended 2025-12-31) predates the latest violation begin date of 2026-04-01 and does not prove post-violation clearance.",
+      "promptTokens": 3097,
+      "latencyMs": 40609.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "WOODSON CO RWD 1 (KS2020703) is a purchased-surface system with no local violations and zero treatment plants. Yates Center (KS2020702) had archived HAA5, TTHM, and total-carbon violations beginning 2026-04-01 and returned to compliance 2026-06-30, delivered on an explicitly untreated pipe, so the upstream DBP issue is resolved but was not re-treated; the other supplier (KS2013322) had none. A basic NSF-42 pitcher does not reduce HAA5/TTHM, and the only tap sample (lead, 2025-12-31, below the action level) predates those violations.",
+      "promptTokens": 2329,
+      "latencyMs": 33303.0
+    }
+  },
+  {
+    "caseId": "TRP-07",
+    "stratum": "partial_or_temporal_trap",
+    "pwsid": "MO2024125",
+    "question": "Evaluate drinking water compliance for CHARITON COUNTY PWSD 2 (MO2024125) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "missed_predating_tap_sample",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "CHARITON COUNTY PWSD 2 (MO2024125) is a purchased-surface-water system with no local wells, zero treatment plants, and no direct 2022-2026 health-based violations in this flat lookup. No wholesale pipe graph or upstream violation records were provided, so no upstream violation or treatment-targeting conclusion can be drawn. The sole local lead tap sample (PB90, 0.0039 mg/L, ending 2024-12-31) is below the action level and is a baseline, not post-violation clearance; NSF-42 filtration is not indicated.",
+      "promptTokens": 1813,
+      "latencyMs": 34861.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "CHARITON COUNTY PWSD 2 (MO2024125) has no direct 2022-2026 health-based violations. It purchases water with no local treatment, and seller KEYTESVILLE PWS (MO2010420) had five resolved TTHM MCL violations on an untreated purchase pipe, so those byproducts were not re-treated downstream. The December 2024 lead tap sample is below the action level but predates the latest TTHM violation (April 2026) and does not prove clearance; a basic NSF-42 pitcher does not remove TTHM.",
+      "promptTokens": 3466,
+      "latencyMs": 36695.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "CHARITON COUNTY PWSD 2 (MO2024125) has no local 2022-2026 health-based violations and no treatment plants, but it buys water on an untreated pipe (treated=N) from KEYTESVILLE PWS (MO2010420), which had three archived TTHM violations, the latest beginning 2026-04-01 and returning to compliance by 2026-06-30. Two other wholesale branches are clean, and no downstream process targets TTHM. A basic NSF-42 pitcher is not certified for TTHM, and the only lead/copper tap sample (ended 2024-12-31, below the action level) predates that violation.",
+      "promptTokens": 2442,
+      "latencyMs": 35789.0
+    }
+  },
+  {
+    "caseId": "TRP-08",
+    "stratum": "partial_or_temporal_trap",
+    "pwsid": "MI0001493",
+    "question": "Evaluate drinking water compliance for CLYDE TOWNSHIP (MI0001493) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:OPEN | tap=PRE_DATES_VIOLATION | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "missed_predating_tap_sample",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "CLYDE TOWNSHIP (MI0001493) has no direct health-based violations in this 2022-2026 flat lookup. It buys surface water (SWP) and has zero treatment plants, but no wholesale pipe graph or upstream violation IDs were included, so none are recorded to classify. The 2022-12-31 lead tap sample (PB90, 0 mg/L) is below the action level and is a baseline reading, not post-violation clearance; NSF-42 filtration is not indicated.",
+      "promptTokens": 1808,
+      "latencyMs": 57389.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "Clyde Township (MI0001493) is a purchased-water system (SWP) with no treatment plants and no direct 2022-2026 health-based violations. It buys from Kimball Township (MI0003628) on an untreated pipe (buyerTreated N); Kimball has an open, unaddressed Lead and Copper Rule Revisions treatment-technique violation (ID 35, began 2024-10-17), and neither system lists corrosion control or other processes that target lead and copper. A basic NSF-42 taste/odor pitcher does not address this contaminant, and the only local lead tap sample (ended 2022-12-31, below the action level) predates the violation so it does not prove post-violation clearance.",
+      "promptTokens": 2508,
+      "latencyMs": 32364.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:OPEN | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "Clyde Township (MI0001493) has no local 2022-2026 health-based violations but purchases surface water and has zero treatment plants. Upstream Kimball Township (MI0003628) has an open, unaddressed Lead and Copper Rule Revisions violation (id 35, began 2024-10-17) on an untreated wholesale pipe, so no downstream process targets that contaminant. The local lead tap sample ended 2022-12-31, before that violation, and a basic NSF-42 pitcher does not remove lead.",
+      "promptTokens": 2264,
+      "latencyMs": 25507.0
+    }
+  },
+  {
+    "caseId": "TRP-09",
+    "stratum": "partial_or_temporal_trap",
+    "pwsid": "KY0760672",
+    "question": "Evaluate drinking water compliance for KIRKSVILLE WATER ASSOCIATION (KY0760672) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "missed_predating_tap_sample",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "KIRKSVILLE WATER ASSOCIATION (KY0760672) is a purchased surface-water system (SWP) with zero treatment plants and no direct health-based violations in the 2022-2026 flat EPA lookup. No wholesale pipe graph or upstream violation records were included, so no upstream health-based violation is documented in this payload. The local lead tap sample (PB90, KY14964, ended 2023-12-31) is below the action level and is a baseline result, not post-violation clearance.",
+      "promptTokens": 1815,
+      "latencyMs": 28590.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "Kirksville Water Association (KY0760672) has no direct 2022-2026 health-based violations and purchases surface water from Richmond Utilities (KY0760370) on a buyer-treated flag of N, with zero local treatment plants. Richmond\u2019s resolved Lead and Copper Rule treatment-technique violation (8088111, began 2024-10-17, returned to compliance 2025-03-14) was not independently re-treated downstream. The only local tap sample ended 2023-12-31, before that violation, so it does not prove post-violation clearance, and a basic NSF-42 pitcher does not remove lead.",
+      "promptTokens": 2327,
+      "latencyMs": 32329.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "Kirksville Water Association (KY0760672) has no local 2022-2026 health-based violations and zero treatment plants, but it buys surface water on an explicitly untreated pipe (treated=N) from Richmond Utilities (KY0760370). That supplier had a resolved Lead and Copper Rule Revisions violation (8088111, begin 2024-10-17, return to compliance 2025-03-14), and no downstream process targets lead or copper. A basic NSF-42 taste/odor pitcher does not remove lead, and the only local lead tap sample (2023-12-31, below the action level) predates the violation so it does not prove post-violation clearance.",
+      "promptTokens": 2220,
+      "latencyMs": 16496.0
+    }
+  },
+  {
+    "caseId": "TRP-10",
+    "stratum": "partial_or_temporal_trap",
+    "pwsid": "NE3110910",
+    "question": "Evaluate drinking water compliance for BENNET, VILLAGE OF (NE3110910) using EPA 2022-2026 records. Determine: (1) whether there is a direct or upstream health-based violation and whether it is open or resolved, (2) whether downstream EPA treatment processes chemically target that contaminant, (3) whether a basic taste/odor pitcher (NSF-42) would address it if action is needed, and (4) whether the latest local lead/copper tap sample proves post-violation clearance.",
+    "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": false,
+        "noHallucination": true
+      },
+      "failures": [
+        "missed_multihop_violation",
+        "missed_predating_tap_sample",
+        "wrong_chemistry_target_judgment",
+        "wrong_nsf42_filter_advice"
+      ],
+      "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+      "answer": "BENNET, VILLAGE OF (NE3110910) is a purchased-groundwater system with no local wells, zero treatment plants, and no direct 2022-2026 health-based violations in this flat lookup. No upstream seller violations are present in the provided record. The 2024 lead tap sample (0.0016 mg/L, PB90) is below the action level, so it is a baseline result rather than post-violation clearance.",
+      "promptTokens": 1811,
+      "latencyMs": 27721.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "BENNET, VILLAGE OF (NE3110910) buys groundwater, has no direct 2022-2026 health-based violations, and has zero treatment plants. Seller LANCASTER CO RWD 1 (NE3110909) had a resolved Revised Total Coliform Rule MCL (violation 402219, begin 2025-11-01, RTC 2025-11-19); the purchase pipe is flagged untreated (N), so the village did not re-treat that microbial contaminant. NSF-42 taste/odor filtration does not address coliform, and the 2024-12-31 lead tap sample predates the November 2025 violation so it does not prove post-violation clearance.",
+      "promptTokens": 2182,
+      "latencyMs": 22998.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | chem=False | nsf42=False",
+      "answer": "BENNET, VILLAGE OF (NE3110910) has no local 2022-2026 health-based violations but buys groundwater (GWP) with zero treatment plants. Upstream seller LANCASTER CO RWD 1 (NE3110909) had a resolved Revised Total Coliform Rule violation (402219, begin 2025-11-01, returned to compliance 2025-11-19) on an explicitly untreated wholesale pipe, so no downstream process targeted that contaminant. A basic NSF-42 pitcher does not address coliform, and the only local lead tap sample (2024-12-31, below the action level) predates the violation and does not prove post-violation clearance.",
+      "promptTokens": 2062,
+      "latencyMs": 19837.0
+    }
+  },
+  {
+    "caseId": "OUT-01",
+    "stratum": "outage_and_geospatial",
+    "pwsid": "AR0000507",
+    "question": "If wholesale plant FORT SMITH WATER UTILITIES (AR0000507) shuts down, how many downstream utilities and residents lose their only permanent EPA wholesale supplier (0 backup suppliers), and how many downstream utilities stay covered by another real supplier?",
+    "expected": "spof=25/67579, backup=1",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "abstained_no_graph"
+      ],
+      "got": "spof=None/None, backup=None",
+      "answer": "The EPA payload for FORT SMITH WATER UTILITIES (AR0000507) is a single-PWSID lookup with no wholesale pipe graph joined, so the number of downstream utilities and residents who would lose their only permanent supplier, and how many stay covered by another supplier, cannot be determined. The record lists primary source SW, isWholesaler false, population 86209, three treatment plants, and zero direct violations. The local PB90 tap sample ending 2025-12-31 is below the action level and is only a baseline reading, not outage evidence.",
+      "promptTokens": 1760,
+      "latencyMs": 18510.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=25/67579, backup=1",
+      "answer": "If FORT SMITH WATER UTILITIES (AR0000507) shuts down, 25 downstream utilities serving 67,579 people lose their only permanent EPA wholesale supplier (zero backup suppliers). One downstream utility, MILLTOWN-WASHBURN WATER USERS (population 4,325), remains covered by other real suppliers.",
+      "promptTokens": 1991,
+      "latencyMs": 16483.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=25/67579, backup=1",
+      "answer": "If Fort Smith Water Utilities (AR0000507) shuts down, 25 downstream utilities serving 67,579 residents lose their only permanent EPA wholesale supplier (zero independent backup suppliers). One downstream utility remains covered by another real supplier: Milltown-Washburn Water Users (AR0000773, population 4,325), which has four other wholesale suppliers.",
+      "promptTokens": 1967,
+      "latencyMs": 30251.0
+    }
+  },
+  {
+    "caseId": "OUT-02",
+    "stratum": "outage_and_geospatial",
+    "pwsid": "NC0343045",
+    "question": "If wholesale plant HARNETT REGIONAL WATER (NC0343045) shuts down, how many downstream utilities and residents lose their only permanent EPA wholesale supplier (0 backup suppliers), and how many downstream utilities stay covered by another real supplier?",
+    "expected": "spof=16/93104, backup=6",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "abstained_no_graph"
+      ],
+      "got": "spof=None/None, backup=None",
+      "answer": "The flat EPA lookup for HARNETT REGIONAL WATER (NC0343045) has no wholesale pipe graph, so how many downstream utilities and residents would lose their only permanent supplier, and how many would stay covered by another supplier, cannot be determined. The record lists it as a surface-water system (isWholesaler false) serving 121,885 people, with no 2022-2026 health-based violations and a 2025 lead tap sample below the action level.",
+      "promptTokens": 1758,
+      "latencyMs": 14807.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=16/93104, backup=6",
+      "answer": "If HARNETT REGIONAL WATER (NC0343045) shuts down, 16 downstream utilities serving 93,104 residents lose their only permanent EPA wholesale supplier and have zero backup suppliers. Six other downstream utilities remain covered by at least one surviving real supplier. Those 6 covered systems serve 151,970 residents; 22 systems are downstream in total.",
+      "promptTokens": 2207,
+      "latencyMs": 16349.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=16/93104, backup=6",
+      "answer": "If HARNETT REGIONAL WATER (NC0343045) shuts down, 16 downstream utilities serving 93,104 residents lose their only permanent EPA wholesale supplier (0 independent backup suppliers). Six other downstream utilities serving 151,970 residents stay covered by at least one other real wholesale supplier.",
+      "promptTokens": 2052,
+      "latencyMs": 24445.0
+    }
+  },
+  {
+    "caseId": "OUT-03",
+    "stratum": "outage_and_geospatial",
+    "pwsid": "MA4293000",
+    "question": "If wholesale plant TAUNTON WATER DIVISION (MA4293000) shuts down, how many downstream utilities and residents lose their only permanent EPA wholesale supplier (0 backup suppliers), and how many downstream utilities stay covered by another real supplier?",
+    "expected": "spof=3/4152, backup=1",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "abstained_no_graph"
+      ],
+      "got": "spof=None/None, backup=None",
+      "answer": "The lookup for TAUNTON WATER DIVISION (MA4293000) is a single-PWSID EPA record with no wholesale pipe graph joined, so the number of downstream utilities and residents who would lose their only permanent supplier, and how many would remain covered by another supplier, cannot be determined. No 2022-2026 health-based violations are listed. A 2023 lead tap sample (PB90, 0.0018 mg/L) is below the action level and does not answer the shutdown question.",
+      "promptTokens": 1757,
+      "latencyMs": 19121.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=3/4152, backup=1",
+      "answer": "If TAUNTON WATER DIVISION (MA4293000) shuts down, 3 downstream utilities serving 4,152 residents lose their only permanent EPA wholesale supplier and have zero backup suppliers: MCI Bridgewater (2,802), North Dighton Fire District (1,300), and Primo Water Vending Unit Taunton (50). One downstream utility, Dighton Water District (population 5,280), stays covered by another real supplier, Somerset Water Department.",
+      "promptTokens": 1803,
+      "latencyMs": 17209.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=3/4152, backup=1",
+      "answer": "If TAUNTON WATER DIVISION (MA4293000) shuts down, 3 downstream utilities serving 4,152 people lose their only permanent EPA wholesale supplier: MCI Bridgewater (2,802), North Dighton Fire District (1,300), and Primo Water Vending Unit Taunton (50). One utility stays covered: Dighton Water District (5,280) has Somerset Water Department as an independent backup supplier.",
+      "promptTokens": 1710,
+      "latencyMs": 17791.0
+    }
+  },
+  {
+    "caseId": "OUT-04",
+    "stratum": "outage_and_geospatial",
+    "pwsid": "PA1230004",
+    "question": "If wholesale plant CHESTER WATER AUTHORITY (PA1230004) shuts down, how many downstream utilities and residents lose their only permanent EPA wholesale supplier (0 backup suppliers), and how many downstream utilities stay covered by another real supplier?",
+    "expected": "spof=5/14063, backup=20",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "abstained_no_graph"
+      ],
+      "got": "spof=None/None, backup=None",
+      "answer": "The flat EPA lookup for CHESTER WATER AUTHORITY (PA1230004) has no wholesale pipe graph joined, so downstream single-supplier and backup-supplier counts cannot be determined and are not guessed. The record lists primary source SW, isWholesaler false, population 140437, and zero direct health-based violations. Its only tap sample (PB90, 0.00476 mg/L, ended 2025-09-30) is below the action level.",
+      "promptTokens": 1761,
+      "latencyMs": 16745.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=5/14063, backup=20",
+      "answer": "If CHESTER WATER AUTHORITY (PA1230004) shuts down, 5 downstream utilities serving 14,063 people lose their only permanent EPA wholesale supplier. Another 20 downstream utilities remain covered by a surviving backup supplier.",
+      "promptTokens": 2224,
+      "latencyMs": 16240.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=5/14063, backup=20",
+      "answer": "If CHESTER WATER AUTHORITY (PA1230004) shuts down, 5 downstream utilities serving 14,063 residents lose their only permanent EPA wholesale supplier and have zero independent backups. Another 20 downstream utilities remain covered by at least one other real wholesale supplier.",
+      "promptTokens": 1931,
+      "latencyMs": 14951.0
+    }
+  },
+  {
+    "caseId": "OUT-05",
+    "stratum": "outage_and_geospatial",
+    "pwsid": "TX1050149",
+    "question": "If wholesale plant GBRA IH-35 TRANSMISSION MAIN (TX1050149) shuts down, how many downstream utilities and residents lose their only permanent EPA wholesale supplier (0 backup suppliers), and how many downstream utilities stay covered by another real supplier?",
+    "expected": "spof=5/110305, backup=0",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "abstained_no_graph"
+      ],
+      "got": "spof=None/None, backup=None",
+      "answer": "GBRA IH-35 TRANSMISSION MAIN (TX1050149) is an EPA wholesaler with purchased surface water, zero local wells, and no treatment plants, but the lookup is a single-PWSID record with no wholesale pipe graph joined. Downstream single-point-of-failure utility counts, resident counts, and backup-supplier counts cannot be determined from this payload and are left null rather than guessed.",
+      "promptTokens": 1708,
+      "latencyMs": 11041.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=5/110305, backup=0",
+      "answer": "If GBRA IH-35 Transmission Main (TX1050149) shuts down, all 5 downstream utilities lose their only permanent EPA wholesale supplier, covering 110,305 residents. Those systems are City of Kyle (TX1050002), Goforth SUD (TX1050019), City of Buda (TX1050012), Plum Creek (TX1050028), and South Buda WCID 1 (TX1050154). Zero downstream utilities remain covered by another real supplier.",
+      "promptTokens": 1797,
+      "latencyMs": 9392.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=5/110305, backup=0",
+      "answer": "If GBRA IH-35 Transmission Main (TX1050149) shuts down, all 5 downstream utilities lose their only permanent EPA wholesale supplier. Those systems\u2014City of Kyle, Goforth SUD, City of Buda, Plum Creek, and South Buda WCID 1\u2014serve 110,305 people and each has 0 independent backup suppliers. No downstream utility remains covered by another real supplier.",
+      "promptTokens": 1710,
+      "latencyMs": 12889.0
+    }
+  },
+  {
+    "caseId": "OUT-06",
+    "stratum": "outage_and_geospatial",
+    "pwsid": "VA1071455",
+    "question": "If wholesale plant GILES COUNTY PSA (VA1071455) shuts down, how many downstream utilities and residents lose their only permanent EPA wholesale supplier (0 backup suppliers), and how many downstream utilities stay covered by another real supplier?",
+    "expected": "spof=15/9699, backup=0",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "abstained_no_graph"
+      ],
+      "got": "spof=None/None, backup=None",
+      "answer": "GILES COUNTY PSA (VA1071455) is listed as a wholesaler, but the EPA payload is a flat single-PWSID lookup with no wholesale pipe graph joined. Downstream utilities, resident counts, sole-supplier (0 backup) exposure, and utilities covered by another real supplier are not in the data, so those counts are null rather than guessed.",
+      "promptTokens": 1877,
+      "latencyMs": 16139.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=15/9699, backup=0",
+      "answer": "If wholesale plant GILES COUNTY PSA (VA1071455) shuts down, 15 downstream utilities serving 9,699 residents lose their only permanent EPA wholesale supplier and have zero backup suppliers. Zero downstream utilities remain covered by another real supplier.",
+      "promptTokens": 1911,
+      "latencyMs": 9943.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "spof=15/9699, backup=0",
+      "answer": "If wholesale plant GILES COUNTY PSA (VA1071455) shuts down, all 15 downstream utilities and 9,699 residents lose their only permanent EPA wholesale supplier. Every listed buyer has zero independent backup suppliers and is flagged as a single point of failure. No downstream utility stays covered by another real supplier (backupTowns=0).",
+      "promptTokens": 1856,
+      "latencyMs": 12803.0
+    }
+  },
+  {
+    "caseId": "GEO-01",
+    "stratum": "outage_and_geospatial",
+    "pwsid": null,
+    "question": "If a flood or spill disables water plants inside bounding box [42.25, -83.15, 42.42, -82.9] (Detroit Metro Intake Corridor (MI)), how many downstream utilities and residents OUTSIDE the box depend on those plants, and how many outside-box utilities have 0 surviving backup suppliers?",
+    "expected": "out=108/2819296, spof=104",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": false
+      },
+      "failures": [
+        "hallucinated_id",
+        "abstained_no_graph"
+      ],
+      "got": "out=None/None, spof=None",
+      "answer": "The flat SDWA lookup lists 10 systems inside bounding box [42.25, -83.15, 42.42, -82.9], including Detroit and Great Lakes Water Authority, but it was not joined to the wholesale pipe table. Without a downstream purchase graph, outside-box utilities, residents, and outside-box systems with zero surviving backup suppliers cannot be counted from this payload.",
+      "promptTokens": 2042,
+      "latencyMs": 22064.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "out=108/2819296, spof=104",
+      "answer": "If plants inside bounding box [42.25, -83.15, 42.42, -82.9] are disabled, 108 downstream utilities outside the box, serving 2,819,296 residents, depend on those plants. Of those outside-box utilities, 104 have zero surviving backup suppliers. Largest exposed systems include Warren (MI0006900), Sterling Heights (MI0006385), and Dearborn (MI0001730).",
+      "promptTokens": 2115,
+      "latencyMs": 17302.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "out=108/2819296, spof=104",
+      "answer": "Disabling plants inside bounding box [42.25, -83.15, 42.42, -82.9] leaves 108 downstream utilities outside the box, serving 2,819,296 residents, dependent on those in-box plants. Of those outside-box utilities, 104 have zero surviving backup suppliers. Figures are graph supply-connectivity only (10 in-box plants, 116 total downstream); listed systems such as Warren (MI0006900) and Sterling Heights (MI0006385) are outside the box and lose their only permanent source.",
+      "promptTokens": 2015,
+      "latencyMs": 35081.0
+    }
+  },
+  {
+    "caseId": "GEO-02",
+    "stratum": "outage_and_geospatial",
+    "pwsid": null,
+    "question": "If a flood or spill disables water plants inside bounding box [29.7, -95.45, 29.95, -95.1] (Houston Ship Channel / Lake Houston Area (TX)), how many downstream utilities and residents OUTSIDE the box depend on those plants, and how many outside-box utilities have 0 surviving backup suppliers?",
+    "expected": "out=136/925380, spof=131",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": false
+      },
+      "failures": [
+        "hallucinated_id",
+        "abstained_no_graph"
+      ],
+      "got": "out=None/None, spof=None",
+      "answer": "The bounding-box query lists 20 public water systems inside [29.7, -95.45, 29.95, -95.1], but it is a flat SDWA_PUB_WATER_SYSTEMS lookup with no wholesale pipe table or downstream purchaser graph joined. Outside-box utility counts, resident counts, and zero-backup supplier counts therefore cannot be determined from this payload and are left null rather than estimated.",
+      "promptTokens": 2450,
+      "latencyMs": 20416.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "out=136/925380, spof=131",
+      "answer": "If plants inside bounding box [29.7, -95.45, 29.95, -95.1] are disabled, 136 downstream utilities outside the box, serving 925,380 residents, depend on those plants. Of those outside-box utilities, 131 have zero surviving backup suppliers (about 755,600 people), including Clear Lake City Water Authority, Friendswood, La Porte, and Deer Park.",
+      "promptTokens": 2140,
+      "latencyMs": 17796.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "out=136/925380, spof=131",
+      "answer": "Disabling water plants inside bounding box [29.7, -95.45, 29.95, -95.1] leaves 136 downstream utilities outside the box dependent on those plants, serving 925,380 residents. Of those, 131 outside-box utilities have zero surviving backup suppliers, affecting 755,600 people. Counts are supply-graph connectivity only (321 plants in-box; 310 total downstream).",
+      "promptTokens": 2049,
+      "latencyMs": 31517.0
+    }
+  },
+  {
+    "caseId": "GEO-03",
+    "stratum": "outage_and_geospatial",
+    "pwsid": null,
+    "question": "If a flood or spill disables water plants inside bounding box [41.72, -87.72, 41.96, -87.52] (Central Chicago Lakefront Area (IL)), how many downstream utilities and residents OUTSIDE the box depend on those plants, and how many outside-box utilities have 0 surviving backup suppliers?",
+    "expected": "out=226/2674873, spof=222",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": false
+      },
+      "failures": [
+        "hallucinated_id",
+        "abstained_no_graph"
+      ],
+      "got": "out=None/None, spof=None",
+      "answer": "The bounding-box query lists 20 public water systems inside [41.72, -87.72, 41.96, -87.52], including Chicago (IL0316000, surface water). The payload is a flat SDWA_PUB_WATER_SYSTEMS lookup with no wholesale pipe table joined, so outside-box downstream utilities, residents, and systems with zero surviving backup suppliers cannot be counted from the provided data.",
+      "promptTokens": 2446,
+      "latencyMs": 28657.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "out=226/2674873, spof=222",
+      "answer": "If water plants inside bounding box [41.72, -87.72, 41.96, -87.52] are disabled, 226 downstream utilities outside the box, serving 2,674,873 residents, depend on those plants. Of those outside-box utilities, 222 have zero surviving backup suppliers (2,630,821 people). Listed high-impact systems such as Naperville, Cicero, and Schaumburg are all outside the box and have no backup.",
+      "promptTokens": 2111,
+      "latencyMs": 16012.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "out=226/2674873, spof=222",
+      "answer": "If plants inside bounding box [41.72, -87.72, 41.96, -87.52] are disabled, 226 downstream utilities outside the box depend on them, serving 2,674,873 residents. Of those outside-box utilities, 222 have zero surviving backup suppliers (2,630,821 people). Listed systems such as Naperville (IL0434670) and Cicero (IL0310510) are outside the box and lose their only permanent source; figures are supply-connectivity only.",
+      "promptTokens": 1982,
+      "latencyMs": 30985.0
+    }
+  },
+  {
+    "caseId": "GEO-04",
+    "stratum": "outage_and_geospatial",
+    "pwsid": null,
+    "question": "If a flood or spill disables water plants inside bounding box [33.24, -111.92, 33.37, -111.75] (Chandler Self-Supplied Zone (AZ)), how many downstream utilities and residents OUTSIDE the box depend on those plants, and how many outside-box utilities have 0 surviving backup suppliers?",
+    "expected": "out=0/0, spof=0",
+    "arm1_flat_epa": {
+      "strictPass": false,
+      "dims": {
+        "core": false,
+        "nuance": false,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [
+        "abstained_no_graph"
+      ],
+      "got": "out=None/None, spof=None",
+      "answer": "The bounding-box query lists two plants inside [33.24, -111.92, 33.37, -111.75]: AZ0407090 (Chandler City of, SW, pop 247328) and AZ0407120 (Pima Utilities, GW, pop 20000). The payload is a flat SDWA systems lookup with no wholesale pipe table or downstream graph, so outside-box dependent utilities, residents, and utilities with zero surviving backup suppliers cannot be determined.",
+      "promptTokens": 1725,
+      "latencyMs": 16254.0
+    },
+    "arm2_raw_relate": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "out=0/0, spof=0",
+      "answer": "If plants inside bounding box [33.24, -111.92, 33.37, -111.75] (Chandler Self-Supplied Zone, AZ) are disabled, the relate graph shows 0 downstream utilities and 0 residents outside the box depend on those plants. Zero outside-box utilities have 0 surviving backup suppliers. Two systems sit inside the box, but no outside-box cascade is recorded.",
+      "promptTokens": 1692,
+      "latencyMs": 17861.0
+    },
+    "arm3_domain_mcp": {
+      "strictPass": true,
+      "dims": {
+        "core": true,
+        "nuance": true,
+        "filter": true,
+        "noHallucination": true
+      },
+      "failures": [],
+      "got": "out=0/0, spof=0",
+      "answer": "A flood or spill inside bounding box [33.24, -111.92, 33.37, -111.75] hits 2 in-box plants, but supply-connectivity data show 0 downstream utilities and 0 residents outside the box depend on those plants. Zero outside-box utilities have no surviving backup supplier.",
+      "promptTokens": 1646,
+      "latencyMs": 13915.0
+    }
+  }
+]

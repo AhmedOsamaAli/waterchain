@@ -47,6 +47,13 @@ SEED_SYSTEMS = [
     "IL1650250",  # Verdict-vs-primaryChain parity test case
     "MO2010780",  # Verdict-vs-primaryChain parity test case
     "NJ1431001",  # 3-cycle node-simple path test case
+    "TX0840003",  # City of Galveston TX (verified TARGETED_TREATMENT: Polyphosphate vs LCR)
+    "MD0130002",  # Howard County MD (false-'Y' trap: tpCount=0)
+    "SC0820002",  # BCWSA Sangaree SC (resolved former-UNKNOWN: tpCount=0)
+    "TX0840007",  # League City TX (PARTIAL_PIPE_TREATMENT)
+    "FL4130871",  # Miami-Dade MDWASA (PFOS 33.0 ppt in EPA UCMR 5)
+    "GA1210002",  # College Park GA (untested PFAS blindspot <- East Point PFOA 9.3 ppt)
+    "KY0241001",  # Fort Campbell KY (untested PFAS blindspot <- Fort Campbell WS PFHxS 33.6 ppt)
 ]
 
 
@@ -118,6 +125,7 @@ def build_fast_seed(
 
     ws = [w for w in full["waterSystems"] if w["id"] in keep]
     sup = [e for e in full["supplies"] if e["start"] in keep and e["end"] in keep]
+    emerg = [e for e in full.get("emergencyBackups", []) if e["start"] in keep and e["end"] in keep]
     hv = [x for x in full["hasViolation"] if x[0] in keep]
     v_ids = {x[1] for x in hv}
     viols = [v for v in full["violations"] if v["id"] in v_ids]
@@ -147,6 +155,7 @@ def build_fast_seed(
         "sourceHashes": full["sourceHashes"],
         "waterSystems": ws,
         "supplies": sup,
+        "emergencyBackups": emerg,
         "waterSources": srcs,
         "feedsIntake": fi,
         "treatmentPlants": tps,

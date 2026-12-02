@@ -47,7 +47,7 @@ jobs:
           if ! git diff --quiet data/ web/public/data/; then
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add data/waterchain_us.rl data/manifest.json web/public/data/waterchain-wasm.json.gz web/public/data/waterchain-fast.json
+            git add data/waterchain_us.rl data/manifest.json data/epa_sdwis_treatments.json data/epa_ucmr5_pfas.json web/public/data/waterchain-wasm.json.gz web/public/data/waterchain-fast.json
             git commit -m "chore(data): refresh US EPA SDWA graph snapshot"
             git push
           fi

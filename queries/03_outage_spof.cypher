@@ -28,7 +28,18 @@ WITH hub, d,
        name: alt.name,
        lat: alt.lat,
        lon: alt.lon
-     } END) WHERE x IS NOT NULL] AS backupSuppliers
+     } END) WHERE x IS NOT NULL] AS backupSuppliers,
+     cutSubtreeIds
+OPTIONAL MATCH (em:WaterSystem)-[eb:EMERGENCY_BACKUP]->(d)
+WHERE NOT em.id IN cutSubtreeIds
+WITH hub, d, survivingAlternateSources, backupSuppliers,
+     [x IN collect(DISTINCT CASE WHEN em IS NULL THEN NULL ELSE {
+       id: em.id,
+       name: em.name,
+       avail: eb.avail,
+       lat: em.lat,
+       lon: em.lon
+     } END) WHERE x IS NOT NULL] AS emergencyBackupSuppliers
 RETURN d.id AS id,
        d.name AS name,
        d.state AS state,
@@ -40,5 +51,6 @@ RETURN d.id AS id,
        d.lon AS lon,
        survivingAlternateSources AS independentBackupSuppliers,
        (survivingAlternateSources = 0) AS isSinglePointOfFailure,
-       backupSuppliers
+       backupSuppliers,
+       emergencyBackupSuppliers
 ORDER BY isSinglePointOfFailure DESC, d.pop DESC, d.id ASC;

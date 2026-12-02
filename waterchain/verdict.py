@@ -21,6 +21,80 @@ from waterchain.relate_runner import DEFAULT_DB_PATH, run_cypher
 
 PURCHASED_PRIMARY_SOURCES = {"SWP", "GWP", "GUP"}
 
+_DBP_CODES = {"2950", "2456", "0400", "2920", "1009", "1011"}
+_MICROBIAL_CODES = {"8000", "3014", "3000", "3013", "0200", "0300", "0700", "0800", "0100"}
+_LEAD_COPPER_CODES = {"5000", "5200", "1030", "1022", "PB90", "CU90"}
+_RADIONUCLIDE_CODES = {"4000", "4006", "4010", "4020", "4030", "4101"}
+_INORGANIC_CODES = {
+    "1005", "1040", "1041", "1025", "1010", "1045", "1074",
+    "1015", "1020", "1035", "1085", "1024", "1038",
+}
+
+_CHEM_TARGET_RULES = {
+    "dbp": ({"B", "O"}, {"100", "101", "102", "105", "110", "115", "120", "125", "341", "480", "640"}),
+    "microbial": (
+        {"D", "P"},
+        {"345", "346", "347", "348", "349", "400", "401", "403", "420", "421", "423", "461", "540", "541", "543", "720"},
+    ),
+    "lead_copper": ({"C"}, {"440", "441", "442", "443", "444", "445", "447", "449", "460", "640", "740"}),
+    "inorganics": ({"I", "F", "M", "S"}, {"121", "341", "460", "480", "640"}),
+    "radionuclides": ({"R", "S"}, {"460", "480", "640"}),
+    "organics": ({"O", "B"}, {"100", "101", "102", "105", "110", "115", "120", "125", "341", "460", "640"}),
+}
+
+
+def classify_chem_class(code: str, name: str = "") -> str:
+    c = str(code or "").strip().upper()
+    n = str(name or "").upper()
+    if c in _DBP_CODES or any(k in n for k in ("TTHM", "TRIHALOMETHANE", "HAA5", "HALOACETIC", "DISINFECTION BYPRODUCT", "CHLORITE", "BROMATE", "CARBON, TOTAL")):
+        return "dbp"
+    if c in _MICROBIAL_CODES or any(k in n for k in ("COLIFORM", "E. COLI", "SURFACE WATER TREATMENT", "GROUNDWATER RULE", "TURBIDITY", "CRYPTOSPORIDIUM")):
+        return "microbial"
+    if c in _LEAD_COPPER_CODES or any(k in n for k in ("LEAD", "COPPER")):
+        return "lead_copper"
+    if c in _RADIONUCLIDE_CODES or any(k in n for k in ("RADIUM", "URANIUM", "ALPHA", "BETA", "RADIONUCLIDE")):
+        return "radionuclides"
+    if c in _INORGANIC_CODES or any(k in n for k in ("ARSENIC", "NITRATE", "NITRITE", "FLUORIDE", "BARIUM", "SELENIUM", "CHROMIUM", "MERCURY", "CADMIUM", "ANTIMONY", "CYANIDE")):
+        return "inorganics"
+    return "organics"
+
+
+def assess_downstream_treatment(target: Dict[str, Any], ch: Dict[str, Any], viols: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Evaluate downstream EPA Treatment Plants & exact sdwis.treatment chemistry against the primary upstream contaminant."""
+    chain_nodes = ch.get("chainNodes") or []
+    down_nodes = chain_nodes[1:] if len(chain_nodes) >= 2 else [target]
+    has_down_tp = any(int(n.get("tpCount") or 0) > 0 for n in down_nodes) or int(target.get("tpCount") or 0) > 0
+
+    objs = set()
+    procs = set()
+    proc_names: List[str] = []
+    for n in down_nodes:
+        for oc in str(n.get("treatmentObjectives") or "").split("|"):
+            if oc.strip():
+                objs.add(oc.strip().upper())
+        for pc in str(n.get("treatmentProcessCodes") or "").split("|"):
+            if pc.strip():
+                procs.add(pc.strip())
+        for pn in str(n.get("treatmentProcesses") or "").split(" | "):
+            pn_s = pn.strip()
+            if pn_s and pn_s not in proc_names:
+                proc_names.append(pn_s)
+
+    has_proc_data = bool(objs or procs)
+    primary_v = viols[0] if viols else {}
+    chem_cls = classify_chem_class(primary_v.get("contaminantCode", ""), primary_v.get("contaminant", ""))
+    req_objs, req_procs = _CHEM_TARGET_RULES[chem_cls]
+    targets_primary = bool((objs & req_objs) or (procs & req_procs))
+
+    return {
+        "hasDownstreamTp": has_down_tp,
+        "hasProcessData": has_proc_data,
+        "targetsPrimary": targets_primary,
+        "chemClass": chem_cls,
+        "processNames": proc_names[:6],
+        "objectiveCodes": sorted(objs),
+    }
+
 
 def echo_facility_url(pwsid: str) -> str:
     return f"https://echo.epa.gov/detailed-facility-report?fid={pwsid}"
@@ -128,6 +202,7 @@ def classify_verdict(
         return {
             "tier": "DIRECT_VIOLATION",
             "subStatus": "OPEN" if open_direct else "RESOLVED",
+            "treatmentReason": "DIRECT",
             "label": "Direct EPA Health Violation (Open)" if open_direct else "Direct EPA Health Violation (Resolved)",
             "severity": "alert" if open_direct else "amber",
             "summary": (
@@ -142,10 +217,10 @@ def classify_verdict(
             "primaryChainIndex": 0 if upstream_chains else None,
         }
 
-    untreated_open: List[Tuple[int, Dict[str, Any]]] = []
-    untreated_resolved: List[Tuple[int, Dict[str, Any]]] = []
-    unknown_chains: List[Tuple[int, Dict[str, Any]]] = []
-    retreated_chains: List[Tuple[int, Dict[str, Any]]] = []
+    untreated_open: List[Tuple[int, Dict[str, Any], str, Dict[str, Any]]] = []
+    untreated_resolved: List[Tuple[int, Dict[str, Any], str, Dict[str, Any]]] = []
+    unknown_chains: List[Tuple[int, Dict[str, Any], str, Dict[str, Any]]] = []
+    retreated_chains: List[Tuple[int, Dict[str, Any], str, Dict[str, Any]]] = []
     supplemental_chains: List[Tuple[int, Dict[str, Any]]] = []
 
     for idx, ch in enumerate(upstream_chains):
@@ -156,84 +231,166 @@ def classify_verdict(
         flags = [str(f or "U").upper() for f in (ch.get("pipeTreatedFlags") or [])]
         any_treated_y = any(f == "Y" for f in flags)
         all_explicit_n = len(flags) > 0 and all(f == "N" for f in flags)
+        has_partial_p = any(f == "P" for f in flags)
         has_open = any(bool(v.get("isOpen")) for v in viols)
+        t_info = assess_downstream_treatment(target, ch, viols)
 
         if not is_pure:
             supplemental_chains.append((idx, ch))
-        elif any_treated_y:
-            retreated_chains.append((idx, ch))
-        elif all_explicit_n:
-            if has_open:
-                untreated_open.append((idx, ch))
+            continue
+
+        if any_treated_y:
+            if t_info["hasProcessData"] and t_info["targetsPrimary"]:
+                retreated_chains.append((idx, ch, "TARGETED_TREATMENT", t_info))
+            elif t_info["hasProcessData"] and not t_info["targetsPrimary"]:
+                # Downstream EPA sdwis.treatment confirms it runs ONLY non-targeted processes
+                # (e.g., Fluoridation + Chlorine against HAA5/TTHM/Lead/Arsenic)!
+                bucket = untreated_open if has_open else untreated_resolved
+                bucket.append((idx, ch, "NON_TARGETED_TREATMENT_ONLY", t_info))
+            elif not t_info["hasDownstreamTp"]:
+                # EPA reporting trap (e.g., Howard County MD): 'Y' reflects seller filtration,
+                # with ZERO active downstream treatment plants and ZERO sdwis.treatment rows!
+                bucket = untreated_open if has_open else untreated_resolved
+                bucket.append((idx, ch, "SELLER_TREATED_FLAG_NO_LOCAL_TP", t_info))
             else:
-                untreated_resolved.append((idx, ch))
+                retreated_chains.append((idx, ch, "RETREATED", t_info))
+        elif all_explicit_n:
+            bucket = untreated_open if has_open else untreated_resolved
+            bucket.append((idx, ch, "EXPLICIT_UNTREATED", t_info))
+        elif has_partial_p:
+            # Zero-assumption check on parallel-pipe ('P') connections:
+            # if downstream has NO treatment plant AND NO sdwis.treatment rows, OR its processes
+            # do not chemically target the upstream contaminant, neither pipe removes it!
+            if not t_info["hasDownstreamTp"] and not t_info["hasProcessData"]:
+                bucket = untreated_open if has_open else untreated_resolved
+                bucket.append((idx, ch, "SELLER_TREATED_FLAG_NO_LOCAL_TP", t_info))
+            elif t_info["hasProcessData"] and not t_info["targetsPrimary"]:
+                bucket = untreated_open if has_open else untreated_resolved
+                bucket.append((idx, ch, "NON_TARGETED_TREATMENT_ONLY", t_info))
+            else:
+                unknown_chains.append((idx, ch, "PARTIAL_PIPE_TREATMENT", t_info))
         else:
-            # Preserves treatment uncertainty whenever ANY hop is blank ('U') or mixed ('P') without a confirmed 'Y'
-            unknown_chains.append((idx, ch))
+            # Blank pipe treatment flag ('U') — resolve deterministically using EPA sdwis.treatment & tpCount!
+            if t_info["hasProcessData"] and t_info["targetsPrimary"]:
+                retreated_chains.append((idx, ch, "TARGETED_TREATMENT", t_info))
+            elif t_info["hasProcessData"] and not t_info["targetsPrimary"]:
+                bucket = untreated_open if has_open else untreated_resolved
+                bucket.append((idx, ch, "BLANK_FLAG_NON_TARGETED_TP", t_info))
+            elif not t_info["hasDownstreamTp"]:
+                bucket = untreated_open if has_open else untreated_resolved
+                bucket.append((idx, ch, "BLANK_FLAG_ZERO_LOCAL_TP", t_info))
+            else:
+                unknown_chains.append((idx, ch, "UPSTREAM_TREATMENT_UNKNOWN", t_info))
+
+    def _untreated_summary(top: Dict[str, Any], reason: str, t_info: Dict[str, Any], is_open: bool) -> str:
+        top_v = (top.get("violations") or [{}])[0]
+        contam = top_v.get("contaminant") or "a regulated contaminant"
+        state_word = "an open/unaddressed" if is_open else "a resolved 2022-2026"
+        hops_txt = f"{top['hops']} hop{'s' if top['hops'] != 1 else ''} away"
+        procs_txt = ", ".join(t_info["processNames"][:3])
+        if reason == "SELLER_TREATED_FLAG_NO_LOCAL_TP":
+            return (
+                f"{target['name']} shows 0 local EPA violations, but upstream supplier {top['upstreamName']} ({hops_txt}) "
+                f"had {state_word} {contam} violation. Although EPA marks the wholesale pipe as treated by the seller, "
+                f"EPA lists 0 active downstream treatment plants along this route."
+            )
+        if reason in ("NON_TARGETED_TREATMENT_ONLY", "BLANK_FLAG_NON_TARGETED_TP"):
+            return (
+                f"{target['name']} shows 0 local EPA violations, but upstream supplier {top['upstreamName']} ({hops_txt}) "
+                f"had {state_word} {contam} violation. Downstream plant processes on file in EPA ({procs_txt}) do not "
+                f"target {contam} — check local tap results."
+            )
+        if reason == "BLANK_FLAG_ZERO_LOCAL_TP":
+            return (
+                f"{target['name']} shows 0 local EPA violations, but upstream supplier {top['upstreamName']} ({hops_txt}) "
+                f"had {state_word} {contam} violation. EPA left the pipe treatment flag blank and lists 0 active "
+                f"downstream treatment plants along this route."
+            )
+        return (
+            f"{target['name']} shows 0 local EPA violations, but upstream supplier {top['upstreamName']} ({hops_txt}) "
+            f"had {state_word} {contam} violation with no downstream re-treatment recorded along the wholesale chain."
+        )
 
     if untreated_open:
-        top_idx, top = untreated_open[0]
+        top_idx, top, reason, t_info = untreated_open[0]
         return {
             "tier": "UPSTREAM_UNTREATED",
             "subStatus": "OPEN",
-            "label": "Upstream Violation (OPEN) · No Downstream Re-Treatment Recorded",
+            "treatmentReason": reason,
+            "label": "Upstream Violation (OPEN) · Check Recommended",
             "severity": "alert",
-            "summary": (
-                f"{target['name']} shows 0 direct EPA health violations, but an upstream permanent "
-                f"supplier {top['hops']} hop(s) away ({top['upstreamName']}) carries an OPEN/UNADDRESSED "
-                f"EPA health violation with explicit IS_SOURCE_TREATED_IND='N' on every hop along the purchased-water chain."
-            ),
+            "summary": _untreated_summary(top, reason, t_info, True),
             "caveats": caveats,
             "latestSyncUpdate": latest_sync,
             "primaryChainIndex": top_idx,
         }
 
     if untreated_resolved:
-        top_idx, top = untreated_resolved[0]
+        top_idx, top, reason, t_info = untreated_resolved[0]
         return {
             "tier": "UPSTREAM_UNTREATED",
             "subStatus": "RESOLVED",
-            "label": "Upstream Violation (Resolved) · No Downstream Re-Treatment Recorded",
+            "treatmentReason": reason,
+            "label": "Upstream Violation (Resolved) · Check Recommended",
             "severity": "alert",
-            "summary": (
-                f"{target['name']} shows 0 direct EPA health violations, but an upstream permanent "
-                f"supplier {top['hops']} hop(s) away ({top['upstreamName']}) had a resolved 2022-2026 "
-                f"health violation with explicit IS_SOURCE_TREATED_IND='N' on every hop along the purchased-water chain."
-            ),
+            "summary": _untreated_summary(top, reason, t_info, False),
             "caveats": caveats,
             "latestSyncUpdate": latest_sync,
             "primaryChainIndex": top_idx,
         }
 
     if unknown_chains:
-        top_idx, top = unknown_chains[0]
+        top_idx, top, sub_st, t_info = unknown_chains[0]
+        hops_txt = f"{top['hops']} hop{'s' if top['hops'] != 1 else ''} away"
+        if sub_st == "PARTIAL_PIPE_TREATMENT":
+            lbl = "Partially Treated Wholesale Connection"
+            summ = (
+                f"Upstream supplier {top['upstreamName']} ({hops_txt}) had a 2022-2026 EPA health violation, and EPA "
+                f"records multiple pipes along this connection where some are treated and others are untreated."
+            )
+        else:
+            lbl = "Unknown — EPA Treatment Process Not Listed"
+            summ = (
+                f"Upstream supplier {top['upstreamName']} ({hops_txt}) had a 2022-2026 EPA health violation. Downstream "
+                f"operates a treatment plant, but EPA left both the pipe flag and treatment process list blank — confirm directly with your utility."
+            )
         return {
             "tier": "UNKNOWN",
-            "subStatus": "UPSTREAM_TREATMENT_UNKNOWN",
-            "label": "Unknown — Missing EPA Downstream Treatment Metadata",
+            "subStatus": sub_st,
+            "treatmentReason": sub_st,
+            "label": lbl,
             "severity": "amber",
-            "summary": (
-                f"An upstream supplier ({top['upstreamName']}, {top['hops']} hop(s) away) had an EPA "
-                f"health violation, but at least one pipe along the chain has a blank/partial treatment flag "
-                f"({top.get('pipeTreatedFlags')}). Public EPA records do not prove whether downstream re-treatment occurred."
-            ),
+            "summary": summ,
             "caveats": caveats,
             "latestSyncUpdate": latest_sync,
             "primaryChainIndex": top_idx,
         }
 
     if retreated_chains:
-        top_idx, top = retreated_chains[0]
+        top_idx, top, sub_st, t_info = retreated_chains[0]
+        hops_txt = f"{top['hops']} hop{'s' if top['hops'] != 1 else ''} away"
+        top_v = (top.get("violations") or [{}])[0]
+        contam = top_v.get("contaminant") or "this contaminant"
+        procs_txt = ", ".join(t_info["processNames"][:3])
+        if sub_st == "TARGETED_TREATMENT" and procs_txt:
+            lbl = "Targeted Downstream Treatment On File"
+            summ = (
+                f"Upstream supplier {top['upstreamName']} ({hops_txt}) had a 2022-2026 {contam} notice, and EPA's "
+                f"treatment registry lists downstream processes targeting this contaminant class ({procs_txt})."
+            )
+        else:
+            lbl = "Downstream Treatment Plant Recorded — Verify Process"
+            summ = (
+                f"Upstream supplier {top['upstreamName']} ({hops_txt}) had a 2022-2026 {contam} notice. EPA records "
+                f"downstream treatment at an active treatment plant, though specific processes are not listed in EPA's registry — verify with your utility."
+            )
         return {
             "tier": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
-            "subStatus": "RETREATED",
-            "label": "Downstream Treatment Recorded — Verify Contaminant Target",
+            "subStatus": sub_st,
+            "treatmentReason": sub_st,
+            "label": lbl,
             "severity": "safe",
-            "summary": (
-                f"Upstream supplier {top['upstreamName']} ({top['hops']} hop(s) away) had a 2022-2026 EPA "
-                f"health notice. Downstream treatment is recorded in EPA (IS_SOURCE_TREATED_IND='Y') — "
-                f"verify with your utility whether treatment targets this specific contaminant."
-            ),
+            "summary": summ,
             "caveats": caveats,
             "latestSyncUpdate": latest_sync,
             "primaryChainIndex": top_idx,
@@ -244,11 +401,12 @@ def classify_verdict(
         return {
             "tier": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
             "subStatus": "SUPPLEMENTAL",
-            "label": "Context Only — Own-Source Supplemental Intertie",
+            "treatmentReason": "SUPPLEMENTAL",
+            "label": "Context Only — Own-Source Secondary Link",
             "severity": "safe",
             "summary": (
-                f"{target['name']} produces its own primary water ({target.get('primarySource')}) and "
-                f"only links to {top['upstreamName']} via a supplemental intertie (not sole-source dependency)."
+                f"{target['name']} produces its own primary water and only connects to {top['upstreamName']} "
+                f"as a secondary wholesale link (not sole-source dependency)."
             ),
             "caveats": caveats,
             "latestSyncUpdate": latest_sync,
@@ -258,6 +416,7 @@ def classify_verdict(
     return {
         "tier": "NO_RECORDED_VIOLATION",
         "subStatus": "CLEAN_WINDOW",
+        "treatmentReason": "CLEAN",
         "label": "No 2022–2026 Health Violations Recorded",
         "severity": "safe",
         "summary": (
@@ -282,8 +441,22 @@ def _collect_caveats(
             f"Blended supply: {target['name']} also operates {cnt} active local groundwater well(s) in addition to purchased wholesale water."
         )
     if target.get("tpCount", 0) > 0:
+        tprocs = str(target.get("treatmentProcesses") or "").strip()
+        if tprocs:
+            caveats.append(
+                f"Local EPA treatment processes ({target['tpCount']} plant(s)): {tprocs} (EPA lists process presence, not operating dosage)."
+            )
+        else:
+            caveats.append(
+                f"Local treatment facilities: {target['name']} lists {target['tpCount']} active EPA treatment plant(s) — confirm with the utility whether they treat purchased water or local wells."
+            )
+    if any(
+        classify_chem_class(v.get("contaminantCode", ""), v.get("contaminant", "")) == "lead_copper"
+        for ch in upstream_chains
+        for v in (ch.get("violations") or [])
+    ):
         caveats.append(
-            f"Local treatment facilities: {target['name']} lists {target['tpCount']} active EPA Treatment Plant (TP) facility record(s) — verify with the utility whether those treat purchased water or local wells."
+            "Lead & Copper plumbing context: lead and copper primarily enter water from local service lines and household plumbing; an upstream Lead & Copper Rule notice matters because corrosive water chemistry can travel through wholesale pipes — check local tap lab tests."
         )
     direct_sellers = {
         ch["chainNodes"][-2]["id"]
@@ -308,6 +481,29 @@ def _collect_caveats(
         caveats.append(
             "Incomplete EPA metadata: at least one wholesale pipe has a blank ('U') or partial ('P') IS_SOURCE_TREATED_IND flag."
         )
+    if target.get("pfasAbove2024Mcl") and target.get("pfasSummary"):
+        caveats.append(
+            f"EPA UCMR 5 PFAS detection: {target['pfasSummary']} (EPA April 2024 final MCL compliance starts 2029, so PFAS does not appear in SDWA violations yet — NSF-53 Activated Carbon or NSF-58 RO reduces PFAS)."
+        )
+    elif not target.get("pfasTested"):
+        up_pfas = next(
+            (
+                n
+                for ch in upstream_chains
+                if ch.get("isPurePurchasedChain")
+                for n in (ch.get("chainNodes") or [])[:-1]
+                if n.get("pfasAbove2024Mcl") and n.get("pfasSummary")
+            ),
+            None,
+        )
+        if up_pfas:
+            caveats.append(
+                f"Upstream EPA UCMR 5 PFAS blind spot: {target['name']} was not tested in UCMR 5, but upstream supplier {up_pfas['name']} ({up_pfas['id']}) detected {up_pfas['pfasSummary']} (EPA 2024 PFAS compliance starts 2029; NSF-53 Carbon or NSF-58 RO reduces PFAS)."
+            )
+    if int(target.get("sigDeficiencyCount") or 0) > 0:
+        caveats.append(
+            f"EPA Sanitary Survey inspection: {target['sigDeficiencyCount']} physical Significant Deficiency finding(s) recorded in 2022–2026 (latest {target.get('sigDeficiencyDate') or 'recent'}: {target.get('sigDeficiencyAreas') or 'see EPA ECHO'})."
+        )
     if latest_sync:
         caveats.append(
             f"Live EPA sync attached ({latest_sync.get('recordedAt')}): {latest_sync.get('note')}"
@@ -316,10 +512,19 @@ def _collect_caveats(
 
 
 def resolve_system_id(query_text: str, *, db_path: Path | str = DEFAULT_DB_PATH) -> List[Dict[str, Any]]:
-    """Resolve a US PWSID, 5-digit ZIP, city, or system name to candidate WaterSystems."""
+    """Resolve a US PWSID, 5-digit ZIP, city, served area, or system name to candidate WaterSystems.
+
+    Combines Relate full-text index (`ws_search`) with offline `(:ServiceArea)` matches
+    and ranks using population-weighted relevance (matching the browser engine) so major
+    municipal utilities (e.g., NYC 8.27M, SFPUC 848k, Miami-Dade 2.38M) always rank #1.
+    """
+    import math
+    import re as _re
+
     q = (query_text or "").strip()
     if not q:
         return []
+    q_up = q.upper()
 
     # Exact PWSID match first
     exact = run_cypher(
@@ -330,29 +535,129 @@ def resolve_system_id(query_text: str, *, db_path: Path | str = DEFAULT_DB_PATH)
                w.isSchoolOrDaycare AS isSchoolOrDaycare, w.lat AS lat, w.lon AS lon
         """,
         db_path=db_path,
-        params={"id": q.upper()},
+        params={"id": q_up},
     )
     if exact.rows:
         return exact.rows
 
-    # Fulltext index search (escape Lucene special chars cleanly)
     safe_q = "".join(ch if ch.isalnum() or ch in (" ", "-", "_") else " " for ch in q).strip()
     if not safe_q:
         return []
+    terms = [t for t in safe_q.upper().split() if t]
+    is_zip = bool(_re.fullmatch(r"\d{5}(-\d{4})?", q))
+
+    # Candidate pool 1: Relate full-text index (`ws_search`) — prefer AND for multi-word queries
+    ft_query = " AND ".join(terms) if len(terms) > 1 else safe_q
     ft = run_cypher(
         """
         CALL db.index.fulltext.queryNodes('ws_search', $q) YIELD node, score
         RETURN node.id AS id, node.name AS name, node.state AS state, node.city AS city,
                node.zip AS zip, node.pop AS pop, node.primarySource AS primarySource,
                node.isSchoolOrDaycare AS isSchoolOrDaycare, node.lat AS lat, node.lon AS lon,
+               coalesce(node.servedCities, '') AS servedCities,
+               coalesce(node.servedZips, '') AS servedZips,
                score
         ORDER BY score DESC, node.pop DESC
-        LIMIT 15
+        LIMIT 80
         """,
         db_path=db_path,
-        params={"q": safe_q},
-    )
-    return ft.rows
+        params={"q": ft_query},
+    ).rows
+
+    # Candidate pool 2: Offline EPA (:ServiceArea) matches (e.g. "San Francisco" -> CA3810011 SFPUC)
+    sa_rows = run_cypher(
+        """
+        MATCH (w:WaterSystem)-[:SERVES_AREA]->(sa:ServiceArea)
+        WHERE toUpper(sa.name) CONTAINS $qUp
+        RETURN DISTINCT w.id AS id, w.name AS name, w.state AS state, w.city AS city,
+               w.zip AS zip, w.pop AS pop, w.primarySource AS primarySource,
+               w.isSchoolOrDaycare AS isSchoolOrDaycare, w.lat AS lat, w.lon AS lon,
+               coalesce(w.servedCities, '') AS servedCities,
+               coalesce(w.servedZips, '') AS servedZips,
+               sa.name AS matchedArea
+        ORDER BY w.pop DESC
+        LIMIT 40
+        """,
+        db_path=db_path,
+        params={"qUp": q_up},
+    ).rows
+
+    # Fallback OR full-text only if AND + ServiceArea both empty
+    if not ft and not sa_rows and len(terms) > 1:
+        ft = run_cypher(
+            """
+            CALL db.index.fulltext.queryNodes('ws_search', $q) YIELD node, score
+            RETURN node.id AS id, node.name AS name, node.state AS state, node.city AS city,
+                   node.zip AS zip, node.pop AS pop, node.primarySource AS primarySource,
+                   node.isSchoolOrDaycare AS isSchoolOrDaycare, node.lat AS lat, node.lon AS lon,
+                   coalesce(node.servedCities, '') AS servedCities,
+                   coalesce(node.servedZips, '') AS servedZips,
+                   score
+            ORDER BY score DESC, node.pop DESC
+            LIMIT 40
+            """,
+            db_path=db_path,
+            params={"q": safe_q},
+        ).rows
+
+    by_id: Dict[str, Dict[str, Any]] = {}
+    sa_areas: Dict[str, List[str]] = {}
+    for r in ft:
+        by_id[r["id"]] = r
+    for r in sa_rows:
+        pid = r["id"]
+        if pid not in by_id:
+            by_id[pid] = r
+        if r.get("matchedArea"):
+            sa_areas.setdefault(pid, []).append(str(r["matchedArea"]).upper())
+
+    scored: List[Tuple[float, int, Dict[str, Any]]] = []
+    for pid, r in by_id.items():
+        name_up = str(r.get("name") or "").upper()
+        city_up = str(r.get("city") or "").upper()
+        zip_str = str(r.get("zip") or "")
+        served_up = " ".join(
+            [str(r.get("servedCities") or "").upper(), str(r.get("servedZips") or "").upper()]
+            + sa_areas.get(pid, [])
+        )
+        hay = f"{pid} {name_up} {city_up} {str(r.get('state') or '').upper()} {zip_str} {served_up}"
+        all_terms = all(t in hay for t in terms)
+        pop = int(r.get("pop") or 0)
+
+        sc = 0.0
+        if pid == q_up:
+            sc += 300.0
+        elif is_zip and zip_str.startswith(q[:5]):
+            sc += 150.0
+        elif name_up == q_up:
+            sc += 58.0
+        elif name_up.startswith(q_up):
+            sc += 54.0 if city_up == q_up else 44.0
+        elif city_up == q_up:
+            sc += 42.0
+        elif q_up in served_up:
+            sc += 38.0
+        elif q_up in name_up:
+            sc += 30.0
+        elif all_terms:
+            sc += 18.0
+        else:
+            sc += 5.0
+        if not all_terms:
+            sc -= 35.0
+        sc += math.log10(max(1, pop)) * 14.0
+        if pop >= 10000 and r.get("primarySource") in {"SWP", "GWP", "GUP"}:
+            sc += 2.0
+
+        clean_row = {
+            k: r[k]
+            for k in ("id", "name", "state", "city", "zip", "pop", "primarySource", "isSchoolOrDaycare", "lat", "lon")
+            if k in r
+        }
+        scored.append((sc, pop, clean_row))
+
+    scored.sort(key=lambda item: (-item[0], -item[1], item[2]["id"]))
+    return [item[2] for item in scored[:15]]
 
 
 def trace_system(pwsid: str, *, db_path: Path | str = DEFAULT_DB_PATH) -> Dict[str, Any]:
@@ -377,6 +682,16 @@ def trace_system(pwsid: str, *, db_path: Path | str = DEFAULT_DB_PATH) -> Dict[s
            w.officePhone AS officePhone, w.country AS country,
            w.lat AS lat, w.lon AS lon, w.geoSource AS geoSource,
            w.intakeNames AS intakeNames,
+           w.treatmentObjectives AS treatmentObjectives,
+           w.treatmentProcessCodes AS treatmentProcessCodes,
+           w.treatmentProcesses AS treatmentProcesses,
+           coalesce(w.pfasTested, false) AS pfasTested,
+           coalesce(w.pfasAbove2024Mcl, false) AS pfasAbove2024Mcl,
+           coalesce(w.pfasMaxPpt, 0.0) AS pfasMaxPpt,
+           coalesce(w.pfasSummary, '') AS pfasSummary,
+           coalesce(w.sigDeficiencyCount, 0) AS sigDeficiencyCount,
+           coalesce(w.sigDeficiencyDate, '') AS sigDeficiencyDate,
+           coalesce(w.sigDeficiencyAreas, '') AS sigDeficiencyAreas,
            collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
              id: v.id, violationId: v.violationId, contaminantCode: v.contaminantCode,
              contaminant: v.contaminant, category: v.category, measure: v.measure,
@@ -433,7 +748,17 @@ def trace_system(pwsid: str, *, db_path: Path | str = DEFAULT_DB_PATH) -> Dict[s
              id: n.id, name: n.name, state: n.state, city: n.city, pop: n.pop,
              primarySource: n.primarySource, hasLocalWells: n.hasLocalWells,
              tpCount: n.tpCount, officePhone: n.officePhone, lat: n.lat, lon: n.lon,
-             intakeNames: n.intakeNames
+             intakeNames: n.intakeNames,
+             treatmentObjectives: n.treatmentObjectives,
+             treatmentProcessCodes: n.treatmentProcessCodes,
+             treatmentProcesses: n.treatmentProcesses,
+             pfasTested: coalesce(n.pfasTested, false),
+             pfasAbove2024Mcl: coalesce(n.pfasAbove2024Mcl, false),
+             pfasMaxPpt: coalesce(n.pfasMaxPpt, 0.0),
+             pfasSummary: coalesce(n.pfasSummary, ''),
+             sigDeficiencyCount: coalesce(n.sigDeficiencyCount, 0),
+             sigDeficiencyDate: coalesce(n.sigDeficiencyDate, ''),
+             sigDeficiencyAreas: coalesce(n.sigDeficiencyAreas, '')
            }] AS chainNodes,
            [r IN orderedRels | {
              buyerTreated: r.buyerTreated, sellerTreatment: r.sellerTreatment,

@@ -206,39 +206,42 @@
       "state": "SC",
       "pop": 9550,
       "question": "Does KIAWAH ISLAND UTILITY (SC1010008) (SC1010008) have an upstream drinking-water health violation along its wholesale supply chain?",
-      "expectedTier": "UNKNOWN",
-      "expectedSubStatus": "UPSTREAM_TREATMENT_UNKNOWN",
+      "expectedTier": "UPSTREAM_UNTREATED",
+      "expectedSubStatus": "RESOLVED",
       "expectedHasLocalWells": false,
       "expectedMinHops": 2,
-      "notes": "0 direct viols; RESOLVED at >= 2 hop(s) upstream"
+      "notes": "0 direct viols; RESOLVED at >= 2 hop(s) upstream",
+      "expectedTreatmentReason": "BLANK_FLAG_NON_TARGETED_TP"
     },
     {
       "caseId": "NEG-01",
-      "category": "clean_or_retreated_negative",
+      "category": "multi_hop_hidden_positive",
       "pwsid": "NY2212214",
       "systemName": "FORT DRUM",
       "state": "NY",
       "pop": 34000,
       "question": "Should residents of FORT DRUM (NY2212214) be warned of an untreated upstream violation?",
-      "expectedTier": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
-      "expectedSubStatus": "RETREATED",
+      "expectedTier": "UPSTREAM_UNTREATED",
+      "expectedSubStatus": "RESOLVED",
       "expectedHasLocalWells": true,
       "expectedMinHops": 1,
-      "notes": "Re-treated downstream (IS_SOURCE_TREATED_IND='Y') \u2014 context only"
+      "notes": "Re-treated downstream (IS_SOURCE_TREATED_IND='Y') \u2014 context only",
+      "expectedTreatmentReason": "NON_TARGETED_TREATMENT_ONLY"
     },
     {
       "caseId": "NEG-02",
-      "category": "clean_or_retreated_negative",
+      "category": "multi_hop_hidden_positive",
       "pwsid": "MD0130002",
       "systemName": "HOWARD COUNTY D.P.W. DISTRIBUTION",
       "state": "MD",
       "pop": 286158,
       "question": "Should residents of HOWARD COUNTY D.P.W. DISTRIBUTION (MD0130002) be warned of an untreated upstream violation?",
-      "expectedTier": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
-      "expectedSubStatus": "RETREATED",
+      "expectedTier": "UPSTREAM_UNTREATED",
+      "expectedSubStatus": "RESOLVED",
       "expectedHasLocalWells": false,
       "expectedMinHops": 1,
-      "notes": "Re-treated downstream (IS_SOURCE_TREATED_IND='Y') \u2014 context only"
+      "notes": "Re-treated downstream (IS_SOURCE_TREATED_IND='Y') \u2014 context only",
+      "expectedTreatmentReason": "SELLER_TREATED_FLAG_NO_LOCAL_TP"
     },
     {
       "caseId": "NEG-03",
@@ -249,10 +252,11 @@
       "pop": 52326,
       "question": "Should residents of CITY OF GALVESTON (TX0840003) be warned of an untreated upstream violation?",
       "expectedTier": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
-      "expectedSubStatus": "RETREATED",
+      "expectedSubStatus": "TARGETED_TREATMENT",
       "expectedHasLocalWells": true,
       "expectedMinHops": 1,
-      "notes": "Re-treated downstream (IS_SOURCE_TREATED_IND='Y') \u2014 context only"
+      "notes": "Re-treated downstream (IS_SOURCE_TREATED_IND='Y') \u2014 context only",
+      "expectedTreatmentReason": "TARGETED_TREATMENT"
     },
     {
       "caseId": "NEG-04",
@@ -263,10 +267,11 @@
       "pop": 46324,
       "question": "Should residents of MEDINA CO/NORTHWEST PWS (OH5201903) be warned of an untreated upstream violation?",
       "expectedTier": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
-      "expectedSubStatus": "RETREATED",
+      "expectedSubStatus": "TARGETED_TREATMENT",
       "expectedHasLocalWells": false,
       "expectedMinHops": 2,
-      "notes": "Re-treated downstream (IS_SOURCE_TREATED_IND='Y') \u2014 context only"
+      "notes": "Re-treated downstream (IS_SOURCE_TREATED_IND='Y') \u2014 context only",
+      "expectedTreatmentReason": "TARGETED_TREATMENT"
     },
     {
       "caseId": "NEG-05",
@@ -277,10 +282,11 @@
       "pop": 43190,
       "question": "Should residents of CITY OF FRIENDSWOOD (TX0840002) be warned of an untreated upstream violation?",
       "expectedTier": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
-      "expectedSubStatus": "RETREATED",
+      "expectedSubStatus": "TARGETED_TREATMENT",
       "expectedHasLocalWells": true,
       "expectedMinHops": 1,
-      "notes": "Re-treated downstream (IS_SOURCE_TREATED_IND='Y') \u2014 context only"
+      "notes": "Re-treated downstream (IS_SOURCE_TREATED_IND='Y') \u2014 context only",
+      "expectedTreatmentReason": "TARGETED_TREATMENT"
     },
     {
       "caseId": "NEG-06",
@@ -354,73 +360,78 @@
     },
     {
       "caseId": "TRAP-01",
-      "category": "unknown_or_supplemental_trap",
+      "category": "multi_hop_hidden_positive",
       "pwsid": "SC0820002",
       "systemName": "BCWSA SANGAREE W/D (0820002)",
       "state": "SC",
       "pop": 95345,
       "question": "Does EPA data prove whether BCWSA SANGAREE W/D (0820002) (SC0820002) re-treats upstream water?",
-      "expectedTier": "UNKNOWN",
-      "expectedSubStatus": "UPSTREAM_TREATMENT_UNKNOWN",
+      "expectedTier": "UPSTREAM_UNTREATED",
+      "expectedSubStatus": "RESOLVED",
       "expectedHasLocalWells": false,
       "expectedMinHops": 1,
-      "notes": "EPA IS_SOURCE_TREATED_IND is blank \u2014 must report UNKNOWN"
+      "notes": "EPA IS_SOURCE_TREATED_IND is blank \u2014 must report UNKNOWN",
+      "expectedTreatmentReason": "BLANK_FLAG_ZERO_LOCAL_TP"
     },
     {
       "caseId": "TRAP-02",
-      "category": "unknown_or_supplemental_trap",
+      "category": "clean_or_retreated_negative",
       "pwsid": "SC1010002",
       "systemName": "MT PLEASANT WATERWORKS (SC1010002)",
       "state": "SC",
       "pop": 91500,
       "question": "Does EPA data prove whether MT PLEASANT WATERWORKS (SC1010002) (SC1010002) re-treats upstream water?",
-      "expectedTier": "UNKNOWN",
-      "expectedSubStatus": "UPSTREAM_TREATMENT_UNKNOWN",
+      "expectedTier": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
+      "expectedSubStatus": "TARGETED_TREATMENT",
       "expectedHasLocalWells": true,
       "expectedMinHops": 1,
-      "notes": "EPA IS_SOURCE_TREATED_IND is blank \u2014 must report UNKNOWN"
+      "notes": "EPA IS_SOURCE_TREATED_IND is blank \u2014 must report UNKNOWN",
+      "expectedTreatmentReason": "TARGETED_TREATMENT"
     },
     {
       "caseId": "TRAP-03",
-      "category": "unknown_or_supplemental_trap",
+      "category": "clean_or_retreated_negative",
       "pwsid": "OH4701803",
       "systemName": "RURAL LORAIN CO. WATER A",
       "state": "OH",
       "pop": 73125,
       "question": "Does EPA data prove whether RURAL LORAIN CO. WATER A (OH4701803) re-treats upstream water?",
-      "expectedTier": "UNKNOWN",
-      "expectedSubStatus": "UPSTREAM_TREATMENT_UNKNOWN",
+      "expectedTier": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
+      "expectedSubStatus": "TARGETED_TREATMENT",
       "expectedHasLocalWells": false,
       "expectedMinHops": 1,
-      "notes": "EPA IS_SOURCE_TREATED_IND is blank \u2014 must report UNKNOWN"
+      "notes": "EPA IS_SOURCE_TREATED_IND is blank \u2014 must report UNKNOWN",
+      "expectedTreatmentReason": "TARGETED_TREATMENT"
     },
     {
       "caseId": "TRAP-04",
-      "category": "unknown_or_supplemental_trap",
+      "category": "clean_or_retreated_negative",
       "pwsid": "NJ0251001",
       "systemName": "RIDGEWOOD WATER",
       "state": "NJ",
       "pop": 61700,
       "question": "Does EPA data prove whether RIDGEWOOD WATER (NJ0251001) re-treats upstream water?",
-      "expectedTier": "UNKNOWN",
-      "expectedSubStatus": "UPSTREAM_TREATMENT_UNKNOWN",
+      "expectedTier": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL",
+      "expectedSubStatus": "TARGETED_TREATMENT",
       "expectedHasLocalWells": true,
       "expectedMinHops": 1,
-      "notes": "EPA IS_SOURCE_TREATED_IND is blank \u2014 must report UNKNOWN"
+      "notes": "EPA IS_SOURCE_TREATED_IND is blank \u2014 must report UNKNOWN",
+      "expectedTreatmentReason": "TARGETED_TREATMENT"
     },
     {
       "caseId": "TRAP-05",
-      "category": "unknown_or_supplemental_trap",
+      "category": "multi_hop_hidden_positive",
       "pwsid": "PA1090078",
       "systemName": "AQUA PA BENSALEM",
       "state": "PA",
       "pop": 59001,
       "question": "Does EPA data prove whether AQUA PA BENSALEM (PA1090078) re-treats upstream water?",
-      "expectedTier": "UNKNOWN",
-      "expectedSubStatus": "UPSTREAM_TREATMENT_UNKNOWN",
+      "expectedTier": "UPSTREAM_UNTREATED",
+      "expectedSubStatus": "RESOLVED",
       "expectedHasLocalWells": false,
       "expectedMinHops": 1,
-      "notes": "EPA IS_SOURCE_TREATED_IND is blank \u2014 must report UNKNOWN"
+      "notes": "EPA IS_SOURCE_TREATED_IND is blank \u2014 must report UNKNOWN",
+      "expectedTreatmentReason": "BLANK_FLAG_ZERO_LOCAL_TP"
     },
     {
       "caseId": "TRAP-06",

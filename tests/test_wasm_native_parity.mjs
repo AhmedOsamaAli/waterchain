@@ -200,13 +200,29 @@ for (const chk of checks) {
   }
 }
 
-// High-level production worker API parity checks
+// High-level production worker API parity checks (including real EPA sdwis.treatment chemistry!)
 const trMapleton = runTraceQuery(db, "IL1430500");
-if (trMapleton.verdict.tier !== "UNKNOWN" || trMapleton.verdict.subStatus !== "UPSTREAM_TREATMENT_UNKNOWN") {
+if (trMapleton.verdict.tier !== "UPSTREAM_RETREATED_OR_SUPPLEMENTAL" || trMapleton.verdict.subStatus !== "TARGETED_TREATMENT") {
   diffCount++;
-  console.error("MISMATCH in production runTraceQuery(IL1430500):", trMapleton.verdict);
+  console.error("MISMATCH in production runTraceQuery(IL1430500 Orthophosphate -> TARGETED_TREATMENT):", trMapleton.verdict);
 } else {
-  console.log("PASS [Production runTraceQuery IL1430500 ['N','U'] -> UNKNOWN]");
+  console.log("PASS [Production runTraceQuery IL1430500 Orthophosphate vs LCR -> TARGETED_TREATMENT]");
+}
+
+const trHoward = runTraceQuery(db, "MD0130002");
+if (trHoward.verdict.tier !== "UPSTREAM_UNTREATED" || trHoward.verdict.treatmentReason !== "SELLER_TREATED_FLAG_NO_LOCAL_TP") {
+  diffCount++;
+  console.error("MISMATCH in production runTraceQuery(MD0130002 false-Y trap):", trHoward.verdict);
+} else {
+  console.log("PASS [Production runTraceQuery MD0130002 false-Y (tpCount=0) -> SELLER_TREATED_FLAG_NO_LOCAL_TP]");
+}
+
+const trFtDrum = runTraceQuery(db, "NY2212214");
+if (trFtDrum.verdict.tier !== "UPSTREAM_UNTREATED" || trFtDrum.verdict.treatmentReason !== "NON_TARGETED_TREATMENT_ONLY") {
+  diffCount++;
+  console.error("MISMATCH in production runTraceQuery(NY2212214 UV/Cl vs HAA5):", trFtDrum.verdict);
+} else {
+  console.log("PASS [Production runTraceQuery NY2212214 UV+Chlorine vs HAA5 -> NON_TARGETED_TREATMENT_ONLY]");
 }
 
 const outGlwa = runOutageQuery(db, "MI0002838");
@@ -305,29 +321,42 @@ if (hbChandler.insideCount <= 0 || hbChandler.totalDownstreamCount !== 0 || hbCh
   console.log(`PASS [Production runHazardBoxQuery zero-downstream Chandler: inBox=${hbChandler.insideCount}, down=0]`);
 }
 
-// FULL 35-CASE Python trace_system() <-> Production Browser JS runTraceQuery() Cross-Parity Check!
+// FULL 85-CASE (eval/cases.json + eval/scientific_cases.json) Python trace_system() <-> Browser JS runTraceQuery() Cross-Parity Check!
 const pyBin = process.platform === "win32" ? "python" : "python3";
 const pyScript = `
 import json
 from pathlib import Path
 from waterchain.verdict import trace_system
-suite = json.loads(Path("eval/cases.json").read_text(encoding="utf-8"))
+seen = set()
+cases = []
+for fn in ("eval/cases.json", "eval/scientific_cases.json"):
+    p = Path(fn)
+    if not p.exists():
+        continue
+    suite = json.loads(p.read_text(encoding="utf-8"))
+    for c in suite["cases"]:
+        if c.get("taskType") or c.get("category") in ("spof_outage", "geospatial_hazard_box"):
+            continue
+        if c["pwsid"] in seen:
+            continue
+        seen.add(c["pwsid"])
+        cases.append((c["caseId"], c["pwsid"]))
 out = []
-for c in suite["cases"]:
-    if c["category"] in ("multi_hop_hidden_positive", "clean_or_retreated_negative", "unknown_or_supplemental_trap"):
-        tr = trace_system(c["pwsid"])
-        pidx = tr["verdict"].get("primaryChainIndex")
-        p_up = tr["upstreamChains"][pidx]["upstreamId"] if pidx is not None and pidx < len(tr["upstreamChains"]) else None
-        out.append({
-            "caseId": c["caseId"],
-            "pwsid": c["pwsid"],
-            "tier": tr["verdict"]["tier"],
-            "subStatus": tr["verdict"]["subStatus"],
-            "primaryChainUpstreamId": p_up,
-            "tapTemporal": [(t["contaminantCode"], t["samplingEndDate"], t["temporalStatus"]) for t in tr["tapSamples"]],
-            "directViolIds": [v["violationId"] for v in tr["directViolations"]],
-            "chainViolIds": [[v["violationId"] for v in ch["violations"]] for ch in tr["upstreamChains"]],
-        })
+for cid, pid in cases:
+    tr = trace_system(pid)
+    pidx = tr["verdict"].get("primaryChainIndex")
+    p_up = tr["upstreamChains"][pidx]["upstreamId"] if pidx is not None and pidx < len(tr["upstreamChains"]) else None
+    out.append({
+        "caseId": cid,
+        "pwsid": pid,
+        "tier": tr["verdict"]["tier"],
+        "subStatus": tr["verdict"]["subStatus"],
+        "treatmentReason": tr["verdict"].get("treatmentReason"),
+        "primaryChainUpstreamId": p_up,
+        "tapTemporal": [(t["contaminantCode"], t["samplingEndDate"], t["temporalStatus"]) for t in tr["tapSamples"]],
+        "directViolIds": [v["violationId"] for v in tr["directViolations"]],
+        "chainViolIds": [[v["violationId"] for v in ch["violations"]] for ch in tr["upstreamChains"]],
+    })
 print(json.dumps(out))
 `;
 const pyCross = JSON.parse(
@@ -346,6 +375,7 @@ for (const exp of pyCross) {
   const got = {
     tier: js.verdict.tier,
     subStatus: js.verdict.subStatus,
+    treatmentReason: js.verdict.treatmentReason,
     primaryChainUpstreamId: pUp,
     tapTemporal: js.tapSamples.map((t) => [t.contaminantCode, t.samplingEndDate, t.temporalStatus]),
     directViolIds: js.directViolations.map((v) => v.violationId),
@@ -354,6 +384,7 @@ for (const exp of pyCross) {
   const want = {
     tier: exp.tier,
     subStatus: exp.subStatus,
+    treatmentReason: exp.treatmentReason,
     primaryChainUpstreamId: exp.primaryChainUpstreamId,
     tapTemporal: exp.tapTemporal,
     directViolIds: exp.directViolIds,
@@ -366,8 +397,8 @@ for (const exp of pyCross) {
   }
 }
 if (crossDiffs === 0) {
-  console.log(`PASS [35/35 Full Python trace_system() <-> Browser JS runTraceQuery() Cross-Parity: 0 diffs!]`);
+  console.log(`PASS [${pyCross.length}/${pyCross.length} Full Python trace_system() <-> Browser JS runTraceQuery() Cross-Parity (incl. treatmentReason): 0 diffs!]`);
 }
 
-console.log(JSON.stringify({ parityChecks: checks.length + 8 + pyCross.length, diffCount }));
+console.log(JSON.stringify({ parityChecks: checks.length + 10 + pyCross.length, diffCount }));
 if (diffCount !== 0) process.exit(1);

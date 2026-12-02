@@ -1049,11 +1049,11 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
       if (b.isEmpty() || cameraFitToken === lastFitTokenRef.current) return;
       lastFitTokenRef.current = cameraFitToken;
       const isMobile = window.innerWidth <= 820;
-      const rightPad = isMobile ? 42 : window.innerWidth > 900 ? 445 : 385;
-      const topPad = isMobile ? 165 : 135;
+      const rightPad = isMobile ? 54 : window.innerWidth > 900 ? 445 : 385;
+      const topPad = isMobile ? 225 : 140;
       const bottomPad = isMobile ? 270 : 155;
       map.fitBounds(b, {
-        padding: { top: topPad, bottom: bottomPad, left: isMobile ? 84 : 95, right: rightPad },
+        padding: { top: topPad, bottom: bottomPad, left: isMobile ? 64 : 95, right: rightPad },
         maxZoom: 10.6,
         duration: 700,
       });
@@ -1334,15 +1334,17 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
 
     // Graph Mode: render steel-cased pressurized pipes + bespoke architectural icons for every hop
     if (primaryChain) {
+      const verdictIsMitigated = trace.verdict.tier === "UPSTREAM_RETREATED_OR_SUPPLEMENTAL";
       let seenTreatedY = false;
       for (let i = 0; i < chainNodes.length - 1; i++) {
         const a = coordMap.get(chainNodes[i].id);
         const b = coordMap.get(chainNodes[i + 1].id);
         if (!a || !b) continue;
         const pipeMeta = primaryChain.chainPipes[i];
-        if (pipeMeta?.buyerTreated === "Y") seenTreatedY = true;
-        // Once ANY hop <= i records downstream re-treatment ('Y'), all subsequent hops inherit emerald re-treated coloring!
-        const isRetreated = seenTreatedY || !primaryChain.isPurePurchasedChain;
+        if (verdictIsMitigated && pipeMeta?.buyerTreated === "Y") seenTreatedY = true;
+        // Only paint pipes emerald-green when downstream treatment genuinely mitigates the upstream violation!
+        const isRetreated =
+          (verdictIsMitigated && (seenTreatedY || !primaryChain.isPurePurchasedChain || trace.verdict.subStatus === "TARGETED_TREATMENT"));
         const hasUpstreamViol = primaryChain.violations.length > 0;
         const pipeColor = !hasUpstreamViol
           ? "#0F6FB8"

@@ -35,8 +35,12 @@ def _eval_verdict_on_conn(conn, pwsid: str) -> Tuple[str, str]:
             RETURN w.id AS id, w.name AS name, w.primarySource AS primarySource,
                    w.hasLocalWells AS hasLocalWells, w.localWellCount AS localWellCount,
                    w.tpCount AS tpCount,
+                   w.treatmentObjectives AS treatmentObjectives,
+                   w.treatmentProcessCodes AS treatmentProcessCodes,
+                   w.treatmentProcesses AS treatmentProcesses,
                    collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
-                     violationId: v.violationId, isOpen: v.isOpen, status: v.status, beginDate: v.beginDate
+                     violationId: v.violationId, contaminantCode: v.contaminantCode,
+                     contaminant: v.contaminant, isOpen: v.isOpen, status: v.status, beginDate: v.beginDate
                    } END) AS directViolations
             """,
             {"pwsid": pwsid},
@@ -62,10 +66,16 @@ def _eval_verdict_on_conn(conn, pwsid: str) -> Tuple[str, str]:
             OPTIONAL MATCH (src)-[:HAS_VIOLATION]->(v:Violation)
             RETURN length(p) AS hops, isPurePurchasedChain,
                    src.id AS upstreamId, src.name AS upstreamName,
-                   [n IN orderedNodes | {id: n.id, name: n.name}] AS chainNodes,
+                   [n IN orderedNodes | {
+                     id: n.id, name: n.name, tpCount: n.tpCount,
+                     treatmentObjectives: n.treatmentObjectives,
+                     treatmentProcessCodes: n.treatmentProcessCodes,
+                     treatmentProcesses: n.treatmentProcesses
+                   }] AS chainNodes,
                    [r IN orderedRels | r.buyerTreated] AS pipeTreatedFlags,
                    collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
-                     violationId: v.violationId, isOpen: v.isOpen, status: v.status, beginDate: v.beginDate
+                     violationId: v.violationId, contaminantCode: v.contaminantCode,
+                     contaminant: v.contaminant, isOpen: v.isOpen, status: v.status, beginDate: v.beginDate
                    } END) AS violations
             """,
             {"pwsid": pwsid},
@@ -192,8 +202,12 @@ def verify_and_minimize_witness(out_rl: Path, pwsid: str) -> Dict[str, Any]:
         RETURN w.id AS id, w.name AS name, w.primarySource AS primarySource,
                w.hasLocalWells AS hasLocalWells, w.localWellCount AS localWellCount,
                w.tpCount AS tpCount,
+               w.treatmentObjectives AS treatmentObjectives,
+               w.treatmentProcessCodes AS treatmentProcessCodes,
+               w.treatmentProcesses AS treatmentProcesses,
                collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
-                 violationId: v.violationId, isOpen: v.isOpen, status: v.status, beginDate: v.beginDate
+                 violationId: v.violationId, contaminantCode: v.contaminantCode,
+                 contaminant: v.contaminant, isOpen: v.isOpen, status: v.status, beginDate: v.beginDate
                } END) AS directViolations
         """,
         db_path=out_rl,
@@ -214,10 +228,16 @@ def verify_and_minimize_witness(out_rl: Path, pwsid: str) -> Dict[str, Any]:
         OPTIONAL MATCH (src)-[:HAS_VIOLATION]->(v:Violation)
         RETURN length(p) AS hops, isPurePurchasedChain,
                src.id AS upstreamId, src.name AS upstreamName,
-               [n IN orderedNodes | {id: n.id, name: n.name}] AS chainNodes,
+               [n IN orderedNodes | {
+                 id: n.id, name: n.name, tpCount: n.tpCount,
+                 treatmentObjectives: n.treatmentObjectives,
+                 treatmentProcessCodes: n.treatmentProcessCodes,
+                 treatmentProcesses: n.treatmentProcesses
+               }] AS chainNodes,
                [r IN orderedRels | r.buyerTreated] AS pipeTreatedFlags,
                collect(DISTINCT CASE WHEN v IS NULL THEN NULL ELSE {
-                 violationId: v.violationId, isOpen: v.isOpen, status: v.status, beginDate: v.beginDate
+                 violationId: v.violationId, contaminantCode: v.contaminantCode,
+                 contaminant: v.contaminant, isOpen: v.isOpen, status: v.status, beginDate: v.beginDate
                } END) AS violations
         ORDER BY hops ASC, src.id ASC
         """,
@@ -303,7 +323,10 @@ def export_witness_rl(
                w.officePhone AS officePhone, w.country AS country,
                w.lat AS lat, w.lon AS lon, w.geoSource AS geoSource,
                w.servedCities AS servedCities, w.servedZips AS servedZips,
-               w.intakeNames AS intakeNames
+               w.intakeNames AS intakeNames,
+               w.treatmentObjectives AS treatmentObjectives,
+               w.treatmentProcessCodes AS treatmentProcessCodes,
+               w.treatmentProcesses AS treatmentProcesses
         """,
         db_path=db_path,
         params={"ids": sub_ids},
@@ -433,6 +456,7 @@ def export_witness_rl(
                         "tpCount:int", "serviceAreas:string", "officePhone:string", "country:string",
                         "lat:float", "lon:float", "geoSource:string", "servedCities:string",
                         "servedZips:string", "intakeNames:string",
+                        "treatmentObjectives:string", "treatmentProcessCodes:string", "treatmentProcesses:string",
                     ],
                     (
                         [
@@ -443,6 +467,7 @@ def export_witness_rl(
                             _s(s["serviceAreas"]), _s(s["officePhone"]), _s(s["country"]),
                             _s(s["lat"]), _s(s["lon"]), _s(s["geoSource"]),
                             _s(s["servedCities"]), _s(s["servedZips"]), _s(s["intakeNames"]),
+                            _s(s["treatmentObjectives"]), _s(s["treatmentProcessCodes"]), _s(s["treatmentProcesses"]),
                         ]
                         for s in systems
                     ),

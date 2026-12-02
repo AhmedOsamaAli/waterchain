@@ -55,14 +55,19 @@ export const CypherDrawer: React.FC<CypherDrawerProps> = ({
 
   return (
     <footer className="relate-bar">
-      <div className="relate-head" onClick={() => setOpen((v) => !v)}>
+      <button
+        type="button"
+        className="relate-head"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+      >
         <span className="relate-head-status" title={workerStatus.message}>
           <span style={{ color: dotColor }}>●</span>{" "}
-          <strong>Relate WASM v1.2</strong> · {workerStatus.message}{" "}
+          <strong>Relate WASM</strong> · {workerStatus.message}{" "}
           <span style={{ color: "#8DA2B5" }}>· {liveMs} ms</span>
         </span>
         <span className="relate-head-action">{open ? "Hide Cypher ▼" : "Live Cypher ▲"}</span>
-      </div>
+      </button>
       {open && (
         <div className="relate-drawer">
           <div className="cypher-editor-wrap">

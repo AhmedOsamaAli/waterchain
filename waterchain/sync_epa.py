@@ -109,9 +109,14 @@ def parse_envirofacts_violations(
     }
 
 
+_PWSID_RE = re.compile(r"^[A-Z0-9]{5,12}$")
+
+
 def fetch_live_epa_violations(pwsid: str, timeout: int = 20) -> Dict[str, Any]:
     """Pull live violation records for `pwsid` from keyless EPA Envirofacts API."""
     pid = pwsid.strip().upper()
+    if not _PWSID_RE.match(pid):
+        raise ValueError(f"Invalid US EPA PWSID format: '{pwsid}'")
     url = f"https://data.epa.gov/efservice/VIOLATION/PWSID/{pid}/JSON"
     req = urllib.request.Request(url, headers={"User-Agent": "WaterChain/1.0"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:

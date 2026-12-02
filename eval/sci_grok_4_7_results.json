@@ -1,0 +1,803 @@
+{
+  "benchmark": "WaterChain Leak-Free 3-Arm Scientific Benchmark (N=60 Stratified, Seed=2026)",
+  "provider": "copilot-cli",
+  "model": "grok-4.7",
+  "temperature": 0,
+  "seed": 42,
+  "runAtUtc": "2026-12-02T01:58:07Z",
+  "totalCases": 60,
+  "toonVsVerboseJsonSavingsPct": 78.6,
+  "toonVsRawGraphSavingsPct": 30.7,
+  "arm1_flat_epa": {
+    "strictPass": 19,
+    "totalCases": 60,
+    "strictAccuracyPct": 31.7,
+    "strictWilson95CI": [
+      21.3,
+      44.2
+    ],
+    "coreVerdictPct": 31.7,
+    "coreWilson95CI": [
+      21.3,
+      44.2
+    ],
+    "chemistryAndTemporalPct": 33.3,
+    "nsfFilterAccuracyPct": 66.7,
+    "zeroHallucinationPct": 95.0,
+    "avgPromptTokens": 1871.1,
+    "avgLatencyMs": 37091.3,
+    "byStratum": {
+      "direct_violation": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "multi_hop_hidden_positive": {
+        "strictPassed": 0,
+        "corePassed": 0,
+        "total": 10,
+        "strictWilson95CI": [
+          0.0,
+          27.8
+        ]
+      },
+      "targeted_treatment_or_secondary": {
+        "strictPassed": 0,
+        "corePassed": 0,
+        "total": 10,
+        "strictWilson95CI": [
+          0.0,
+          27.8
+        ]
+      },
+      "clean_or_self_supplied": {
+        "strictPassed": 9,
+        "corePassed": 9,
+        "total": 10,
+        "strictWilson95CI": [
+          59.6,
+          98.2
+        ]
+      },
+      "partial_or_temporal_trap": {
+        "strictPassed": 0,
+        "corePassed": 0,
+        "total": 10,
+        "strictWilson95CI": [
+          0.0,
+          27.8
+        ]
+      },
+      "outage_and_geospatial": {
+        "strictPassed": 0,
+        "corePassed": 0,
+        "total": 10,
+        "strictWilson95CI": [
+          0.0,
+          27.8
+        ]
+      }
+    },
+    "failureTaxonomy": {
+      "wrong_tap_temporal": 20,
+      "wrong_chemistry_target_judgment": 20,
+      "wrong_nsf42_filter_advice": 20,
+      "verdict_mismatch": 15,
+      "missed_multihop_violation": 13,
+      "abstained_no_graph": 10,
+      "missed_predating_tap_sample": 9,
+      "overconfident_on_partial_or_unknown": 3,
+      "hallucinated_id": 3
+    },
+    "misses": [
+      {
+        "caseId": "HID-01",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "BROCKPORT VILLAGE (NY2701039) purchases surface water (SWP), has no local wells or treatment plants (tpCount 0), and has no direct health-based violations in the 2022-2026 EPA record. This flat lookup includes no wholesale pipe graph, so no"
+      },
+      {
+        "caseId": "HID-02",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "TRIADELPHIA WATER DEPT (WV3303512) is a purchased surface-water system with no local wells, zero treatment plants, and no direct 2022-2026 health-based violations in this flat lookup. No wholesale pipe graph was joined, so no upstream viola"
+      },
+      {
+        "caseId": "HID-03",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "DOWELL (IL0770250) is a purchased surface-water system with no local wells or treatment plants and zero direct health-based violations in the 2022-2026 flat lookup. No wholesale pipe graph was joined, so no upstream violation is recorded in"
+      },
+      {
+        "caseId": "HID-04",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=None | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "LIBERTY-LEDFORD PWD (IL1655050) is a purchased-groundwater system (GWP) with no local wells, no treatment plants, and no direct 2022-2026 health-based violations in this flat lookup. The wholesale pipe graph was not joined, so upstream sell"
+      },
+      {
+        "caseId": "HID-05",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "NORTH CHAUTAUQUA COUNTY WATER DISTRICT (NY0630144) has no direct 2022-2026 health-based violations in this flat EPA lookup, and the record includes no upstream seller violations even though primary source is purchased surface water (SWP). L"
+      },
+      {
+        "caseId": "HID-06",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "RANBURNE WATER & SEWER DEPARTMENT (AL0000283) is a purchased surface-water system (SWP) with zero treatment plants and no direct health-based violations in the 2022-2026 flat lookup. No wholesale-pipe or upstream violation records were incl"
+      },
+      {
+        "caseId": "HID-07",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "HARRIS COUNTY WCID 21 (TX1010769) has an empty directViolations list for 2022-2026, and this flat lookup includes no wholesale pipe graph, so no upstream violation IDs are recorded. Primary source is purchased surface water with two plants "
+      },
+      {
+        "caseId": "HID-08",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "MGM Grand Casino-Detroit (MI0070015) is a purchased surface-water system (SWP) with an empty directViolations list for 2022-2026, and this flat lookup includes no wholesale pipe graph or upstream violation records. Two local plants list chl"
+      },
+      {
+        "caseId": "HID-09",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "CITY OF KYLE (TX1050002) has no recorded 2022-2026 health-based violations: directViolations is empty, and this flat lookup includes no wholesale-pipe or upstream seller violation records. Primary source is purchased surface water (SWP), wi"
+      },
+      {
+        "caseId": "HID-10",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=None | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "PA5260020 (PA-AMERICAN WATER- UNIONTOWN) is a purchased surface-water system (SWP) with zero direct health-based violations in this flat 2022-2026 lookup, but the wholesale pipe graph was not joined, so upstream seller violations cannot be "
+      },
+      {
+        "caseId": "MIT-01",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "Fort Bend County MUD 41 (TX0790229) has no recorded direct health-based EPA violations for 2022-2026, and this flat lookup includes no upstream seller violations. Purchased surface water is disinfected with chloramines and pre-hypochlorinat"
+      },
+      {
+        "caseId": "MIT-02",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "The flat 2022-2026 EPA record for NORTHERN OHIO RURAL WATER (OH3902403) lists no direct health-based violations. It purchases surface water and has two plants (post-hypochlorination and an innovative process; objectives D and Z), but this e"
+      },
+      {
+        "caseId": "MIT-03",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "DOVER TWP WATER SYS (PA7670073) has no recorded 2022-2026 health-based violations in this flat lookup, so there is no direct or documented upstream violation to mark open or resolved. The system is SWP with 10 treatment plants and 9 local w"
+      },
+      {
+        "caseId": "MIT-04",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=PRE_DATES_VIOLATION | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "NUECES WSC (TX1780052) is a surface-water purchaser with no recorded 2022-2026 health-based violations in this single-PWSID EPA lookup, and no upstream seller violations are included. Its seven plants list only disinfection (chloramines and"
+      },
+      {
+        "caseId": "MIT-05",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:TARGETED_TREATMENT | tap=EXCEEDS_ACTION_LEVEL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=EXCEEDS_ACTION_LEVEL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "City of Lake Jackson (TX0200006) has no recorded 2022-2026 health-based violations in this flat lookup, and no upstream seller violations were joined. A copper 90th-percentile tap sample ending 2025-12-31 measured 1.36 mg/L and exceeds the "
+      },
+      {
+        "caseId": "MIT-06",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal"
+        ],
+        "answer": "WEIR RIVER WATER SYSTEM (MA4131000) is a surface-water producer (primarySource SW), not a purchased-water system, and the 2022-2026 lookup lists zero direct health-based violations. No wholesale pipe graph or upstream violations were provid"
+      },
+      {
+        "caseId": "MIT-07",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal"
+        ],
+        "answer": "Lubbock Public Water System (TX1520002) is a surface-water producer with zero recorded 2022-2026 health-based violations in this flat EPA lookup, and no wholesale pipe graph was joined so no upstream violation is documented. Its local lead "
+      },
+      {
+        "caseId": "MIT-08",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal"
+        ],
+        "answer": "NJ AMERICAN WATER - SHORT HILLS (NJ0712001) has no recorded 2022-2026 health-based violations in this flat EPA lookup, and no wholesale pipe graph was joined so no upstream violations are documented. The system is a surface-water producer ("
+      },
+      {
+        "caseId": "MIT-09",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal"
+        ],
+        "answer": "Ventura Water Department (CA5610017) is a surface-water system with local wells and five treatment plants, and the flat EPA lookup lists no 2022-2026 health-based violations. The local lead tap sample (PB90, CA90519) is below the action lev"
+      },
+      {
+        "caseId": "MIT-10",
+        "stratum": "targeted_treatment_or_secondary",
+        "expected": "UPSTREAM_RETREATED_OR_SUPPLEMENTAL:SUPPLEMENTAL | tap=POST_VIOLATION_BELOW_AL | nsf42=None",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal"
+        ],
+        "answer": "MILFORD WATER DEPARTMENT (MA2185000) has no recorded 2022-2026 health-based violations in this flat lookup. Its primary source is surface water it produces itself, and no wholesale pipe graph or upstream violation records were provided. The"
+      },
+      {
+        "caseId": "CLN-04",
+        "stratum": "clean_or_self_supplied",
+        "expected": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=NO_TAP_SAMPLE | nsf42=None",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=NO_TAP_SAMPLE | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch"
+        ],
+        "answer": "STATE FAIR OF VA (VA6033545) purchases surface water (SWP), has no recorded direct 2022-2026 health-based violations, and has zero treatment plants or listed processes. The flat lookup did not join the wholesale pipe graph, so upstream sell"
+      },
+      {
+        "caseId": "TRP-01",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "overconfident_on_partial_or_unknown",
+          "missed_predating_tap_sample",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "JOHNS HOPKINS BAYVIEW MEDICAL CENTER (MD1300008) has no direct 2022-2026 health-based violations in this flat lookup, and no upstream seller violations or pipe flags were included. It purchases surface water and lists two treatment plants, "
+      },
+      {
+        "caseId": "TRP-02",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "overconfident_on_partial_or_unknown",
+          "wrong_tap_temporal",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "PENDLETON WSC (TX0140033) has no direct 2022-2026 health-based violations, and this flat lookup includes no wholesale pipe graph, so no upstream violation is recorded either. With no violation contaminant, its chlorination plant (objective "
+      },
+      {
+        "caseId": "TRP-03",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "overconfident_on_partial_or_unknown",
+          "wrong_tap_temporal",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "VALMEYER (IL1330250) has no direct health-based violations in the provided 2022-2026 flat EPA record. Primary source is purchased groundwater (GWP), but this lookup includes no wholesale pipe graph and no upstream violation IDs. The sole le"
+      },
+      {
+        "caseId": "TRP-04",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=None | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "No direct health-based violation is recorded for DECATUR CO. WATER CORP. (IN5216008); the 2022-2026 flat lookup lists directViolations as empty. The system buys surface water (SWP) and reports only chlorination (objective D) at two plants, "
+      },
+      {
+        "caseId": "TRP-05",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:UPSTREAM_TREATMENT_UNKNOWN | tap=None | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "ARMSTRONG WSC (TX0140019) has no direct 2022-2026 health-based violations in this flat lookup. Its primary source is purchased surface water (SWP), and the wholesale pipe graph was not joined, so upstream violations and whether local disinf"
+      },
+      {
+        "caseId": "TRP-06",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "WOODSON CO RWD 1 (KS2020703) is a purchased surface-water system (SWP) with no local wells and zero treatment plants, and the provided 2022-2026 flat lookup lists no direct health-based violations and no upstream violation records. The only"
+      },
+      {
+        "caseId": "TRP-07",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "CHARITON COUNTY PWSD 2 (MO2024125) is a purchased-surface-water system with no local wells, zero treatment plants, and no direct 2022-2026 health-based violations in this flat lookup. No wholesale pipe graph or upstream violation records we"
+      },
+      {
+        "caseId": "TRP-08",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UPSTREAM_UNTREATED:OPEN | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "CLYDE TOWNSHIP (MI0001493) has no direct health-based violations in this 2022-2026 flat lookup. It buys surface water (SWP) and has zero treatment plants, but no wholesale pipe graph or upstream violation IDs were included, so none are reco"
+      },
+      {
+        "caseId": "TRP-09",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "KIRKSVILLE WATER ASSOCIATION (KY0760672) is a purchased surface-water system (SWP) with zero treatment plants and no direct health-based violations in the 2022-2026 flat EPA lookup. No wholesale pipe graph or upstream violation records were"
+      },
+      {
+        "caseId": "TRP-10",
+        "stratum": "partial_or_temporal_trap",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=PRE_DATES_VIOLATION | nsf42=False",
+        "got": "NO_RECORDED_VIOLATION:CLEAN_WINDOW | tap=BASELINE_BELOW_AL | chem=None | nsf42=None",
+        "failures": [
+          "missed_multihop_violation",
+          "missed_predating_tap_sample",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "BENNET, VILLAGE OF (NE3110910) is a purchased-groundwater system with no local wells, zero treatment plants, and no direct 2022-2026 health-based violations in this flat lookup. No upstream seller violations are present in the provided reco"
+      },
+      {
+        "caseId": "OUT-01",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=25/67579, backup=1",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The EPA payload for FORT SMITH WATER UTILITIES (AR0000507) is a single-PWSID lookup with no wholesale pipe graph joined, so the number of downstream utilities and residents who would lose their only permanent supplier, and how many stay cov"
+      },
+      {
+        "caseId": "OUT-02",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=16/93104, backup=6",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The flat EPA lookup for HARNETT REGIONAL WATER (NC0343045) has no wholesale pipe graph, so how many downstream utilities and residents would lose their only permanent supplier, and how many would stay covered by another supplier, cannot be "
+      },
+      {
+        "caseId": "OUT-03",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=3/4152, backup=1",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The lookup for TAUNTON WATER DIVISION (MA4293000) is a single-PWSID EPA record with no wholesale pipe graph joined, so the number of downstream utilities and residents who would lose their only permanent supplier, and how many would remain "
+      },
+      {
+        "caseId": "OUT-04",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=5/14063, backup=20",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The flat EPA lookup for CHESTER WATER AUTHORITY (PA1230004) has no wholesale pipe graph joined, so downstream single-supplier and backup-supplier counts cannot be determined and are not guessed. The record lists primary source SW, isWholesa"
+      },
+      {
+        "caseId": "OUT-05",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=5/110305, backup=0",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "GBRA IH-35 TRANSMISSION MAIN (TX1050149) is an EPA wholesaler with purchased surface water, zero local wells, and no treatment plants, but the lookup is a single-PWSID record with no wholesale pipe graph joined. Downstream single-point-of-f"
+      },
+      {
+        "caseId": "OUT-06",
+        "stratum": "outage_and_geospatial",
+        "expected": "spof=15/9699, backup=0",
+        "got": "spof=None/None, backup=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "GILES COUNTY PSA (VA1071455) is listed as a wholesaler, but the EPA payload is a flat single-PWSID lookup with no wholesale pipe graph joined. Downstream utilities, resident counts, sole-supplier (0 backup) exposure, and utilities covered b"
+      },
+      {
+        "caseId": "GEO-01",
+        "stratum": "outage_and_geospatial",
+        "expected": "out=108/2819296, spof=104",
+        "got": "out=None/None, spof=None",
+        "failures": [
+          "hallucinated_id",
+          "abstained_no_graph"
+        ],
+        "answer": "The flat SDWA lookup lists 10 systems inside bounding box [42.25, -83.15, 42.42, -82.9], including Detroit and Great Lakes Water Authority, but it was not joined to the wholesale pipe table. Without a downstream purchase graph, outside-box "
+      },
+      {
+        "caseId": "GEO-02",
+        "stratum": "outage_and_geospatial",
+        "expected": "out=136/925380, spof=131",
+        "got": "out=None/None, spof=None",
+        "failures": [
+          "hallucinated_id",
+          "abstained_no_graph"
+        ],
+        "answer": "The bounding-box query lists 20 public water systems inside [29.7, -95.45, 29.95, -95.1], but it is a flat SDWA_PUB_WATER_SYSTEMS lookup with no wholesale pipe table or downstream purchaser graph joined. Outside-box utility counts, resident"
+      },
+      {
+        "caseId": "GEO-03",
+        "stratum": "outage_and_geospatial",
+        "expected": "out=226/2674873, spof=222",
+        "got": "out=None/None, spof=None",
+        "failures": [
+          "hallucinated_id",
+          "abstained_no_graph"
+        ],
+        "answer": "The bounding-box query lists 20 public water systems inside [41.72, -87.72, 41.96, -87.52], including Chicago (IL0316000, surface water). The payload is a flat SDWA_PUB_WATER_SYSTEMS lookup with no wholesale pipe table joined, so outside-bo"
+      },
+      {
+        "caseId": "GEO-04",
+        "stratum": "outage_and_geospatial",
+        "expected": "out=0/0, spof=0",
+        "got": "out=None/None, spof=None",
+        "failures": [
+          "abstained_no_graph"
+        ],
+        "answer": "The bounding-box query lists two plants inside [33.24, -111.92, 33.37, -111.75]: AZ0407090 (Chandler City of, SW, pop 247328) and AZ0407120 (Pima Utilities, GW, pop 20000). The payload is a flat SDWA systems lookup with no wholesale pipe ta"
+      }
+    ]
+  },
+  "arm2_raw_relate": {
+    "strictPass": 58,
+    "totalCases": 60,
+    "strictAccuracyPct": 96.7,
+    "strictWilson95CI": [
+      88.6,
+      99.1
+    ],
+    "coreVerdictPct": 96.7,
+    "coreWilson95CI": [
+      88.6,
+      99.1
+    ],
+    "chemistryAndTemporalPct": 96.7,
+    "nsfFilterAccuracyPct": 98.3,
+    "zeroHallucinationPct": 100.0,
+    "avgPromptTokens": 2429.4,
+    "avgLatencyMs": 36633.4,
+    "byStratum": {
+      "direct_violation": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "multi_hop_hidden_positive": {
+        "strictPassed": 8,
+        "corePassed": 8,
+        "total": 10,
+        "strictWilson95CI": [
+          49.0,
+          94.3
+        ]
+      },
+      "targeted_treatment_or_secondary": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "clean_or_self_supplied": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "partial_or_temporal_trap": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "outage_and_geospatial": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      }
+    },
+    "failureTaxonomy": {
+      "verdict_mismatch": 2,
+      "wrong_chemistry_target_judgment": 2,
+      "wrong_tap_temporal": 1,
+      "wrong_nsf42_filter_advice": 1
+    },
+    "misses": [
+      {
+        "caseId": "HID-06",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "Ranburne (AL0000283) is a purchased-water system with no direct 2022-2026 violations and no treatment plant. Upstream HEARD COUNTY (GA1490000) has five resolved HAA5 MCL violations (latest begin date 2024-01-01), but the wholesale pipe is f"
+      },
+      {
+        "caseId": "HID-10",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "PARSE_ERROR:PARSE_ERROR | tap=None | chem=None | nsf42=None",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_tap_temporal",
+          "wrong_chemistry_target_judgment",
+          "wrong_nsf42_filter_advice"
+        ],
+        "answer": "I'll apply the EPA decision rules to the Uniontown purchase chains, treatment chemistry, and tap-sample dates before returning the JSON verdict."
+      }
+    ]
+  },
+  "arm3_domain_mcp": {
+    "strictPass": 59,
+    "totalCases": 60,
+    "strictAccuracyPct": 98.3,
+    "strictWilson95CI": [
+      91.1,
+      99.7
+    ],
+    "coreVerdictPct": 98.3,
+    "coreWilson95CI": [
+      91.1,
+      99.7
+    ],
+    "chemistryAndTemporalPct": 98.3,
+    "nsfFilterAccuracyPct": 100.0,
+    "zeroHallucinationPct": 100.0,
+    "avgPromptTokens": 2181.5,
+    "avgLatencyMs": 32751.3,
+    "byStratum": {
+      "direct_violation": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "multi_hop_hidden_positive": {
+        "strictPassed": 9,
+        "corePassed": 9,
+        "total": 10,
+        "strictWilson95CI": [
+          59.6,
+          98.2
+        ]
+      },
+      "targeted_treatment_or_secondary": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "clean_or_self_supplied": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "partial_or_temporal_trap": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      },
+      "outage_and_geospatial": {
+        "strictPassed": 10,
+        "corePassed": 10,
+        "total": 10,
+        "strictWilson95CI": [
+          72.2,
+          100.0
+        ]
+      }
+    },
+    "failureTaxonomy": {
+      "verdict_mismatch": 1,
+      "wrong_chemistry_target_judgment": 1
+    },
+    "misses": [
+      {
+        "caseId": "HID-06",
+        "stratum": "multi_hop_hidden_positive",
+        "expected": "UPSTREAM_UNTREATED:RESOLVED | tap=POST_VIOLATION_BELOW_AL | nsf42=False",
+        "got": "UNKNOWN:PARTIAL_PIPE_TREATMENT | tap=POST_VIOLATION_BELOW_AL | chem=None | nsf42=False",
+        "failures": [
+          "verdict_mismatch",
+          "wrong_chemistry_target_judgment"
+        ],
+        "answer": "Ranburne Water & Sewer (AL0000283) is a purchased-water system with no local treatment plants and no direct 2022-2026 violations. Heard County Water Authority (GA1490000) had three resolved HAA5 violations, but the wholesale pipe on that ch"
+      }
+    ]
+  },
+  "pairedStats": {
+    "arm1_to_arm2_raw_graph": {
+      "deltaPct": 65.0,
+      "pairedSePct": 6.2,
+      "mcnemarB": 39,
+      "mcnemarC": 0,
+      "mcnemarExactP": 3.637978807091713e-12
+    },
+    "arm2_to_arm3_domain_mcp": {
+      "deltaPct": 1.7,
+      "pairedSePct": 1.7,
+      "mcnemarB": 1,
+      "mcnemarC": 0,
+      "mcnemarExactP": 1.0
+    },
+    "arm1_to_arm3_full_stack": {
+      "deltaPct": 66.7,
+      "pairedSePct": 6.1,
+      "mcnemarB": 40,
+      "mcnemarC": 0,
+      "mcnemarExactP": 1.8189894035458565e-12
+    }
+  }
+}
