@@ -21,8 +21,7 @@ jobs:
       - name: Install Relate CLI v1.5.0
         run: |
           mkdir -p .cache
-          curl -fsSL https://github.com/relatedb/relate/releases/download/v1.5.0/relate-v1.5.0-x86_64-unknown-linux-gnu.tar.gz -o /tmp/relate.tar.gz
-          tar -xzf /tmp/relate.tar.gz -C .cache
+          curl -fsSL https://github.com/relatedb/relate/releases/download/v1.5.0/relate-linux-amd64 -o .cache/relate
           chmod +x .cache/relate
           .cache/relate --version
 
@@ -31,8 +30,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,mcp,fast]"
 
-      - name: Run independent BFS parity, CLI, and read-only MCP tests
+      - name: Run independent BFS parity, EPA chemistry/PFAS, security, CLI, and read-only MCP tests
         run: pytest -v
+
+      - name: Run 40-case deterministic graph eval
+        run: python eval/run_eval.py
 
       - name: Install web dependencies & build production bundle
         working-directory: web

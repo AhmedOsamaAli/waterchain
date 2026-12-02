@@ -1,38 +1,51 @@
 import type { TraceResult } from "../types";
+import { buildActionPlan } from "./recommendations";
 
 export function buildUtilityEmail(trace: TraceResult): { subject: string; body: string; mailtoHref: string } {
   const t = trace.target;
-  const topChain = trace.upstreamChains.find((c) => c.violations.length > 0);
-  let subject = `Request for latest Consumer Confidence Report — ${t.name} (${t.id})`;
-  let body = `Hello ${t.name} Water Department,\n\nCould you please share the most recent annual Consumer Confidence Report (CCR) and tap-water test results for ${t.name} (${t.id})?\n\nThank you.`;
+  const pIdx = trace.verdict.primaryChainIndex;
+  const topChain =
+    (pIdx != null && trace.upstreamChains[pIdx]?.violations?.length ? trace.upstreamChains[pIdx] : null) ||
+    trace.upstreamChains.find((c) => c.violations.length > 0);
+  const pfasNote =
+    t.pfasAbove2024Mcl && t.pfasSummary
+      ? `\n\nSeparately, EPA UCMR 5 records list ${t.pfasSummary} (above EPA's April 2024 final PFAS MCL). What PFAS treatment timeline is planned ahead of 2029?`
+      : "";
+  let subject = pfasNote
+    ? `PFAS & Consumer Confidence Report inquiry — ${t.name} (${t.id})`
+    : `Request for latest Consumer Confidence Report — ${t.name} (${t.id})`;
+  let body = `Hello ${t.name} Water Department,\n\nCould you please share the most recent annual Consumer Confidence Report (CCR) and tap-water test results for ${t.name} (${t.id})?${pfasNote}\n\nThank you.`;
 
-  if (topChain) {
+  if (trace.verdict.tier === "DIRECT_VIOLATION" && trace.directViolations.length > 0) {
+    const v = trace.directViolations[0];
+    const statusPhrase = v.isOpen
+      ? "currently marked OPEN/UNADDRESSED in EPA records"
+      : `marked Resolved by regulators (RTC: ${v.rtcDate || "on file"})`;
+    subject = `${v.isOpen ? "Active" : "Follow-up on Resolved"} EPA Violation ${v.violationId} (${v.contaminant}) — ${t.name} (${t.id})`;
+    body =
+      `Hello ${t.name} Water Department,\n\n` +
+      `Public EPA SDWA records (${trace.submissionQuarter}) list Violation ID ${v.violationId} ` +
+      `(${v.contaminant}, begin date ${v.beginDate}), which is ${statusPhrase} for ${t.name} (${t.id}).\n\n` +
+      `Could you share ${v.isOpen ? "whether any active advisory applies and your current remediation timeline" : `the latest post-resolution sampling results confirming ${v.contaminant} remains below EPA limits`}, plus your current Consumer Confidence Report?${pfasNote}\n\nThank you.`;
+  } else if (topChain) {
     const v = topChain.violations[0];
     const route = topChain.chainNodes.map((n) => `${n.name} (${n.id})`).join(" -> ");
-    subject = `Water quality & latest tap test inquiry — ${t.name} (${t.id})`;
+    const statusPhrase = v.isOpen ? "currently OPEN/UNADDRESSED" : `marked Resolved (RTC: ${v.rtcDate || "on file"})`;
+    subject = `Water quality & latest ${v.contaminant} test inquiry — ${t.name} (${t.id})`;
     body =
       `Hello ${t.name} Water Department,\n\n` +
       `I reviewed official US EPA SDWA public records (${trace.submissionQuarter}). ` +
       `EPA facility records trace a wholesale water connection along:\n  ${route}\n\n` +
       `Upstream supplier ${topChain.upstreamName} (${topChain.upstreamId}) has EPA Violation ID ${v.violationId} ` +
-      `(${v.contaminant}, ${v.category}, begin date ${v.beginDate}, status: ${v.status}` +
-      `${v.rtcDate ? `, RTC: ${v.rtcDate}` : ""}).\n\n` +
+      `(${v.contaminant}, ${v.category}, begin date ${v.beginDate}, ${statusPhrase}).\n\n` +
       `Official EPA verification links:\n` +
       `- Local EPA ECHO Report: https://echo.epa.gov/detailed-facility-report?fid=${t.id}\n` +
       `- Upstream Violations JSON: https://data.epa.gov/efservice/VIOLATION/PWSID/${topChain.upstreamId}/JSON\n\n` +
       `Could you please share:\n` +
-      `1. The latest local tap-water test result for ${v.contaminant} in ${t.name} (${t.id})?\n` +
-      `2. Whether ${t.name} applies additional treatment to purchased water from this connection?\n` +
-      `3. A copy or link to the latest Consumer Confidence Report (CCR)?\n\n` +
+      `1. ${v.isOpen ? `Whether any active advisory applies and the latest local tap reading for ${v.contaminant}` : `The latest post-cleanup local tap-water test result for ${v.contaminant} in ${t.name} (${t.id})`}?\n` +
+      `2. Whether ${t.name} applies treatment specifically targeting ${v.contaminant} on purchased water from this connection?\n` +
+      `3. A copy or link to the latest Consumer Confidence Report (CCR)?${pfasNote}\n\n` +
       `Thank you for your time.`;
-  } else if (trace.directViolations.length > 0) {
-    const v = trace.directViolations[0];
-    subject = `Follow-up on EPA Violation ${v.violationId} (${v.contaminant}) — ${t.name} (${t.id})`;
-    body =
-      `Hello ${t.name} Water Department,\n\n` +
-      `Public EPA SDWA records (${trace.submissionQuarter}) list Violation ID ${v.violationId} ` +
-      `(${v.contaminant}, ${v.beginDate}, status: ${v.status}) for ${t.name} (${t.id}).\n\n` +
-      `Could you share the latest follow-up sampling results and current Consumer Confidence Report?\n\nThank you.`;
   }
 
   return {
@@ -55,6 +68,7 @@ export function buildMarkdownEvidenceReport(trace: TraceResult): string {
   const t = trace.target;
   const v = trace.verdict;
   const email = buildUtilityEmail(trace);
+  const actionPlan = buildActionPlan(trace);
   const lines = [
     `# WaterChain Verified Evidence Report — ${t.name} (${t.id})`,
     "",
@@ -68,6 +82,10 @@ export function buildMarkdownEvidenceReport(trace: TraceResult): string {
     "",
     "## Summary",
     v.summary,
+    "",
+    `## Recommended Resident Actions (${actionPlan.statusTag})`,
+    `**${actionPlan.headline}**`,
+    ...actionPlan.steps.map((s) => `- ${s}`),
     "",
   ];
   if (v.caveats.length) {
@@ -128,6 +146,7 @@ export function openPrintableEvidenceReport(trace: TraceResult) {
   const t = trace.target;
   const v = trace.verdict;
   const email = buildUtilityEmail(trace);
+  const actionPlan = buildActionPlan(trace);
   const badgeColor = v.severity === "alert" ? "#C43225" : v.severity === "amber" ? "#B4690E" : "#187D52";
 
   const chainsHtml = trace.upstreamChains
@@ -192,6 +211,7 @@ export function openPrintableEvidenceReport(trace: TraceResult) {
   <div class="meta">${esc(t.city)}, ${esc(t.state)} ${esc(t.zip)} · Population Served: ${t.pop.toLocaleString()} · Primary Source: ${esc(t.primarySource)} · Office Phone: ${esc(t.officePhone || "Not listed")}</div>
   <div class="badge">${esc(v.tier)} · ${esc(v.label)}</div>
   <p>${esc(v.summary)}</p>
+  <div class="box"><strong>Recommended Actions (${esc(actionPlan.statusTag)}): ${esc(actionPlan.headline)}</strong><ul>${actionPlan.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>
   ${v.caveats.length ? `<div class="box"><strong>Scientific Honesty &amp; Caveats</strong><ul>${v.caveats.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>` : ""}
   ${directHtml}
   <h2>Verified Multi-Hop Supply Chain</h2>

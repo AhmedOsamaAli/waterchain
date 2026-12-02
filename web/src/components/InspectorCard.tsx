@@ -31,6 +31,7 @@ import {
   downloadBlob,
   openPrintableEvidenceReport,
 } from "../lib/evidenceReport";
+import { buildActionPlan, PFAS_FILTER_ROWS } from "../lib/recommendations";
 import {
   formatFacilityType,
   formatPrimarySource,
@@ -584,6 +585,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
   const clampedIdx = Math.min(selectedStationIdx, chainNodes.length - 1);
   const selectedNode = chainNodes[clampedIdx];
   const email = buildUtilityEmail(trace);
+  const actionPlan = buildActionPlan(trace);
 
   // Build visual threshold ruler from real primary violation (normalizing UG/L <-> mg/L!)
   const topViol = primaryChain?.violations[0] || trace.directViolations[0] || null;
@@ -591,18 +593,15 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
   // Deduplicate filter recommendations (works first, then what does NOT fix!)
   // Prioritize filters for the primary unmitigated contaminant (`topViol.contaminant`) so mixed
   // chemical + microbial histories never display contradictory Boil vs Don't-Boil advice together.
-  // For re-treated/supplemental context-only systems, do NOT show urgent filter alarms.
-  const showFilterCards =
-    verdict.tier === "DIRECT_VIOLATION" ||
-    verdict.tier === "UPSTREAM_UNTREATED" ||
-    verdict.tier === "UNKNOWN";
+  // Respects status-aware actionPlan: e.g. NEVER shows "Boil Water" for a RESOLVED past microbial notice,
+  // and ALWAYS shows PFAS-specific NSF-53/NSF-58 guidance when EPA UCMR 5 PFAS exceeds EPA's 2024 MCL!
   const primaryContamName = (topViol?.contaminant || "").toLowerCase();
   const primaryOnlyFilters = primaryContamName
     ? filterGuidance.filter((fg) => (fg.contaminant || "").toLowerCase() === primaryContamName)
     : [];
   const orderedFilters = primaryOnlyFilters.length > 0 ? primaryOnlyFilters : filterGuidance;
   const seenFilters = new Set<string>();
-  const uniqFilters = showFilterCards
+  const uniqFilters = actionPlan.showViolationFilters
     ? orderedFilters.filter((fg) => {
         const k = `${fg.filterId}:${fg.works}`;
         if (seenFilters.has(k)) return false;
@@ -612,6 +611,84 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
     : [];
   const effectiveFilters = uniqFilters.filter((f) => f.works).slice(0, 2);
   const ineffectiveFilters = uniqFilters.filter((f) => !f.works).slice(0, 2);
+
+  const displayEffectiveFilters =
+    effectiveFilters.length > 0
+      ? effectiveFilters
+      : actionPlan.showPfasFilters
+        ? PFAS_FILTER_ROWS.filter((f) => f.works)
+        : [];
+  const displayIneffectiveFilters =
+    effectiveFilters.length > 0
+      ? ineffectiveFilters
+      : actionPlan.showPfasFilters
+        ? PFAS_FILTER_ROWS.filter((f) => !f.works)
+        : [];
+
+  const renderActionGuidance = (prefix: string) => {
+    const badgeTone =
+      actionPlan.urgency === "urgent" ? "alert" : actionPlan.urgency === "advisory" ? "amber" : "safe";
+    return (
+      <>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 5,
+            padding: "8px 10px",
+            borderRadius: 8,
+            background:
+              actionPlan.urgency === "urgent"
+                ? "#FFF5F4"
+                : actionPlan.urgency === "advisory"
+                  ? "#FFF9EE"
+                  : "#F1F9F4",
+            border:
+              actionPlan.urgency === "urgent"
+                ? "1px solid #F2C4BE"
+                : actionPlan.urgency === "advisory"
+                  ? "1px solid #EBD1A0"
+                  : "1px solid #C6E6D2",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            <strong style={{ fontSize: 12.5, color: "var(--ink)" }}>{actionPlan.headline}</strong>
+            <span className={`status-pill ${badgeTone}`}>{actionPlan.statusTag}</span>
+          </div>
+          <ul style={{ margin: "2px 0 0 16px", padding: 0, fontSize: 12, lineHeight: 1.45, color: "var(--ink-2)" }}>
+            {actionPlan.steps.map((st, idx) => (
+              <li key={`${prefix}-step-${idx}`} style={{ marginBottom: 3 }}>
+                {st}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {displayEffectiveFilters.length > 0 && (
+          <div className="filter-list">
+            {displayEffectiveFilters.map((f) => (
+              <div className="filter-row" key={`${prefix}-${f.filterId}-y`}>
+                <span className="act-icon safe" style={{ width: 20, height: 20 }}>
+                  <FilterCartridgeIcon size={13} />
+                </span>
+                <div>
+                  <span className="filter-badge yes">WORKS</span>{" "}
+                  <strong>{f.filterName}</strong> — {f.note}
+                </div>
+              </div>
+            ))}
+            {displayIneffectiveFilters.map((f) => (
+              <div className="filter-row no" key={`${prefix}-${f.filterId}-n`}>
+                <span className="filter-badge no">NOT EFFECTIVE</span>
+                <div>
+                  <strong>{f.filterName}:</strong> {f.note}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  };
   let gaugeTitle = "Supply-Chain Compliance Window (2022–2026)";
   let gaugeValue = verdict.tier === "NO_RECORDED_VIOLATION" ? "0 VIOLATIONS" : verdict.subStatus;
   let gaugePct = verdict.severity === "safe" ? 100 : 88;
@@ -813,44 +890,13 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
                 {renderEpaContextNotices()}
               </div>
 
-              {/* Actionable Next Steps + NSF Filter Matrix */}
+              {/* Actionable Next Steps + Status-Aware NSF Filter Matrix */}
               <div className="action-strip">
                 <div className="sec-cap">
                   <span>What You Should Do</span>
-                  <span>Contaminant-Specific NSF/ANSI Guidance</span>
+                  <span>Status- &amp; Contaminant-Specific Guidance</span>
                 </div>
-                {effectiveFilters.length > 0 ? (
-                  <div className="filter-list">
-                    {effectiveFilters.map((f) => (
-                      <div className="filter-row" key={`fr-${f.filterId}-y`}>
-                        <span className="act-icon safe" style={{ width: 22, height: 22 }}>
-                          <FilterCartridgeIcon size={14} />
-                        </span>
-                        <div>
-                          <span className="filter-badge yes">WORKS</span> <strong>{f.filterName}</strong> — {f.note}
-                        </div>
-                      </div>
-                    ))}
-                    {ineffectiveFilters.map((f) => (
-                      <div className="filter-row no" key={`fr-${f.filterId}-n`}>
-                        <span className="filter-badge no">NOT EFFECTIVE</span>
-                        <div>
-                          <strong>{f.filterName}:</strong> {f.note}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="act-line">
-                    <span className="act-icon safe">
-                      <EvidenceSealIcon size={15} />
-                    </span>
-                    <div>
-                      <strong>No urgent extra home filter triggered</strong> by 2022–2026 EPA health violations. You can
-                      still request the latest annual Consumer Confidence Report below.
-                    </div>
-                  </div>
-                )}
+                {renderActionGuidance("fr")}
                 <div className="act-btns">
                   <a className="btn primary" href={email.mailtoHref}>
                     <MailIcon size={14} /> Draft Utility Inquiry Email
@@ -1246,46 +1292,14 @@ export const InspectorCard: React.FC<InspectorCardProps> = ({
           <p className="hero-lead">{verdict.summary}</p>
         </div>
 
-        {/* 2. PINNED AT TOP: What You Should Do + Exact NSF Filter Matrix + Verified Evidence Actions */}
+        {/* 2. PINNED AT TOP: Status-Aware What You Should Do + Exact NSF Filter Matrix + Verified Evidence Actions */}
         <div className="action-strip">
           <div className="sec-cap">
             <span>What You Should Do</span>
-            <span>Actionable &amp; Verifiable</span>
+            <span>Status- &amp; Contaminant-Specific</span>
           </div>
 
-          {effectiveFilters.length > 0 ? (
-            <div className="filter-list">
-              {effectiveFilters.map((f) => (
-                <div className="filter-row" key={`${f.filterId}-y`}>
-                  <span className="act-icon safe" style={{ width: 20, height: 20 }}>
-                    <FilterCartridgeIcon size={13} />
-                  </span>
-                  <div>
-                    <span className="filter-badge yes">WORKS</span>{" "}
-                    <strong>{f.filterName}</strong> — {f.note}
-                  </div>
-                </div>
-              ))}
-              {ineffectiveFilters.map((f) => (
-                <div className="filter-row no" key={`${f.filterId}-n`}>
-                  <span className="filter-badge no">NOT EFFECTIVE</span>
-                  <div>
-                    <strong>{f.filterName}:</strong> {f.note}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="act-line">
-              <span className="act-icon safe">
-                <EvidenceSealIcon size={15} />
-              </span>
-              <div>
-                <strong>No urgent extra home filter triggered</strong> by 2022–2026 EPA health violations. Request the
-                annual Consumer Confidence Report below for routine monitoring transparency.
-              </div>
-            </div>
-          )}
+          {renderActionGuidance("side")}
 
           <div className="act-btns">
             <a className="btn primary" href={email.mailtoHref}>

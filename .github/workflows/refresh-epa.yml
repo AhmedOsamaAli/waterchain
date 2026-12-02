@@ -24,22 +24,28 @@ jobs:
       - name: Install Relate CLI v1.5.0
         run: |
           mkdir -p .cache
-          curl -fsSL https://github.com/relatedb/relate/releases/download/v1.5.0/relate-v1.5.0-x86_64-unknown-linux-gnu.tar.gz -o /tmp/relate.tar.gz
-          tar -xzf /tmp/relate.tar.gz -C .cache
+          curl -fsSL https://github.com/relatedb/relate/releases/download/v1.5.0/relate-linux-amd64 -o .cache/relate
           chmod +x .cache/relate
+          .cache/relate --version
 
-      - name: Install package & rebuild graph from fresh EPA ECHO SDWA + Census Gazetteer
+      - name: Install package & fetch fresh official EPA SDWA, UCMR 5 PFAS, and sdwis.treatment data
         run: |
+          python -m pip install --upgrade pip
           pip install -e ".[dev,mcp,fast]"
+          python -m importers.build_ucmr5_cache --refresh
+          python -m importers.us_epa_sdwa --refresh
+          python -m importers.sync_sdwis_treatments
           python -m importers.us_epa_sdwa
           python -m importers.build_fast_seed
 
-      - name: Gate rebuild on independent BFS parity & CLI tests
-        run: pytest -v
-
-      - name: Gate rebuild on Native .rl <-> WASM parity
+      - name: Gate rebuild on independent BFS parity, chemistry/PFAS, security, CLI & eval tests
         run: |
-          cd web && npm ci && cd ..
+          pytest -v
+          python eval/run_eval.py
+
+      - name: Gate rebuild on Web build & Native .rl <-> Browser WASM parity (diffCount == 0)
+        run: |
+          cd web && npm ci && npm run build && cd ..
           node tests/test_wasm_native_parity.mjs
 
       - name: Commit updated graph artifacts if changed

@@ -16,7 +16,7 @@ FILTER_STANDARDS: List[Tuple[str, str, str, str, str]] = [
         "NSF/ANSI 53 Certified Activated Carbon",
         "NSF/ANSI 53",
         "Point-of-Use Carbon",
-        "Certified for health-based organic chemical reduction (TTHM, HAA5, VOCs, certain PFAS depending on product claim).",
+        "Certified for specific health-based contaminants (TTHM, HAA5, VOCs, chloramines, asbestos, or PFOA/PFOS — check exact product claim).",
     ),
     (
         "NSF-53-LEAD",
@@ -61,7 +61,12 @@ def classify_contaminant_group(code: str, name: str) -> str:
     u = (name or "").upper()
     c = (code or "").strip().upper()
 
-    if c in ("2950", "2456", "1009", "1011", "0999", "1006", "2920") or any(
+    if c in ("0999", "1006", "1008") or any(
+        k in u for k in ("CHLORAMINE", "CHLORINE DIOXIDE")
+    ) or u.strip() == "CHLORINE":
+        return "DISINFECTANT"
+
+    if c in ("2950", "2456", "1009", "1011", "2920", "0400") or any(
         k in u
         for k in (
             "TTHM",
@@ -72,11 +77,12 @@ def classify_contaminant_group(code: str, name: str) -> str:
             "BROMATE",
             "DISINFECTION",
             "CARBON, TOTAL",
-            "CHLORAMINE",
-            "CHLORINE",
         )
     ):
         return "DBP"
+
+    if c == "1094" or "ASBESTOS" in u:
+        return "ASBESTOS"
 
     if c in ("5000", "5200", "PB90", "CU90", "1030", "1022") or any(
         k in u for k in ("LEAD", "COPPER", "LCR")
@@ -87,10 +93,10 @@ def classify_contaminant_group(code: str, name: str) -> str:
         "0100",
         "0200",
         "0300",
-        "0400",
         "0700",
         "0800",
         "3000",
+        "3013",
         "3014",
         "3100",
         "8000",
@@ -153,6 +159,50 @@ def classify_contaminant_group(code: str, name: str) -> str:
 
 
 GROUP_RULES: Dict[str, List[Tuple[str, bool, str]]] = {
+    "DISINFECTANT": [
+        (
+            "NSF-53-CARBON",
+            True,
+            "Catalytic activated carbon certified to NSF/ANSI 53 reduces excess chlorine, chloramines, and chlorine dioxide residual.",
+        ),
+        (
+            "NSF-58-RO",
+            True,
+            "NSF/ANSI 58 Reverse Osmosis with a catalytic carbon pre-stage reduces excess disinfectant residual.",
+        ),
+        (
+            "NSF-42-PITCHER",
+            False,
+            "Basic NSF-42 pitchers reduce chlorine taste, but do NOT reliably remove chloramines unless explicitly certified.",
+        ),
+        (
+            "BOIL-WARNING",
+            False,
+            "Boiling does not reliably remove chloramines (unlike free chlorine) and is not a certified MRDL remedy.",
+        ),
+    ],
+    "ASBESTOS": [
+        (
+            "NSF-53-CARBON",
+            True,
+            "Use a sub-micron particulate/carbon block filter explicitly certified under NSF/ANSI 53 for Asbestos fiber reduction.",
+        ),
+        (
+            "NSF-58-RO",
+            True,
+            "NSF/ANSI 58 Reverse Osmosis removes microscopic asbestos fibers.",
+        ),
+        (
+            "NSF-42-PITCHER",
+            False,
+            "Basic NSF-42 taste pitchers do NOT capture microscopic asbestos fibers.",
+        ),
+        (
+            "BOIL-WARNING",
+            False,
+            "NEVER boil water to remove asbestos — boiling evaporates water and concentrates mineral fibers.",
+        ),
+    ],
     "DBP": [
         (
             "NSF-53-CARBON",

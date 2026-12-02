@@ -89,17 +89,19 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def ensure_cached(url: str, dest: Path) -> Path:
+def ensure_cached(url: str, dest: Path, *, force_refresh: bool = False) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists() and dest.stat().st_size > 0:
+    if not force_refresh and dest.exists() and dest.stat().st_size > 0:
         return dest
     req = urllib.request.Request(url, headers={"User-Agent": "WaterChain/1.0"})
-    with urllib.request.urlopen(req, timeout=180) as resp, dest.open("wb") as out:
+    tmp = dest.with_suffix(dest.suffix + ".tmp")
+    with urllib.request.urlopen(req, timeout=240) as resp, tmp.open("wb") as out:
         while True:
             chunk = resp.read(1 << 20)
             if not chunk:
                 break
             out.write(chunk)
+    tmp.replace(dest)
     return dest
 
 
@@ -358,10 +360,12 @@ class USEpaSdwaAdapter(CountryAdapter):
         output_rl: Path,
         wasm_bundle_out: Optional[Path] = None,
         manifest_out: Optional[Path] = None,
+        *,
+        force_refresh: bool = False,
     ) -> BuildResult:
         t0 = time.perf_counter()
 
-        sdwa_zip = ensure_cached(EPA_SDWA_URL, self.cache_dir / "SDWA.zip")
+        sdwa_zip = ensure_cached(EPA_SDWA_URL, self.cache_dir / "SDWA.zip", force_refresh=force_refresh)
         zcta_zip = ensure_cached(CENSUS_ZCTA_URL, self.cache_dir / "2024_Gaz_zcta_national.zip")
         place_zip = ensure_cached(CENSUS_PLACE_URL, self.cache_dir / "2024_Gaz_place_national.zip")
         county_zip = ensure_cached(CENSUS_COUNTY_URL, self.cache_dir / "2024_Gaz_counties_national.zip")
@@ -1729,6 +1733,7 @@ def main() -> None:
     )
     parser.add_argument("--out-manifest", type=Path, default=REPO_ROOT / "data" / "manifest.json")
     parser.add_argument("--cache-dir", type=Path, default=REPO_ROOT / ".cache")
+    parser.add_argument("--refresh", action="store_true", help="Force fresh re-download of EPA SDWA_latest_downloads.zip.")
     args = parser.parse_args()
 
     adapter = USEpaSdwaAdapter(cache_dir=args.cache_dir)
@@ -1736,6 +1741,7 @@ def main() -> None:
         output_rl=args.out_rl,
         wasm_bundle_out=args.out_wasm,
         manifest_out=args.out_manifest,
+        force_refresh=args.refresh,
     )
     print(json.dumps(res.extra, indent=2))
 

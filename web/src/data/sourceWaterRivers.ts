@@ -93,6 +93,69 @@ const KNOWN_SYSTEM_WATERSHEDS: Record<string, SourceWaterHighlight> = {
     waterBodyNames: ["Lake Erie", "Niagara River"],
     epaIntakeNames: ["STURGEON POINT WTP", "VAN DE WATER WTP"],
   },
+  WA5377050: {
+    displayLabel: "Cedar River & South Fork Tolt River (Seattle Public Utilities)",
+    sourceKind: "surface",
+    waterwayNames: ["Cedar River", "Tolt River", "South Fork Tolt River"],
+    waterBodyNames: ["Chester Morse Lake", "South Fork Tolt Reservoir", "Lake Youngs"],
+    epaIntakeNames: ["CEDAR RIVER", "TOLT RIVER"],
+  },
+  WA5386800: {
+    displayLabel: "Green River Watershed (Tacoma Water)",
+    sourceKind: "surface",
+    waterwayNames: ["Green River"],
+    waterBodyNames: ["Howard A. Hanson Reservoir", "Eagle Gorge Reservoir"],
+    epaIntakeNames: ["GREEN RIVER", "PRAIRIE SPRINGS"],
+  },
+  OR4100657: {
+    displayLabel: "Bull Run River Watershed (Portland Water Bureau)",
+    sourceKind: "surface",
+    waterwayNames: ["Bull Run River", "Sandy River"],
+    waterBodyNames: ["Bull Run Lake", "Bull Run Reservoir"],
+    epaIntakeNames: ["BULL RUN RIVER"],
+  },
+  NY7003493: {
+    displayLabel: "Catskill, Delaware & Croton Reservoir System (Kensico Reservoir)",
+    sourceKind: "surface",
+    waterwayNames: ["Croton River", "Esopus Creek", "Delaware River"],
+    waterBodyNames: ["Kensico Reservoir", "West Branch Reservoir", "New Croton Reservoir", "Ashokan Reservoir"],
+    epaIntakeNames: ["KENSICO RESERVOIR DEL18", "WEST BRANCH RESERVOIR"],
+  },
+  MA6000000: {
+    displayLabel: "Quabbin & Wachusett Reservoirs (MWRA)",
+    sourceKind: "surface",
+    waterwayNames: ["Swift River", "Nashua River"],
+    waterBodyNames: ["Quabbin Reservoir", "Wachusett Reservoir"],
+    epaIntakeNames: ["QUABBIN RESERVOIR", "RESERVOIR NO. 3"],
+  },
+  NV0000289: {
+    displayLabel: "Lake Mead / Colorado River (Southern Nevada Water Authority)",
+    sourceKind: "surface",
+    waterwayNames: ["Colorado River"],
+    waterBodyNames: ["Lake Mead"],
+    epaIntakeNames: ["SNWS INTAKE 3"],
+  },
+  WI2410100: {
+    displayLabel: "Lake Michigan (Milwaukee Water Works)",
+    sourceKind: "surface",
+    waterwayNames: ["Milwaukee River"],
+    waterBodyNames: ["Lake Michigan"],
+    epaIntakeNames: ["LAKE MICHIGAN INTAKE 1", "LAKE MICHIGAN INTAKE 2"],
+  },
+  OH1801212: {
+    displayLabel: "Lake Erie (Cleveland Public Water System)",
+    sourceKind: "surface",
+    waterwayNames: ["Cuyahoga River"],
+    waterBodyNames: ["Lake Erie"],
+    epaIntakeNames: ["BALDWIN", "CROWN", "GARRETT MORGAN", "NOTTINGHAM"],
+  },
+  CA3810701: {
+    displayLabel: "Hetch Hetchy, Calaveras & Crystal Springs Reservoirs (SF Regional)",
+    sourceKind: "surface",
+    waterwayNames: ["Tuolumne River", "Alameda Creek"],
+    waterBodyNames: ["Hetch Hetchy Reservoir", "Calaveras Reservoir", "Crystal Springs Reservoir", "San Antonio Reservoir"],
+    epaIntakeNames: ["CALAVERAS RESERVOIR", "HETCH HETCHY"],
+  },
 };
 
 // Nationwide major US rivers matched ONLY against verified surface-water intakes
@@ -146,6 +209,12 @@ const MAJOR_US_RIVERS: [RegExp, string][] = [
   [/\bMAUMEE\b/i, "Maumee River"],
   [/\bCUYAHOGA\b/i, "Cuyahoga River"],
   [/\bILLINOIS\s+RIVER\b/i, "Illinois River"],
+  [/\bCEDAR\s+RIVER\b/i, "Cedar River"],
+  [/\bTOLT\s+RIVER\b/i, "Tolt River"],
+  [/\bGREEN\s+RIVER\b/i, "Green River"],
+  [/\bBULL\s+RUN\s+RIVER\b/i, "Bull Run River"],
+  [/\bHURON\s+RIVER\b/i, "Huron River"],
+  [/\bTUOLUMNE\b/i, "Tuolumne River"],
 ];
 
 const MAJOR_US_LAKES: [RegExp, string][] = [
@@ -169,6 +238,14 @@ const MAJOR_US_LAKES: [RegExp, string][] = [
   [/\bLAVON\b/i, "Lavon Lake"],
   [/\bLEWISVILLE\b/i, "Lewisville Lake"],
   [/\bRAY\s+HUBBARD\b/i, "Lake Ray Hubbard"],
+  [/\bLAKE\s+PLEASANT\b/i, "Lake Pleasant"],
+  [/\bLAKE\s+TEXOMA\b/i, "Lake Texoma"],
+  [/\bQUABBIN\b/i, "Quabbin Reservoir"],
+  [/\bKENSICO\b/i, "Kensico Reservoir"],
+  [/\bCALAVERAS\b/i, "Calaveras Reservoir"],
+  [/\bPARDEE\b/i, "Pardee Reservoir"],
+  [/\bLAKE\s+SKINNER\b/i, "Lake Skinner"],
+  [/\bLAKE\s+HODGES\b/i, "Lake Hodges"],
 ];
 
 const RIVER_EXTRACT_RE =

@@ -369,3 +369,73 @@ def test_zero_assumption_ucmr5_pfas_emergency_backups_and_site_visits():
     assert counts["emergEdges"] >= 3000
     assert counts["sigDefSystems"] >= 4000
     assert counts["pfasAboveSystems"] >= 1400
+
+
+def test_status_aware_recommendations_and_puget_sound_ground_truth():
+    """Verify OPEN vs RESOLVED contaminant-specific guidance across all families + Kirkland/Bellevue/Redmond WA."""
+    from waterchain.recommendations import build_action_plan
+
+    base_target = {"id": "XX0000001", "name": "TEST UTILITY", "pfasTested": True, "pfasAbove2024Mcl": False, "pfasSummary": ""}
+
+    # 1. Microbial OPEN vs RESOLVED must NOT give generic identical boil advice!
+    micro_open = build_action_plan(
+        base_target,
+        {"tier": "DIRECT_VIOLATION", "subStatus": "OPEN", "primaryChainIndex": None},
+        [{"contaminantCode": "8000", "contaminant": "Revised Total Coliform Rule", "isOpen": True, "rtcDate": "", "hasSox": False}],
+        [],
+        [],
+    )
+    micro_res = build_action_plan(
+        base_target,
+        {"tier": "DIRECT_VIOLATION", "subStatus": "RESOLVED", "primaryChainIndex": None},
+        [{"contaminantCode": "8000", "contaminant": "Revised Total Coliform Rule", "isOpen": False, "rtcDate": "2024-06-30", "hasSox": True}],
+        [],
+        [],
+    )
+    assert micro_open["urgency"] == "urgent" and micro_open["showViolationFilters"] is True
+    assert "Boil-Water Advisory" in micro_open["headline"]
+    assert micro_res["urgency"] == "advisory" and micro_res["showViolationFilters"] is False
+    assert "Boiling Not Needed" in micro_res["headline"] and "2024-06-30" in micro_res["steps"][0]
+
+    # 2. Nitrate OPEN must carry explicit Infant Formula & NEVER boil warning!
+    nitrate_open = build_action_plan(
+        base_target,
+        {"tier": "DIRECT_VIOLATION", "subStatus": "OPEN", "primaryChainIndex": None},
+        [{"contaminantCode": "1040", "contaminant": "Nitrate", "isOpen": True, "rtcDate": "", "hasSox": False}],
+        [],
+        [],
+    )
+    assert nitrate_open["contaminantGroup"] == "NITRATE" and nitrate_open["urgency"] == "urgent"
+    assert "Infant Formula" in nitrate_open["headline"] and "NEVER boil" in " ".join(nitrate_open["steps"])
+
+    # 3. Asbestos & Disinfectants map to dedicated groups (zero generic fallback across all 36 DB contaminants!)
+    asb = build_action_plan(
+        base_target,
+        {"tier": "DIRECT_VIOLATION", "subStatus": "OPEN", "primaryChainIndex": None},
+        [{"contaminantCode": "1094", "contaminant": "Asbestos", "isOpen": True, "rtcDate": "", "hasSox": False}],
+        [],
+        [],
+    )
+    assert asb["contaminantGroup"] == "ASBESTOS" and "Asbestos" in asb["headline"]
+    chl = build_action_plan(
+        base_target,
+        {"tier": "DIRECT_VIOLATION", "subStatus": "OPEN", "primaryChainIndex": None},
+        [{"contaminantCode": "1006", "contaminant": "Chloramine", "isOpen": True, "rtcDate": "", "hasSox": False}],
+        [],
+        [],
+    )
+    assert chl["contaminantGroup"] == "DISINFECTANT" and "Catalytic Carbon" in chl["headline"]
+
+    # 4. CLEAN SDWA + PFAS > 2024 MCL (Miami-Dade FL4130871 & Redmond WA5371650) triggers PFAS filters, NEVER "No extra filter"!
+    tr_redmond = trace_system("WA5371650", db_path=DEFAULT_DB_PATH)
+    assert tr_redmond["actionPlan"]["showPfasFilters"] is True
+    assert tr_redmond["actionPlan"]["contaminantGroup"] == "PFAS"
+
+    # 5. Puget Sound real-world verification: Kirkland WA & Bellevue WA BOTH trace to Seattle Public Utilities (Cedar & Tolt Rivers)!
+    for pid in ("WA5342250", "WA5305575"):
+        tr = trace_system(pid, db_path=DEFAULT_DB_PATH)
+        pidx = tr["verdict"]["primaryChainIndex"]
+        assert pidx is not None
+        assert tr["upstreamChains"][pidx]["upstreamId"] == "WA5377050", f"{pid} did not select Seattle Public Utilities as primary origin!"
+        orig_intakes = tr["upstreamChains"][pidx]["chainNodes"][0].get("intakeNames") or ""
+        assert "CEDAR RIVER" in orig_intakes.upper() and "TOLT RIVER" in orig_intakes.upper()

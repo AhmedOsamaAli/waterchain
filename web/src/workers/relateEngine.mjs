@@ -342,6 +342,8 @@ export function annotateTapSamplesTemporally(tapSamples, directViolations, upstr
 }
 
 const DBP_CODES = new Set(["2950", "2456", "0400", "2920", "1009", "1011"]);
+const DISINFECTANT_CODES = new Set(["0999", "1006", "1008"]);
+const ASBESTOS_CODES = new Set(["1094"]);
 const MICROBIAL_CODES = new Set(["8000", "3014", "3000", "3013", "0200", "0300", "0700", "0800", "0100"]);
 const LEAD_COPPER_CODES = new Set(["5000", "5200", "1030", "1022", "PB90", "CU90"]);
 const RADIONUCLIDE_CODES = new Set(["4000", "4006", "4010", "4020", "4030", "4101"]);
@@ -352,6 +354,8 @@ const INORGANIC_CODES = new Set([
 
 const CHEM_TARGET_RULES = {
   dbp: [new Set(["B", "O"]), new Set(["100", "101", "102", "105", "110", "115", "120", "125", "341", "480", "640"])],
+  disinfectant: [new Set(["O", "B", "T"]), new Set(["120", "121", "125", "341", "640"])],
+  asbestos: [new Set(["P", "C"]), new Set(["345", "346", "347", "348", "349", "520", "640"])],
   microbial: [
     new Set(["D", "P"]),
     new Set(["345", "346", "347", "348", "349", "400", "401", "403", "420", "421", "423", "461", "540", "541", "543", "720"]),
@@ -365,6 +369,12 @@ const CHEM_TARGET_RULES = {
 export function classifyChemClass(code, name = "") {
   const c = String(code || "").trim().toUpperCase();
   const n = String(name || "").toUpperCase();
+  if (DISINFECTANT_CODES.has(c) || n.includes("CHLORAMINE") || n.includes("CHLORINE DIOXIDE") || n.trim() === "CHLORINE") {
+    return "disinfectant";
+  }
+  if (ASBESTOS_CODES.has(c) || n.includes("ASBESTOS")) {
+    return "asbestos";
+  }
   if (DBP_CODES.has(c) || ["TTHM", "TRIHALOMETHANE", "HAA5", "HALOACETIC", "DISINFECTION BYPRODUCT", "CHLORITE", "BROMATE", "CARBON, TOTAL"].some((k) => n.includes(k))) {
     return "dbp";
   }
@@ -420,6 +430,38 @@ export function assessDownstreamTreatment(target, ch, viols) {
     processNames: procNames.slice(0, 6),
     objectiveCodes: [...objs].sort(),
   };
+}
+
+function pickDefaultChainIndex(upstreamChains) {
+  if (!upstreamChains || upstreamChains.length === 0) return null;
+  const ownSources = new Set(["SW", "GW", "GU"]);
+  let bestIdx = 0;
+  let bestKey = null;
+  for (let idx = 0; idx < upstreamChains.length; idx++) {
+    const ch = upstreamChains[idx];
+    const nodes = ch.chainNodes || [];
+    const orig = nodes[0] || {};
+    const isOwn = ownSources.has(orig.primarySource) || Boolean(orig.intakeNames) ? 1 : 0;
+    const isPure = ch.isPurePurchasedChain ? 1 : 0;
+    const pop = Number(orig.pop || 0);
+    const hops = Number(ch.hops || 99);
+    const key = [isOwn, isPure, pop, -hops, -idx];
+    if (!bestKey) {
+      bestKey = key;
+      bestIdx = idx;
+    } else {
+      for (let k = 0; k < key.length; k++) {
+        if (key[k] !== bestKey[k]) {
+          if (key[k] > bestKey[k]) {
+            bestKey = key;
+            bestIdx = idx;
+          }
+          break;
+        }
+      }
+    }
+  }
+  return bestIdx;
 }
 
 export function classifyVerdict(target, directViolations, upstreamChains) {
@@ -518,7 +560,7 @@ export function classifyVerdict(target, directViolations, upstreamChains) {
           ? `${target.name} has ${directSorted.length} direct EPA health-based violation(s) (2022–2026), including ${openDirect.length} still open.`
           : `${target.name} has ${directSorted.length} direct EPA health-based violation(s) (2022–2026), all marked Resolved/Archived by regulators.`,
       caveats,
-      primaryChainIndex: upstreamChains.length > 0 ? 0 : null,
+      primaryChainIndex: pickDefaultChainIndex(upstreamChains),
     };
   }
 
@@ -679,7 +721,7 @@ export function classifyVerdict(target, directViolations, upstreamChains) {
     severity: "safe",
     summary: `No 2022–2026 health-based EPA violations were recorded for ${target.name} or its permanent upstream wholesale suppliers.`,
     caveats,
-    primaryChainIndex: upstreamChains.length > 0 ? 0 : null,
+    primaryChainIndex: pickDefaultChainIndex(upstreamChains),
   };
 }
 

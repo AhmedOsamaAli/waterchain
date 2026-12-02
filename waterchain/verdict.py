@@ -22,6 +22,8 @@ from waterchain.relate_runner import DEFAULT_DB_PATH, run_cypher
 PURCHASED_PRIMARY_SOURCES = {"SWP", "GWP", "GUP"}
 
 _DBP_CODES = {"2950", "2456", "0400", "2920", "1009", "1011"}
+_DISINFECTANT_CODES = {"0999", "1006", "1008"}
+_ASBESTOS_CODES = {"1094"}
 _MICROBIAL_CODES = {"8000", "3014", "3000", "3013", "0200", "0300", "0700", "0800", "0100"}
 _LEAD_COPPER_CODES = {"5000", "5200", "1030", "1022", "PB90", "CU90"}
 _RADIONUCLIDE_CODES = {"4000", "4006", "4010", "4020", "4030", "4101"}
@@ -32,6 +34,8 @@ _INORGANIC_CODES = {
 
 _CHEM_TARGET_RULES = {
     "dbp": ({"B", "O"}, {"100", "101", "102", "105", "110", "115", "120", "125", "341", "480", "640"}),
+    "disinfectant": ({"O", "B", "T"}, {"120", "121", "125", "341", "640"}),
+    "asbestos": ({"P", "C"}, {"345", "346", "347", "348", "349", "520", "640"}),
     "microbial": (
         {"D", "P"},
         {"345", "346", "347", "348", "349", "400", "401", "403", "420", "421", "423", "461", "540", "541", "543", "720"},
@@ -46,6 +50,10 @@ _CHEM_TARGET_RULES = {
 def classify_chem_class(code: str, name: str = "") -> str:
     c = str(code or "").strip().upper()
     n = str(name or "").upper()
+    if c in _DISINFECTANT_CODES or "CHLORAMINE" in n or "CHLORINE DIOXIDE" in n or n.strip() == "CHLORINE":
+        return "disinfectant"
+    if c in _ASBESTOS_CODES or "ASBESTOS" in n:
+        return "asbestos"
     if c in _DBP_CODES or any(k in n for k in ("TTHM", "TRIHALOMETHANE", "HAA5", "HALOACETIC", "DISINFECTION BYPRODUCT", "CHLORITE", "BROMATE", "CARBON, TOTAL")):
         return "dbp"
     if c in _MICROBIAL_CODES or any(k in n for k in ("COLIFORM", "E. COLI", "SURFACE WATER TREATMENT", "GROUNDWATER RULE", "TURBIDITY", "CRYPTOSPORIDIUM")):
@@ -181,6 +189,29 @@ def annotate_tap_samples_temporally(
     return out
 
 
+def _pick_default_chain_index(upstream_chains: List[Dict[str, Any]]) -> Optional[int]:
+    """Pick the best display chain when no upstream violation drives the verdict:
+    prefer a true origin producer (SW/GW/GU or named intakes) over a purchased relay,
+    breaking ties by highest origin population and fewest hops."""
+    if not upstream_chains:
+        return None
+    own_sources = {"SW", "GW", "GU"}
+    best_idx = 0
+    best_key = None
+    for idx, ch in enumerate(upstream_chains):
+        nodes = ch.get("chainNodes") or []
+        orig = nodes[0] if nodes else {}
+        is_own = 1 if (orig.get("primarySource") in own_sources or bool(orig.get("intakeNames"))) else 0
+        is_pure = 1 if ch.get("isPurePurchasedChain") else 0
+        pop = int(orig.get("pop") or 0)
+        hops = int(ch.get("hops") or 99)
+        key = (is_own, is_pure, pop, -hops, -idx)
+        if best_key is None or key > best_key:
+            best_key = key
+            best_idx = idx
+    return best_idx
+
+
 def classify_verdict(
     target: Dict[str, Any],
     direct_violations: List[Dict[str, Any]],
@@ -214,7 +245,7 @@ def classify_verdict(
             ),
             "caveats": caveats,
             "latestSyncUpdate": latest_sync,
-            "primaryChainIndex": 0 if upstream_chains else None,
+            "primaryChainIndex": _pick_default_chain_index(upstream_chains),
         }
 
     untreated_open: List[Tuple[int, Dict[str, Any], str, Dict[str, Any]]] = []
@@ -425,7 +456,7 @@ def classify_verdict(
         ),
         "caveats": caveats,
         "latestSyncUpdate": latest_sync,
-        "primaryChainIndex": 0 if upstream_chains else None,
+        "primaryChainIndex": _pick_default_chain_index(upstream_chains),
     }
 
 
@@ -831,6 +862,10 @@ def trace_system(pwsid: str, *, db_path: Path | str = DEFAULT_DB_PATH) -> Dict[s
 
     verdict = classify_verdict(target, direct_viols, upstream_chains, all_cleanup_updates)
 
+    from waterchain.recommendations import build_action_plan
+
+    action_plan = build_action_plan(target, verdict, direct_viols, upstream_chains, tap_samples)
+
     # 4. Build pre-filled utility inquiry email text
     inquiry = build_utility_inquiry(target, verdict, direct_viols, upstream_chains, tap_samples)
 
@@ -853,6 +888,7 @@ def trace_system(pwsid: str, *, db_path: Path | str = DEFAULT_DB_PATH) -> Dict[s
     return {
         "target": target,
         "verdict": verdict,
+        "actionPlan": action_plan,
         "directViolations": direct_viols,
         "upstreamChains": upstream_chains,
         "waterSources": water_sources,
@@ -874,15 +910,55 @@ def build_utility_inquiry(
     upstream_chains: List[Dict[str, Any]],
     tap_samples: List[Dict[str, Any]],
 ) -> Dict[str, str]:
-    """Generate a respectful, citation-backed resident inquiry email for the utility."""
+    """Generate a respectful, status-aware (OPEN vs RESOLVED + PFAS) citation-backed inquiry email."""
     name = target["name"]
     pid = target["id"]
-    top_chain = next((c for c in upstream_chains if c.get("violations")), None)
+    pidx = verdict.get("primaryChainIndex")
+    top_chain = (
+        upstream_chains[pidx]
+        if (pidx is not None and 0 <= pidx < len(upstream_chains) and upstream_chains[pidx].get("violations"))
+        else next((c for c in upstream_chains if c.get("violations")), None)
+    )
+    pfas_note = ""
+    if target.get("pfasAbove2024Mcl") and target.get("pfasSummary"):
+        pfas_note = (
+            f"\n- Separately, EPA UCMR 5 data lists {target['pfasSummary']} (above EPA's April 2024 final PFAS MCL). "
+            f"What PFAS treatment or mitigation timeline is planned ahead of 2029?\n"
+        )
 
-    if top_chain:
+    if verdict.get("tier") == "DIRECT_VIOLATION" and direct_viols:
+        v = direct_viols[0]
+        is_open = bool(v.get("isOpen"))
+        status_phrase = (
+            "currently marked OPEN/UNADDRESSED in EPA records"
+            if is_open
+            else f"marked RESOLVED by regulators (RTC: {v.get('rtcDate') or 'on file'})"
+        )
+        q1_direct = (
+            "Whether any active health advisory or precaution is currently in effect and what remediation timeline is scheduled?"
+            if is_open
+            else f"The latest post-resolution local test results confirming {v['contaminant']} remains below EPA limits?"
+        )
+        subject = f"{'Active' if is_open else 'Follow-up on Resolved'} EPA Violation {v['violationId']} ({v['contaminant']}) — {name} ({pid})"
+        body = (
+            f"Hello {name} Water Department,\n\n"
+            f"I reviewed official US EPA SDWA records for {name} ({pid}) noting Violation ID "
+            f"{v['violationId']} ({v['contaminant']}, begin date {v['beginDate']}), which is {status_phrase}.\n\n"
+            f"Could you please share:\n"
+            f"1. {q1_direct}\n"
+            f"2. A copy or link to the latest annual Consumer Confidence Report (CCR)?"
+            f"{pfas_note}\n\nThank you for your time and public service."
+        )
+    elif top_chain:
         v = top_chain["violations"][0]
+        is_open = bool(v.get("isOpen"))
         chain_str = " -> ".join(f"{n['name']} ({n['id']})" for n in top_chain["chainNodes"])
-        subject = f"Water quality & latest tap test inquiry — {name} ({pid})"
+        status_phrase = (
+            "currently OPEN/UNADDRESSED"
+            if is_open
+            else f"marked Resolved (RTC: {v.get('rtcDate') or 'on file'})"
+        )
+        subject = f"Water quality & latest {v['contaminant']} test inquiry — {name} ({pid})"
         body = (
             f"Hello {name} Water Department,\n\n"
             f"I am a resident/customer reviewing official US EPA SDWA public records (2026Q3). "
@@ -890,31 +966,24 @@ def build_utility_inquiry(
             f"  {chain_str}\n\n"
             f"Upstream supplier {top_chain['upstreamName']} ({top_chain['upstreamId']}) has EPA "
             f"Violation ID {v['violationId']} ({v['contaminant']}, {v['category']}, "
-            f"begin date {v['beginDate']}, status: {v['status']}"
-            f"{', RTC: ' + v['rtcDate'] if v.get('rtcDate') else ''}).\n\n"
+            f"begin date {v['beginDate']}, {status_phrase}).\n\n"
             f"Could you please share:\n"
-            f"1. The most recent local tap-water test results for {v['contaminant']} in {name} ({pid})?\n"
-            f"2. Whether {name} applies additional treatment to purchased water from this connection?\n"
-            f"3. A link or copy of the latest annual Consumer Confidence Report (CCR)?\n\n"
-            f"Thank you for your time and public service."
-        )
-    elif direct_viols:
-        v = direct_viols[0]
-        subject = f"Follow-up on EPA Violation {v['violationId']} ({v['contaminant']}) — {name} ({pid})"
-        body = (
-            f"Hello {name} Water Department,\n\n"
-            f"I reviewed public US EPA SDWA records for {name} ({pid}) noting Violation ID "
-            f"{v['violationId']} ({v['contaminant']}, begin date {v['beginDate']}, status: {v['status']}).\n\n"
-            f"Could you share the latest follow-up sampling results and current Consumer Confidence Report?\n\n"
-            f"Thank you!"
+            f"1. {'Whether any current advisory applies and the latest local tap-water reading for ' + v['contaminant'] + '?' if is_open else 'The most recent post-cleanup local tap-water test results for ' + v['contaminant'] + ' in ' + name + ' (' + pid + ')?'}\n"
+            f"2. Whether {name} applies treatment targeting {v['contaminant']} on purchased water from this connection?\n"
+            f"3. A link or copy of the latest annual Consumer Confidence Report (CCR)?"
+            f"{pfas_note}\n\nThank you for your time and public service."
         )
     else:
-        subject = f"Request for latest Consumer Confidence Report — {name} ({pid})"
+        subject = (
+            f"PFAS & Consumer Confidence Report inquiry — {name} ({pid})"
+            if pfas_note
+            else f"Request for latest Consumer Confidence Report — {name} ({pid})"
+        )
         body = (
             f"Hello {name} Water Department,\n\n"
             f"Could you please share a link or copy of the latest annual Consumer Confidence Report (CCR) "
-            f"and recent tap-water quality results for {name} ({pid})?\n\n"
-            f"Thank you!"
+            f"and recent tap-water quality results for {name} ({pid})?"
+            f"{pfas_note}\n\nThank you!"
         )
 
     return {

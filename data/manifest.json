@@ -3,13 +3,13 @@
   "country": "US",
   "sourceName": "US EPA ECHO SDWA (2026Q3) + US Census 2024 Gazetteer",
   "epaSubmissionQuarter": "2026Q3",
-  "builtAtUtc": "2026-12-02T12:24:11Z",
+  "builtAtUtc": "2026-12-02T13:13:58Z",
   "minViolationYear": 2022,
   "minLcrYear": 2020,
   "rlPath": "data/waterchain_us.rl",
-  "rlSizeBytes": 16322560,
-  "rlSha256": "6136a7f9a837202201b597d192df2ae8f3b097f7807a4033868d9685bc8ea689",
-  "wasmBundleSizeBytes": 3116456,
+  "rlSizeBytes": 16326656,
+  "rlSha256": "ddce9acd72b3806147893d33b61b8d43488d2bf4051e2bbcd608f108d22006de",
+  "wasmBundleSizeBytes": 3116725,
   "sourceHashes": {
     "SDWA.zip": "4d92d5f46b423742d5fd608257dc63ef666a832d9211199c28434cd8f41dccb0",
     "2024_Gaz_zcta_national.zip": "7b85c04a131672f58b38a950eb82855d5fd4054f0bd9bc3f69aa28897a714e3d",
@@ -49,7 +49,7 @@
     "tapSamples": 15478,
     "contaminants": 36,
     "filterStandards": 6,
-    "reducedByEdges": 114,
+    "reducedByEdges": 115,
     "serviceAreas": 10451,
     "servesAreaEdges": 19762,
     "spatialTiles": 7136,
@@ -57,7 +57,7 @@
   },
   "relateImportReport": {
     "nodes": 95520,
-    "relationships": 158617,
+    "relationships": 158618,
     "nodes_by_label": {
       "Contaminant": 36,
       "FilterStandard": 6,
@@ -79,7 +79,7 @@
       "HAS_TREATMENT_PROCESS": 28949,
       "HAS_VIOLATION": 11934,
       "OPERATES": 20577,
-      "REDUCED_BY": 114,
+      "REDUCED_BY": 115,
       "SERVES_AREA": 19762,
       "SUPPLIES": 15129
     },
@@ -88,7 +88,7 @@
       "rows": [],
       "truncated": false
     },
-    "elapsed_ms": 2801
+    "elapsed_ms": 3160
   },
-  "elapsedSeconds": 67.46
+  "elapsedSeconds": 69.58
 }

@@ -53,6 +53,14 @@ def render_markdown_report(trace: Dict[str, Any], manifest: Optional[Dict[str, A
             lines.append(f"- {c}")
         lines.append("")
 
+    ap = trace.get("actionPlan")
+    if ap:
+        lines.append(f"### Recommended Resident Actions ({ap['statusTag']})")
+        lines.append(f"**{ap['headline']}**")
+        for step in ap.get("steps") or []:
+            lines.append(f"- {step}")
+        lines.append("")
+
     # Upstream supply chains
     lines.append("## 2. Verified Supply Chain & Upstream Records")
     lines.append("")

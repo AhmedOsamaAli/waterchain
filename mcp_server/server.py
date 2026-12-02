@@ -59,6 +59,11 @@ def tool_trace_tap(query: str, output_format: str = "toon", db_path: Path = DEFA
         lines.append(f"EPA_UCMR5_PFAS | localAbove2024Mcl=True | {t['pfasSummary']}")
     if int(t.get("sigDeficiencyCount") or 0) > 0:
         lines.append(f"EPA_SANITARY_SURVEY | sigDeficiencies={t['sigDeficiencyCount']} | latest={t.get('sigDeficiencyDate', '')} | areas={t.get('sigDeficiencyAreas', '')}")
+    ap = trace.get("actionPlan")
+    if ap:
+        lines.append(f"ACTION_PLAN | urgency={ap['urgency']} | status={ap['statusTag']} | group={ap['contaminantGroup']} | {ap['headline']}")
+        for step in (ap.get("steps") or [])[:3]:
+            lines.append(f"  STEP | {step}")
     if v.get("caveats"):
         for c in v["caveats"]:
             lines.append(f"CAVEAT | {c}")

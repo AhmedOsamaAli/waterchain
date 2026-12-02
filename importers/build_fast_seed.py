@@ -54,6 +54,10 @@ SEED_SYSTEMS = [
     "FL4130871",  # Miami-Dade MDWASA (PFOS 33.0 ppt in EPA UCMR 5)
     "GA1210002",  # College Park GA (untested PFAS blindspot <- East Point PFOA 9.3 ppt)
     "KY0241001",  # Fort Campbell KY (untested PFAS blindspot <- Fort Campbell WS PFHxS 33.6 ppt)
+    "WA5342250",  # Kirkland, WA (Seattle Public Utilities -> Cedar & Tolt Rivers)
+    "WA5305575",  # Bellevue, WA (Seattle Public Utilities -> Cedar & Tolt Rivers)
+    "WA5371650",  # Redmond, WA (Seattle Public Utilities + local EPA UCMR 5 PFAS)
+    "WA5377050",  # Seattle Public Utilities (25-town Puget Sound hub)
 ]
 
 

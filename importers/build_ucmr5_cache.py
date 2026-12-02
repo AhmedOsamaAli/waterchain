@@ -39,17 +39,19 @@ PFAS_MCLS_UGL: Dict[str, float] = {
 }
 
 
-def ensure_ucmr5_zip() -> Path:
+def ensure_ucmr5_zip(*, force_refresh: bool = False) -> Path:
     UCMR5_ZIP.parent.mkdir(parents=True, exist_ok=True)
-    if not UCMR5_ZIP.exists():
+    if force_refresh or not UCMR5_ZIP.exists():
         req = urllib.request.Request(UCMR5_URL, headers={"User-Agent": "WaterChain/1.0"})
-        with urllib.request.urlopen(req, timeout=90) as resp:
-            UCMR5_ZIP.write_bytes(resp.read())
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            tmp = UCMR5_ZIP.with_suffix(".zip.tmp")
+            tmp.write_bytes(resp.read())
+            tmp.replace(UCMR5_ZIP)
     return UCMR5_ZIP
 
 
-def build_ucmr5_cache() -> Dict[str, Any]:
-    zp = ensure_ucmr5_zip()
+def build_ucmr5_cache(*, force_refresh: bool = False) -> Dict[str, Any]:
+    zp = ensure_ucmr5_zip(force_refresh=force_refresh)
     sha = hashlib.sha256(zp.read_bytes()).hexdigest()
 
     # Track per PWSID: tested flag, max detected ppt per PFAS chemical, latest date
@@ -136,4 +138,9 @@ def build_ucmr5_cache() -> Dict[str, Any]:
 
 
 if __name__ == "__main__":
-    build_ucmr5_cache()
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Build EPA UCMR 5 PFAS offline cache.")
+    ap.add_argument("--refresh", action="store_true", help="Force re-download of ucmr5-occurrence-data.zip from EPA.")
+    args = ap.parse_args()
+    build_ucmr5_cache(force_refresh=args.refresh)
