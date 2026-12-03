@@ -3,6 +3,7 @@
 import init, { RelateDb } from "@relate/relate-wasm";
 import wasmUrl from "@relate/relate-wasm/relate_bg.wasm?url";
 import type { SearchHit, WorkerStatus } from "../types";
+import { fetchGzipJson } from "../lib/gzipJson";
 import { US_STATE_NAMES } from "../lib/usStates";
 import {
   PURCHASED_SOURCES,
@@ -12,6 +13,7 @@ import {
   hasSystemQuery,
   hydrateBundleIntoDb,
   hydrateCatalogIntoDb,
+  hydrateStandaloneNodesIntoDb,
   hydrateSubgraphIntoDb,
   runBlindspotsQuery,
   runHazardBoxQuery,
@@ -20,6 +22,7 @@ import {
   runPlannerCandidatesQuery,
   runSpatialTileIndexLookup,
   runTraceQuery,
+  selectPlannerCandidateIds,
   validateReadOnlyCypher,
 } from "./relateEngine.mjs";
 
@@ -176,7 +179,7 @@ async function ensureStateShardsLoaded(states: string[]): Promise<void> {
     needed.map((st) => {
       let p = stateShardPromises.get(st);
       if (!p) {
-        p = fetchJsonGzip(resolveDataUrl(`states/${st}.json.gz`))
+        p = fetchGzipJson(resolveDataUrl(`states/${st}.json.gz`))
           .then((shard) => {
             if (fullGraphIndex && shard) mergeShardIntoGraphIndex(fullGraphIndex, shard);
             loadedStateShards.add(st);
@@ -196,7 +199,7 @@ async function ensureStateShardsLoaded(states: string[]): Promise<void> {
 
 async function ensureFullIndexLoaded(): Promise<void> {
   if (isFullReady() || fullIndexLoaded) return;
-  const fullRaw = fullRawCache || (await fetchJsonGzip(resolveDataUrl("waterchain-wasm.json.gz")));
+  const fullRaw = fullRawCache || (await fetchGzipJson(resolveDataUrl("waterchain-wasm.json.gz")));
   fullRawCache = fullRaw;
   pendingSearchRaw = fullRaw;
   fullGraphIndex = buildFullGraphIndex(fullRaw);
@@ -333,45 +336,6 @@ function runSearch(query: string): { hits: SearchHit[]; seedOnly: boolean } {
   };
 }
 
-async function fetchJsonGzip(url: string): Promise<any> {
-  const resp = await fetch(url);
-  if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${url}`);
-  // True streaming decompression off resp.body (avoids buffering 3x 33 MB memory copies!)
-  const enc = (resp.headers.get("content-encoding") || "").toLowerCase();
-  if (enc.includes("gzip")) {
-    return resp.json();
-  }
-  if (resp.body && typeof DecompressionStream !== "undefined") {
-    const reader = resp.body.getReader();
-    const first = await reader.read();
-    if (first.done || !first.value) return {};
-    const head = first.value;
-    const isGzip = head.length >= 2 && head[0] === 0x1f && head[1] === 0x8b;
-    const replay = new ReadableStream<BufferSource>({
-      start(ctrl) {
-        ctrl.enqueue(head);
-      },
-      async pull(ctrl) {
-        const next = await reader.read();
-        if (next.done) ctrl.close();
-        else ctrl.enqueue(next.value);
-      },
-      cancel() {
-        reader.cancel().catch(() => {});
-      },
-    });
-    const outStream = isGzip ? replay.pipeThrough(new DecompressionStream("gzip")) : replay;
-    return new Response(outStream).json();
-  }
-  const bytes = new Uint8Array(await resp.arrayBuffer());
-  if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    const ds = new DecompressionStream("gzip");
-    const stream = new Blob([bytes]).stream().pipeThrough(ds);
-    return new Response(stream).json();
-  }
-  return JSON.parse(new TextDecoder("utf-8").decode(bytes));
-}
-
 function resolveDataUrl(filename: string): string {
   // Works on localhost dev (/src/workers/...), localhost preview (/assets/...),
   // and subpath hosts like GitHub Pages (https://<user>.github.io/<repo>/assets/...).
@@ -393,7 +357,7 @@ async function ensureFullStoreLoaded(): Promise<void> {
   if (fullHydrationPromise) return fullHydrationPromise;
 
   fullHydrationPromise = (async () => {
-    const raw = fullRawCache || (await fetchJsonGzip(resolveDataUrl("waterchain-wasm.json.gz")));
+    const raw = fullRawCache || (await fetchGzipJson(resolveDataUrl("waterchain-wasm.json.gz")));
     const totalSystems = (raw.waterSystems || []).length;
     emitStatus({
       stage: "hydrating",
@@ -477,9 +441,10 @@ async function boot() {
     emitStatus({ stage: "booting", progressPct: 10, systemsLoaded: 0, message: "Loading Relate WASM..." });
 
     // Ultra-fast State-Sharded Boot: fetch ONLY 8.8 KB catalog.json.gz alongside relate_bg.wasm
-    // (352x smaller than 3.1 MB waterchain-wasm.json.gz, zero 32.8 MB JSON parse at boot!).
-    const catalogPromise = fetchJsonGzip(resolveDataUrl("catalog.json.gz"));
-    await init({ module_or_path: wasmUrl });
+    // with high fetchPriority so Chrome streams WASM ahead of background vector tile PBFs on 4G!
+    const catalogPromise = fetchGzipJson(resolveDataUrl("catalog.json.gz"));
+    const wasmResp = fetch(wasmUrl, { priority: "high" } as RequestInit);
+    await init({ module_or_path: wasmResp });
     const catalog = await catalogPromise;
 
     metaQuarter = catalog.submissionQuarter || "2026Q3";
@@ -593,6 +558,26 @@ self.onmessage = async (ev: MessageEvent) => {
         result = runOutageQuery(activeDb, hid);
         break;
       }
+      case "prefetchStates": {
+        if (!activeDb || isFullReady()) {
+          result = { loaded: [] };
+          break;
+        }
+        const rawList: string[] = Array.isArray(payload.pwsids) ? payload.pwsids : [];
+        const states = new Set<string>();
+        for (const item of rawList) {
+          const s = String(item || "").trim().toUpperCase();
+          if (s.length === 2 && stateBBoxes[s]) states.add(s);
+          else {
+            const resolved = resolveStateForPwsid(s);
+            if (resolved) states.add(resolved);
+          }
+        }
+        const stateList = Array.from(states);
+        if (stateList.length > 0) await ensureStateShardsLoaded(stateList);
+        result = { loaded: stateList };
+        break;
+      }
       case "plannerCandidates": {
         if (!activeDb) throw new Error("Relate WASM is still initializing");
         const hid = String(payload.wholesalerId || "").trim().toUpperCase();
@@ -606,36 +591,27 @@ self.onmessage = async (ev: MessageEvent) => {
           if (initStates.size > 0) await ensureStateShardsLoaded(Array.from(initStates));
           const tgtNode = fullGraphIndex?.wsById.get(tid);
           if (tgtNode && typeof tgtNode.lat === "number" && typeof tgtNode.lon === "number") {
-            // Also load any bordering state within ~35 km so cross-border backup candidates appear!
+            // Load any bordering state within ~36 km so cross-border backup candidates appear!
             const nearStates = statesCoveringBox(
-              tgtNode.lat - 0.35,
-              tgtNode.lon - 0.45,
-              tgtNode.lat + 0.35,
-              tgtNode.lon + 0.45
+              tgtNode.lat - 0.36,
+              tgtNode.lon - 0.48,
+              tgtNode.lat + 0.36,
+              tgtNode.lon + 0.48
             );
             if (nearStates.length > 0) await ensureStateShardsLoaded(nearStates);
             if (fullGraphIndex) {
-              const cosLat = Math.cos((tgtNode.lat * Math.PI) / 180);
-              const nearby: { id: string; indep: number; dist: number; pop: number }[] = [];
-              for (const w of fullGraphIndex.wsById.values()) {
-                if (!w || w.pop <= 0 || typeof w.lat !== "number" || typeof w.lon !== "number") continue;
-                const dLat = (w.lat - tgtNode.lat) * 111.32;
-                if (Math.abs(dLat) > 36) continue;
-                const dLon = (w.lon - tgtNode.lon) * 111.32 * cosLat;
-                if (Math.abs(dLon) > 36) continue;
-                const dist = Math.hypot(dLat, dLon);
-                if (dist <= 36) {
-                  nearby.push({
-                    id: w.id,
-                    indep: PURCHASED_SOURCES.has(String(w.primarySource || "")) ? 0 : 1,
-                    dist,
-                    pop: Number(w.pop || 0),
-                  });
-                }
+              // 1. Hydrate the outage hub + target component cleanly (idempotent if already hydrated)
+              if (!seedHydratedState.expandedRoots.has(hid) || !seedHydratedState.expandedRoots.has(tid)) {
+                hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, [hid, tid]);
+                seedHydratedState.expandedRoots.add(hid);
+                seedHydratedState.expandedRoots.add(tid);
               }
-              nearby.sort((a, b) => b.indep - a.indep || a.dist - b.dist || b.pop - a.pop);
-              const seeds = [hid, tid, ...nearby.slice(0, 35).map((x) => x.id)];
-              hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, seeds);
+              // 2. Pre-filter surviving (!cutSet) neighbors <= 36 km BEFORE hydrating ONLY those
+              //    top 15 candidate nodes (no 5-hop neighbor expansion -> 30x faster + 100% Chicago parity!)
+              const candIds = selectPlannerCandidateIds(fullGraphIndex, hid, tid, 15);
+              if (candIds.length > 0) {
+                hydrateStandaloneNodesIntoDb(activeDb, seedHydratedState, fullGraphIndex, candIds);
+              }
             }
           } else if (fullGraphIndex) {
             hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, [hid, tid]);

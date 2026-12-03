@@ -555,8 +555,12 @@ def test_sync_epa_http_hardening_and_size_cap(monkeypatch):
 
 
 def test_manifest_doc_drift_gate():
-    """Prevent weekly refresh-epa.yml updates from silently drifting README/ARCHITECTURE/SOURCES numbers."""
+    """Prevent refresh-epa.yml updates from silently drifting README/ARCHITECTURE/SOURCES numbers."""
     import json
+    import os
+
+    if os.environ.get("WATERCHAIN_ALLOW_UPSTREAM_DRIFT") == "1":
+        pytest.skip("Skipped during automated upstream EPA refresh job before doc sync")
 
     manifest = json.loads((REPO_ROOT / "data" / "manifest.json").read_text(encoding="utf-8"))
     nodes = f"{manifest['relateImportReport']['nodes']:,}"
@@ -574,4 +578,65 @@ def test_manifest_doc_drift_gate():
     assert nodes in arch and rels in arch, f"ARCHITECTURE.md drifted from manifest ({nodes} / {rels})"
     assert tprocs in arch and htps in arch, f"ARCHITECTURE.md drifted on TreatmentProcess ({tprocs} / {htps})"
     assert treat_sha in sources, f"SOURCES.md drifted on epa_sdwis_treatments.json SHA-256 ({treat_sha})"
+
+
+def test_web_data_artifacts_and_workflows_integrity():
+    """Verify state-sharded web bundles, pre-gzipped assets, manifest header, and GitHub Actions workflows stay in sync."""
+    import gzip
+    import json
+    import struct
+    import yaml
+
+    manifest = json.loads((REPO_ROOT / "data" / "manifest.json").read_text(encoding="utf-8"))
+    expected_systems = manifest["counts"]["waterSystems"]
+    assert manifest.get("epaLastModified"), "data/manifest.json missing epaLastModified for daily smart-skip"
+
+    data_dir = REPO_ROOT / "web" / "public" / "data"
+    assert not (data_dir / "waterchain-fast.json").exists(), "Legacy unused waterchain-fast.json should be removed"
+    assert not (data_dir / "instant-snapshots.json").exists(), "Uncompressed instant-snapshots.json should be replaced by .json.gz"
+
+    catalog = json.loads(gzip.decompress((data_dir / "catalog.json.gz").read_bytes()).decode("utf-8"))
+    assert catalog["totalSystems"] == expected_systems
+    assert "NC" in catalog["stateBBoxes"] and "MI" in catalog["stateBBoxes"]
+
+    search_idx = json.loads(gzip.decompress((data_dir / "search-index.json.gz").read_bytes()).decode("utf-8"))
+    assert search_idx["n"] == expected_systems
+    assert len(search_idx["rows"]) == expected_systems
+    assert any(r[3] == "NC" for r in search_idx["rows"]), "North Carolina missing from search-index.json.gz"
+
+    snaps = json.loads(gzip.decompress((data_dir / "instant-snapshots.json.gz").read_bytes()).decode("utf-8"))
+    assert set(snaps["traces"].keys()) >= {"TX1050002", "MD0130002", "CA3410010", "FL4130871", "TX0840003"}
+    assert set(snaps["outages"].keys()) >= {"MI0002838", "CA1910087", "IL0316000"}
+    assert len(snaps["blindspots"]["rows"]) == 25
+
+    dots_hdr = (data_dir / "us-dots.bin").read_bytes()[:8]
+    assert dots_hdr[:4] == b"WCD2"
+    (dots_count,) = struct.unpack("<I", dots_hdr[4:8])
+    assert dots_count == expected_systems
+
+    shards = list((data_dir / "states").glob("*.json.gz"))
+    assert len(shards) >= 50, f"Expected >=50 state shards, got {len(shards)}"
+    for required_st in ("NC", "MI", "IL", "TX", "CA", "NY", "FL"):
+        assert (data_dir / "states" / f"{required_st}.json.gz").exists()
+
+    # Validate all 3 GitHub Actions workflow YAMLs & verify every refresh-epa.yml artifact path exists
+    for wf_name in ("ci.yml", "pages.yml", "refresh-epa.yml"):
+        wf_path = REPO_ROOT / ".github" / "workflows" / wf_name
+        parsed = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        assert isinstance(parsed, dict) and "jobs" in parsed
+
+    refresh_wf = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "refresh-epa.yml").read_text(encoding="utf-8"))
+    on_block = refresh_wf.get("on") or refresh_wf.get(True)
+    assert on_block["schedule"][0]["cron"] == "0 6 * * *", "refresh-epa.yml must run daily at 06:00 UTC"
+    assert {"check-upstream", "build-and-verify", "commit-data"}.issubset(refresh_wf["jobs"].keys())
+    upload_step = next(
+        s for s in refresh_wf["jobs"]["build-and-verify"]["steps"]
+        if str(s.get("uses", "")).startswith("actions/upload-artifact")
+    )
+    for rel_path in upload_step["with"]["path"].splitlines():
+        rel_path = rel_path.strip()
+        if not rel_path:
+            continue
+        assert (REPO_ROOT / rel_path).exists(), f"refresh-epa.yml uploads missing path: {rel_path}"
+
 

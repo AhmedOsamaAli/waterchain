@@ -1,4 +1,5 @@
 import type { BlindspotRow, OutageResult, TraceResult } from "../types";
+import { fetchGzipJson } from "./gzipJson";
 
 export interface InstantSnapshotsBundle {
   version: number;
@@ -14,16 +15,21 @@ let bundlePromise: Promise<InstantSnapshotsBundle | null> | null = null;
 export function getInstantSnapshots(): Promise<InstantSnapshotsBundle | null> {
   if (cachedBundle) return Promise.resolve(cachedBundle);
   if (!bundlePromise) {
-    bundlePromise = fetch(`${import.meta.env.BASE_URL}data/instant-snapshots.json`)
-      .then((r) => (r.ok ? r.json() : null))
+    bundlePromise = fetchGzipJson<InstantSnapshotsBundle>(
+      `${import.meta.env.BASE_URL}data/instant-snapshots.json.gz`,
+      { priority: "high" } as RequestInit
+    )
       .then((data) => {
         if (data && data.traces && data.outages && data.blindspots) {
-          cachedBundle = data as InstantSnapshotsBundle;
+          cachedBundle = data;
           return cachedBundle;
         }
         return null;
       })
-      .catch(() => null);
+      .catch(() => {
+        bundlePromise = null;
+        return null;
+      });
   }
   return bundlePromise;
 }

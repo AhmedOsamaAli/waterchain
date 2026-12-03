@@ -114,6 +114,12 @@ class RelateWasmClient {
     return this.call<PlannerCandidatesResult>("plannerCandidates", { wholesalerId, targetId });
   }
 
+  /** Low-priority fire-and-forget state shard prefetch so follow-up clicks/planner run in <20 ms. */
+  prefetchStates(pwsids: string[]): void {
+    if (!pwsids.length) return;
+    void this.call("prefetchStates", { pwsids }).catch(() => {});
+  }
+
   hazardBox(minLat: number, minLon: number, maxLat: number, maxLon: number): Promise<HazardBoxResult> {
     return this.call<HazardBoxResult>("hazardBox", { minLat, minLon, maxLat, maxLon });
   }

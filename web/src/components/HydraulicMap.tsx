@@ -1553,8 +1553,8 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
         });
       });
 
-      // Counterfactual "+1 Backup Pipe" Simulation arc + surviving neighbor marker (clearly marked Simulated!)
-      if (simulatedIntertie && Number.isFinite(simulatedIntertie.candidate.lon) && Number.isFinite(simulatedIntertie.candidate.lat)) {
+      // Counterfactual "+1 Backup Pipe" Simulation arc + surviving neighbor marker (only when plant is shut down!)
+      if (outageCut && simulatedIntertie && Number.isFinite(simulatedIntertie.candidate.lon) && Number.isFinite(simulatedIntertie.candidate.lat)) {
         const candCoord: [number, number] = [simulatedIntertie.candidate.lon, simulatedIntertie.candidate.lat];
         const tgtCoord: [number, number] = [simulatedIntertie.targetLon, simulatedIntertie.targetLat];
         bounds.extend(candCoord);

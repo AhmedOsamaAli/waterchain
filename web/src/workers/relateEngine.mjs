@@ -1619,21 +1619,36 @@ export function runNearestSystemQuery(db, lat, lon, maxDistanceKm = 80) {
  * Real Q08 Counterfactual "+1 Backup Pipe" Planner (matches queries/08_planner_intertie_candidates.cypher).
  * Given a failed wholesale hub and a cut-off town/relay (`targetId`), finds real nearby surviving
  * US water utilities within 35 km (`point.distance`) outside the failed hub's cascade AND computes
- * how many cut-off towns/residents are rescued by adding a single backup intertie to `targetId`.
+ * the exact number of single-point-of-failure utilities & residents rescued by adding 1 backup tie.
  */
 export function runPlannerCandidatesQuery(db, wholesalerId, targetId) {
   const hid = String(wholesalerId || "").trim().toUpperCase();
   const tid = String(targetId || "").trim().toUpperCase();
   let totalMs = 0;
 
-  const qTarget = `MATCH (t:WaterSystem {id: $targetId})
+  // Compute exact SPOF towns rescued by feeding `targetId` (excludes downstream towns that
+  // ALREADY have an independent surviving permanent path bypassing `wholesalerId`!).
+  // CRITICAL: Anchor the variable-length walk on bound `d` (`(d)<-[sr:SUPPLIES*1..5]-(src)`)
+  // so Relate expands backward from `d` in O(1) ms instead of scanning all 18,593 `src` nodes!
+  const qTarget = `MATCH (hub:WaterSystem {id: $wholesalerId})
+MATCH (t:WaterSystem {id: $targetId})
 OPTIONAL MATCH p = (t)-[rels:SUPPLIES*0..5]->(d:WaterSystem)
 WHERE all(r IN rels WHERE r.isMutualAid = false)
   AND all(n IN tail(nodes(p)) WHERE n.primarySource IN ['SWP', 'GWP', 'GUP'])
-WITH t, collect(DISTINCT d) AS reach
+WITH hub, t, collect(DISTINCT d) AS reach
+UNWIND reach AS d
+WITH hub, t, d
+WHERE d IS NOT NULL
+OPTIONAL MATCH surviving = (d)<-[sr:SUPPLIES*1..5]-(src:WaterSystem)
+WHERE src.id <> hub.id
+  AND NOT (src.primarySource IN ['SWP', 'GWP', 'GUP'])
+  AND all(r IN sr WHERE r.isMutualAid = false)
+  AND none(n IN nodes(surviving) WHERE n.id = hub.id)
+  AND all(n IN tail(reverse(nodes(surviving))) WHERE n.primarySource IN ['SWP', 'GWP', 'GUP'])
+WITH t, d, count(DISTINCT src) AS survivingBackups
 RETURN t.id AS id, t.name AS name, t.lat AS lat, t.lon AS lon, t.pop AS pop,
-       [x IN reach WHERE x IS NOT NULL | {id: x.id, pop: x.pop}] AS downstream`;
-  const rTgt = execDb(db, qTarget, { targetId: tid });
+       collect(CASE WHEN survivingBackups = 0 THEN {id: d.id, pop: d.pop} ELSE NULL END) AS spofRescued`;
+  const rTgt = execDb(db, qTarget, { wholesalerId: hid, targetId: tid });
   totalMs += rTgt.elapsedMs;
   if (!rTgt.rows.length) throw new Error(`Target system ${tid} not found`);
   const tgt = rTgt.rows[0];
@@ -1666,12 +1681,11 @@ RETURN cand.id AS id,
        distanceKm
 ORDER BY isIndependentOrigin DESC, distanceKm ASC, cand.pop DESC
 LIMIT 5`;
-  const rCand = execDb(db, qCand, { wholesalerId: hid, relayId: tid });
+  const rCand = execDb(db, qCand, { wholesalerId: hid, targetId: tid, relayId: tid });
   totalMs += rCand.elapsedMs;
 
   const rescuedMap = new Map();
-  rescuedMap.set(tgt.id, Number(tgt.pop || 0));
-  for (const d of tgt.downstream || []) {
+  for (const d of tgt.spofRescued || []) {
     if (d && d.id) rescuedMap.set(d.id, Number(d.pop || 0));
   }
   const rescuedTownIds = Array.from(rescuedMap.keys());
@@ -1701,6 +1715,55 @@ LIMIT 5`;
     cypher: qCand.replace("$wholesalerId", `'${hid}'`).replace("$relayId", `'${tid}'`),
     elapsedMs: Number(totalMs.toFixed(2)),
   };
+}
+
+/**
+ * O(V+E) pre-selector for state-sharded Q08 planner execution:
+ * excludes the failed hub's full pure-purchased cascade (`cutSet`) BEFORE selecting
+ * the top surviving utilities within 36 km, guaranteeing 100% parity with full-graph Q08
+ * even on 321-town mega-hubs like Chicago (IL0316000) while keeping WASM hydration tiny!
+ */
+export function selectPlannerCandidateIds(fullIdx, wholesalerId, targetId, maxCandidates = 15) {
+  const hid = String(wholesalerId || "").trim().toUpperCase();
+  const tid = String(targetId || "").trim().toUpperCase();
+  const tgtNode = fullIdx?.wsById?.get(tid);
+  if (!tgtNode || typeof tgtNode.lat !== "number" || typeof tgtNode.lon !== "number") return [];
+
+  // Exact forward pure-purchased non-mutual-aid cascade up to 5 hops (matches Q08 cutIds!)
+  const cutSet = new Set([hid]);
+  const q = [[hid, 0]];
+  for (let qi = 0; qi < q.length; qi++) {
+    const [u, d] = q[qi];
+    if (d >= 5) continue;
+    for (const nxt of fullIdx.supFwd.get(u) || []) {
+      const e = fullIdx.supByKey.get(`${u}->${nxt}`);
+      if (!e || e.isMutualAid) continue;
+      const nw = fullIdx.wsById.get(nxt);
+      if (!nw || !PURCHASED_SOURCES.has(String(nw.primarySource || ""))) continue;
+      if (!cutSet.has(nxt)) {
+        cutSet.add(nxt);
+        q.push([nxt, d + 1]);
+      }
+    }
+  }
+
+  const nearby = [];
+  for (const w of fullIdx.wsById.values()) {
+    if (!w || cutSet.has(w.id) || Number(w.pop || 0) <= 0) continue;
+    if (typeof w.lat !== "number" || typeof w.lon !== "number") continue;
+    if (Math.abs(w.lat - tgtNode.lat) > 0.36) continue;
+    const dist = haversineKm(w.lat, w.lon, tgtNode.lat, tgtNode.lon);
+    if (dist <= 36) {
+      nearby.push({
+        id: w.id,
+        indep: PURCHASED_SOURCES.has(String(w.primarySource || "")) ? 0 : 1,
+        dist,
+        pop: Number(w.pop || 0),
+      });
+    }
+  }
+  nearby.sort((a, b) => b.indep - a.indep || a.dist - b.dist || b.pop - a.pop);
+  return nearby.slice(0, maxCandidates).map((x) => x.id);
 }
 
 /**
@@ -1936,6 +1999,156 @@ export function runSpatialTileIndexLookup(fullIdx, lat, lon, maxDistanceKm = 80)
 }
 
 /**
+ * Internal helper: inserts ONLY missing WaterSystem nodes and their direct metadata
+ * (Violations, Contaminants, WaterSources, TreatmentPlants, TreatmentProcesses, TapSamples)
+ * without running a 5-hop neighbor BFS. Preserves full hydration invariants so any node later
+ * expanded via `hydrateSubgraphIntoDb` receives all its supply/backup edges with zero duplicates.
+ */
+function hydrateMissingWaterSystemNodes(db, state, fullIdx, ids) {
+  const newWs = [];
+  for (const id of ids) {
+    if (!state.wsIds.has(id)) {
+      const w = fullIdx.wsById.get(id);
+      if (w) newWs.push(w);
+    }
+  }
+  if (newWs.length === 0) return 0;
+
+  execDb(
+    db,
+    `UNWIND $rows AS r CREATE (:WaterSystem {
+      id: r.id, name: r.name, state: r.state, city: r.city, zip: r.zip,
+      pop: r.pop, pwsType: r.pwsType, primarySource: r.primarySource,
+      isWholesaler: r.isWholesaler, isSchoolOrDaycare: r.isSchoolOrDaycare,
+      hasLocalWells: r.hasLocalWells, localWellCount: r.localWellCount,
+      tpCount: r.tpCount, serviceAreas: r.serviceAreas, officePhone: r.officePhone,
+      country: r.country, lat: r.lat, lon: r.lon, geoSource: r.geoSource,
+      servedCities: r.servedCities, servedZips: r.servedZips, intakeNames: r.intakeNames,
+      treatmentObjectives: coalesce(r.treatmentObjectives, ''),
+      treatmentProcessCodes: coalesce(r.treatmentProcessCodes, ''),
+      treatmentProcesses: coalesce(r.treatmentProcesses, ''),
+      pfasTested: coalesce(r.pfasTested, false),
+      pfasAbove2024Mcl: coalesce(r.pfasAbove2024Mcl, false),
+      pfasMaxPpt: coalesce(r.pfasMaxPpt, 0.0),
+      pfasSummary: coalesce(r.pfasSummary, ''),
+      sigDeficiencyCount: coalesce(r.sigDeficiencyCount, 0),
+      sigDeficiencyDate: coalesce(r.sigDeficiencyDate, ''),
+      sigDeficiencyAreas: coalesce(r.sigDeficiencyAreas, ''),
+      loc: CASE WHEN r.lat IS NOT NULL AND r.lon IS NOT NULL THEN point({latitude: r.lat, longitude: r.lon}) ELSE NULL END
+    })`,
+    { rows: newWs }
+  );
+  for (const w of newWs) state.wsIds.add(w.id);
+
+  const vRows = [];
+  const fcRows = [];
+  const srcRows = [];
+  const tpRows = [];
+  const tprocRows = [];
+  const tsRows = [];
+  for (const w of newWs) {
+    for (const vid of fullIdx.violIdsByWs.get(w.id) || []) {
+      const v = fullIdx.vById.get(vid);
+      if (v) {
+        vRows.push({ pwsid: w.id, ...v });
+        const cc = fullIdx.contamByViolId.get(vid);
+        if (cc) fcRows.push([vid, cc]);
+      }
+    }
+    for (const sid of fullIdx.srcIdsByWs.get(w.id) || []) {
+      const s = fullIdx.srcById.get(sid);
+      if (s) srcRows.push({ pwsid: w.id, ...s });
+    }
+    for (const tid of fullIdx.tpIdsByWs.get(w.id) || []) {
+      const tp = fullIdx.tpById.get(tid);
+      if (tp) tpRows.push({ pwsid: w.id, ...tp });
+    }
+    for (const tpid of fullIdx.tprocIdsByWs?.get(w.id) || []) {
+      tprocRows.push([w.id, tpid]);
+    }
+    for (const tid of fullIdx.tapIdsByWs.get(w.id) || []) {
+      const ts = fullIdx.tsById.get(tid);
+      if (ts) tsRows.push({ pwsid: w.id, ...ts });
+    }
+  }
+
+  if (vRows.length > 0) {
+    execDb(
+      db,
+      `UNWIND $rows AS r MATCH (w:WaterSystem {id: r.pwsid})
+       CREATE (w)-[:HAS_VIOLATION]->(:Violation {
+         id: r.id, violationId: r.violationId, contaminantCode: r.contaminantCode,
+         contaminant: r.contaminant, category: r.category, measure: r.measure,
+         mcl: r.mcl, unit: r.unit, beginDate: r.beginDate, endDate: r.endDate,
+         status: r.status, rtcDate: r.rtcDate, enfCode: r.enfCode, enfDesc: r.enfDesc,
+         hasSox: r.hasSox, hasPublicNotice: r.hasPublicNotice, isOpen: r.isOpen,
+         pnTier: r.pnTier, ruleCode: r.ruleCode
+       })`,
+      { rows: vRows }
+    );
+  }
+  if (fcRows.length > 0) {
+    execDb(
+      db,
+      `UNWIND $rows AS r MATCH (v:Violation {id: r[0]}), (c:Contaminant {code: r[1]})
+       CREATE (v)-[:FOR_CONTAMINANT]->(c)`,
+      { rows: fcRows }
+    );
+  }
+  if (srcRows.length > 0) {
+    execDb(
+      db,
+      `UNWIND $rows AS r MATCH (w:WaterSystem {id: r.pwsid})
+       CREATE (:WaterSource {id: r.id, name: r.name, facilityType: r.facilityType, waterType: r.waterType})-[:FEEDS_INTAKE]->(w)`,
+      { rows: srcRows }
+    );
+  }
+  if (tpRows.length > 0) {
+    execDb(
+      db,
+      `UNWIND $rows AS r MATCH (w:WaterSystem {id: r.pwsid})
+       CREATE (w)-[:OPERATES]->(:TreatmentPlant {id: r.id, name: r.name})`,
+      { rows: tpRows }
+    );
+  }
+  if (tprocRows.length > 0) {
+    execDb(
+      db,
+      `UNWIND $rows AS r MATCH (w:WaterSystem {id: r[0]}), (tp:TreatmentProcess {id: r[1]})
+       CREATE (w)-[:HAS_TREATMENT_PROCESS]->(tp)`,
+      { rows: tprocRows }
+    );
+  }
+  if (tsRows.length > 0) {
+    execDb(
+      db,
+      `UNWIND $rows AS r MATCH (w:WaterSystem {id: r.pwsid})
+       CREATE (w)-[:HAS_TAP_SAMPLE]->(:TapSample {
+         id: r.id, sampleId: r.sampleId, contaminantCode: r.contaminantCode,
+         measure: r.measure, measureVal: r.measureVal, unit: r.unit,
+         samplingEndDate: r.samplingEndDate, exceedsActionLevel: r.exceedsActionLevel
+       })`,
+      { rows: tsRows }
+    );
+  }
+  return newWs.length;
+}
+
+/**
+ * Lightweight node-only hydrator for Q08 planner candidates (~2 ms for 15 surviving candidates).
+ * Hydrates each candidate's full node + metadata without expanding 5-hop unrelated networks.
+ */
+export function hydrateStandaloneNodesIntoDb(db, state, fullIdx, nodeIds) {
+  const unique = new Set();
+  for (const rawId of nodeIds || []) {
+    const pid = String(rawId || "").trim().toUpperCase();
+    if (pid && fullIdx.wsById.has(pid)) unique.add(pid);
+  }
+  if (unique.size === 0) return 0;
+  return hydrateMissingWaterSystemNodes(db, state, fullIdx, unique);
+}
+
+/**
  * On-demand Relate WASM subgraph hydrator (~8–25 ms per clicked town):
  * collects the exact connected 5-hop upstream + 5-hop downstream + surviving-backup +
  * emergency-backup neighborhood for `seedPwsids` and inserts ONLY missing nodes/edges
@@ -2001,134 +2214,8 @@ export function hydrateSubgraphIntoDb(db, state, fullIdx, seedPwsids) {
     }
   }
 
-  // 3. Filter to ONLY new WaterSystems not yet hydrated into `db`
-  const newWs = [];
-  for (const id of needed) {
-    if (!state.wsIds.has(id)) {
-      const w = fullIdx.wsById.get(id);
-      if (w) newWs.push(w);
-    }
-  }
-
-  if (newWs.length > 0) {
-    execDb(
-      db,
-      `UNWIND $rows AS r CREATE (:WaterSystem {
-        id: r.id, name: r.name, state: r.state, city: r.city, zip: r.zip,
-        pop: r.pop, pwsType: r.pwsType, primarySource: r.primarySource,
-        isWholesaler: r.isWholesaler, isSchoolOrDaycare: r.isSchoolOrDaycare,
-        hasLocalWells: r.hasLocalWells, localWellCount: r.localWellCount,
-        tpCount: r.tpCount, serviceAreas: r.serviceAreas, officePhone: r.officePhone,
-        country: r.country, lat: r.lat, lon: r.lon, geoSource: r.geoSource,
-        servedCities: r.servedCities, servedZips: r.servedZips, intakeNames: r.intakeNames,
-        treatmentObjectives: coalesce(r.treatmentObjectives, ''),
-        treatmentProcessCodes: coalesce(r.treatmentProcessCodes, ''),
-        treatmentProcesses: coalesce(r.treatmentProcesses, ''),
-        pfasTested: coalesce(r.pfasTested, false),
-        pfasAbove2024Mcl: coalesce(r.pfasAbove2024Mcl, false),
-        pfasMaxPpt: coalesce(r.pfasMaxPpt, 0.0),
-        pfasSummary: coalesce(r.pfasSummary, ''),
-        sigDeficiencyCount: coalesce(r.sigDeficiencyCount, 0),
-        sigDeficiencyDate: coalesce(r.sigDeficiencyDate, ''),
-        sigDeficiencyAreas: coalesce(r.sigDeficiencyAreas, ''),
-        loc: CASE WHEN r.lat IS NOT NULL AND r.lon IS NOT NULL THEN point({latitude: r.lat, longitude: r.lon}) ELSE NULL END
-      })`,
-      { rows: newWs }
-    );
-    for (const w of newWs) state.wsIds.add(w.id);
-
-    const vRows = [];
-    const fcRows = [];
-    const srcRows = [];
-    const tpRows = [];
-    const tprocRows = [];
-    const tsRows = [];
-    for (const w of newWs) {
-      for (const vid of fullIdx.violIdsByWs.get(w.id) || []) {
-        const v = fullIdx.vById.get(vid);
-        if (v) {
-          vRows.push({ pwsid: w.id, ...v });
-          const cc = fullIdx.contamByViolId.get(vid);
-          if (cc) fcRows.push([vid, cc]);
-        }
-      }
-      for (const sid of fullIdx.srcIdsByWs.get(w.id) || []) {
-        const s = fullIdx.srcById.get(sid);
-        if (s) srcRows.push({ pwsid: w.id, ...s });
-      }
-      for (const tid of fullIdx.tpIdsByWs.get(w.id) || []) {
-        const tp = fullIdx.tpById.get(tid);
-        if (tp) tpRows.push({ pwsid: w.id, ...tp });
-      }
-      for (const tpid of fullIdx.tprocIdsByWs?.get(w.id) || []) {
-        tprocRows.push([w.id, tpid]);
-      }
-      for (const tid of fullIdx.tapIdsByWs.get(w.id) || []) {
-        const ts = fullIdx.tsById.get(tid);
-        if (ts) tsRows.push({ pwsid: w.id, ...ts });
-      }
-    }
-
-    if (vRows.length > 0) {
-      execDb(
-        db,
-        `UNWIND $rows AS r MATCH (w:WaterSystem {id: r.pwsid})
-         CREATE (w)-[:HAS_VIOLATION]->(:Violation {
-           id: r.id, violationId: r.violationId, contaminantCode: r.contaminantCode,
-           contaminant: r.contaminant, category: r.category, measure: r.measure,
-           mcl: r.mcl, unit: r.unit, beginDate: r.beginDate, endDate: r.endDate,
-           status: r.status, rtcDate: r.rtcDate, enfCode: r.enfCode, enfDesc: r.enfDesc,
-           hasSox: r.hasSox, hasPublicNotice: r.hasPublicNotice, isOpen: r.isOpen,
-           pnTier: r.pnTier, ruleCode: r.ruleCode
-         })`,
-        { rows: vRows }
-      );
-    }
-    if (fcRows.length > 0) {
-      execDb(
-        db,
-        `UNWIND $rows AS r MATCH (v:Violation {id: r[0]}), (c:Contaminant {code: r[1]})
-         CREATE (v)-[:FOR_CONTAMINANT]->(c)`,
-        { rows: fcRows }
-      );
-    }
-    if (srcRows.length > 0) {
-      execDb(
-        db,
-        `UNWIND $rows AS r MATCH (w:WaterSystem {id: r.pwsid})
-         CREATE (:WaterSource {id: r.id, name: r.name, facilityType: r.facilityType, waterType: r.waterType})-[:FEEDS_INTAKE]->(w)`,
-        { rows: srcRows }
-      );
-    }
-    if (tpRows.length > 0) {
-      execDb(
-        db,
-        `UNWIND $rows AS r MATCH (w:WaterSystem {id: r.pwsid})
-         CREATE (w)-[:OPERATES]->(:TreatmentPlant {id: r.id, name: r.name})`,
-        { rows: tpRows }
-      );
-    }
-    if (tprocRows.length > 0) {
-      execDb(
-        db,
-        `UNWIND $rows AS r MATCH (w:WaterSystem {id: r[0]}), (tp:TreatmentProcess {id: r[1]})
-         CREATE (w)-[:HAS_TREATMENT_PROCESS]->(tp)`,
-        { rows: tprocRows }
-      );
-    }
-    if (tsRows.length > 0) {
-      execDb(
-        db,
-        `UNWIND $rows AS r MATCH (w:WaterSystem {id: r.pwsid})
-         CREATE (w)-[:HAS_TAP_SAMPLE]->(:TapSample {
-           id: r.id, sampleId: r.sampleId, contaminantCode: r.contaminantCode,
-           measure: r.measure, measureVal: r.measureVal, unit: r.unit,
-           samplingEndDate: r.samplingEndDate, exceedsActionLevel: r.exceedsActionLevel
-         })`,
-        { rows: tsRows }
-      );
-    }
-  }
+  // 3. Insert ONLY missing WaterSystem nodes and their metadata
+  const insertedCount = hydrateMissingWaterSystemNodes(db, state, fullIdx, needed);
 
   // 4. Insert ANY missing SUPPLIES & EMERGENCY_BACKUP edges connecting nodes now inside `needed` & `state.wsIds`
   const newSup = [];
@@ -2195,7 +2282,7 @@ export function hydrateSubgraphIntoDb(db, state, fullIdx, seedPwsids) {
     );
   }
 
-  return newWs.length;
+  return insertedCount;
 }
 
 /**

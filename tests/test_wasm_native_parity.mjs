@@ -17,14 +17,21 @@ import { fileURLToPath } from "node:url";
 import { initSync, RelateDb } from "../web/node_modules/@relate/relate-wasm/relate.js";
 import {
   annotateTapSamplesTemporally,
+  buildFullGraphIndex,
   execDb,
   getSpatialTileKeys,
   hydrateBundleIntoDb,
+  hydrateCatalogIntoDb,
+  hydrateStandaloneNodesIntoDb,
+  hydrateSubgraphIntoDb,
   runBlindspotsQuery,
   runHazardBoxQuery,
   runOutageQuery,
+  runPlannerCandidatesQuery,
+  runSpatialTileIndexLookup,
   runSpatialTileLookupQuery,
   runTraceQuery,
+  selectPlannerCandidateIds,
 } from "../web/src/workers/relateEngine.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -402,5 +409,115 @@ if (crossDiffs === 0) {
   console.log(`PASS [${pyCross.length}/${pyCross.length} Full Python trace_system() <-> Browser JS runTraceQuery() Cross-Parity (incl. treatmentReason): 0 diffs!]`);
 }
 
-console.log(JSON.stringify({ parityChecks: checks.length + 10 + pyCross.length, diffCount }));
+// ---------------------------------------------------------------------------
+// State-Sharded Engine Parity Checks (mirrors production relate.worker.ts!):
+// Proves state shards (`catalog.json.gz` + `states/<ST>.json.gz`) + Q08 planner
+// pre-selector (`selectPlannerCandidateIds` + `hydrateStandaloneNodesIntoDb`)
+// match the full 16.5 MB native .rl store with 0 diffs — including 321-town Chicago!
+// ---------------------------------------------------------------------------
+let extraChecks = 0;
+
+// 1. Full-graph runPlannerCandidatesQuery vs Native Q08 (Detroit GLWA -> SOCWA & Chicago IL0316000)
+const chiOutage = runOutageQuery(db, "IL0316000");
+const chiTargetId = chiOutage.relays[0]?.id || chiOutage.towns.find((t) => t.isSinglePointOfFailure && t.pop > 0)?.id;
+if (!chiTargetId) throw new Error("Could not find Chicago SPOF target for Q08 parity");
+
+const plannerPairs = [
+  { label: "Detroit GLWA -> SOCWA (MI0006150)", hub: "MI0002838", target: "MI0006150", states: ["MI", "OH"] },
+  { label: `Chicago IL0316000 (321 towns) -> ${chiTargetId}`, hub: "IL0316000", target: chiTargetId, states: ["IL", "IN", "WI"] },
+];
+
+const catalog = JSON.parse(
+  zlib.gunzipSync(fs.readFileSync(path.join(REPO_ROOT, "web", "public", "data", "catalog.json.gz"))).toString("utf8")
+);
+const shardDb = new RelateDb();
+hydrateCatalogIntoDb(shardDb, catalog);
+const shardState = { wsIds: new Set(), supKeys: new Set(), emergKeys: new Set() };
+
+function loadStateShardIndex(states) {
+  const merged = {
+    waterSystems: [],
+    supplies: [],
+    emergencyBackups: [],
+    violations: [],
+    hasViolation: [],
+    forContaminant: [],
+    tapSamples: [],
+    hasTapSample: [],
+    waterSources: [],
+    feedsIntake: [],
+    treatmentPlants: [],
+    operates: [],
+    hasTreatmentProcess: [],
+    serviceAreas: [],
+    servesArea: [],
+    covers: [],
+  };
+  const seenWs = new Set();
+  for (const st of states) {
+    const p = path.join(REPO_ROOT, "web", "public", "data", "states", `${st}.json.gz`);
+    if (!fs.existsSync(p)) continue;
+    const s = JSON.parse(zlib.gunzipSync(fs.readFileSync(p)).toString("utf8"));
+    for (const w of s.waterSystems || []) {
+      if (!seenWs.has(w.id)) {
+        seenWs.add(w.id);
+        merged.waterSystems.push(w);
+      }
+    }
+    for (const k of Object.keys(merged)) {
+      if (k !== "waterSystems" && Array.isArray(s[k])) merged[k].push(...s[k]);
+    }
+  }
+  return buildFullGraphIndex(merged);
+}
+
+for (const pp of plannerPairs) {
+  extraChecks++;
+  const fullPlan = runPlannerCandidatesQuery(db, pp.hub, pp.target);
+  const shardIdx = loadStateShardIndex(pp.states);
+  hydrateSubgraphIntoDb(shardDb, shardState, shardIdx, [pp.hub, pp.target]);
+  const candIds = selectPlannerCandidateIds(shardIdx, pp.hub, pp.target, 15);
+  hydrateStandaloneNodesIntoDb(shardDb, shardState, shardIdx, candIds);
+  const shardPlan = runPlannerCandidatesQuery(shardDb, pp.hub, pp.target);
+
+  const normPlan = (p) => ({
+    rescuedCount: p.rescuedCount,
+    rescuedPop: p.rescuedPop,
+    candidates: p.candidates.map((c) => [c.id, c.distanceKm, c.isIndependentOrigin]),
+  });
+  const a = JSON.stringify(normPlan(fullPlan));
+  const b = JSON.stringify(normPlan(shardPlan));
+  if (a !== b || fullPlan.candidates.length === 0) {
+    diffCount++;
+    console.error(`STATE-SHARD PLANNER MISMATCH [${pp.label}]:\n  full:  ${a}\n  shard: ${b}`);
+  } else {
+    console.log(
+      `PASS [State-Shard Q08 Planner Parity: ${pp.label}] ${shardPlan.candidates.length} candidates, ` +
+        `rescues ${shardPlan.rescuedCount} utilities (${shardPlan.rescuedPop.toLocaleString()} pop) in ${shardPlan.elapsedMs} ms — 0 diffs`
+    );
+  }
+}
+
+// 2. State-Sharded Near-Me GPS SpatialTile parity (Kyle TX, Raleigh NC, Detroit MI) vs Full Native .rl
+const gpsTests = [
+  { label: "Kyle TX", lat: 29.9891, lon: -97.8772, states: ["TX"] },
+  { label: "Raleigh NC", lat: 35.7796, lon: -78.6382, states: ["NC"] },
+  { label: "Detroit MI", lat: 42.3314, lon: -83.0458, states: ["MI"] },
+];
+for (const gt of gpsTests) {
+  extraChecks++;
+  const fullTile = runSpatialTileLookupQuery(db, gt.lat, gt.lon, 80);
+  const shardIdx = loadStateShardIndex(gt.states);
+  const shardTile = runSpatialTileIndexLookup(shardIdx, gt.lat, gt.lon, 80);
+  const fullIds = fullTile.hits.map((h) => h.id);
+  const shardIds = shardTile.hits.map((h) => h.id);
+  if (JSON.stringify(fullIds) !== JSON.stringify(shardIds) || fullIds.length === 0) {
+    diffCount++;
+    console.error(`STATE-SHARD GPS SPATIAL MISMATCH [${gt.label}]:\n  full:  ${JSON.stringify(fullIds)}\n  shard: ${JSON.stringify(shardIds)}`);
+  } else {
+    console.log(`PASS [State-Shard GPS SpatialTile Parity: ${gt.label}] top=${shardTile.hits[0].id} (${shardTile.elapsedMs} ms) — 0 diffs`);
+  }
+}
+
+console.log(JSON.stringify({ parityChecks: checks.length + 10 + pyCross.length + extraChecks, diffCount }));
 if (diffCount !== 0) process.exit(1);

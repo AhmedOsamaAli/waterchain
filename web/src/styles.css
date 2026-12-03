@@ -373,7 +373,7 @@ html, body, #root {
 
 /* Search stack flows naturally below .top-bar inside .hud-top-area (ZERO overlap at any width!) */
 .search-stack {
-  width: min(375px, calc(100vw - 445px));
+  width: min(428px, calc(100vw - 445px));
   display: flex;
   flex-direction: column;
   gap: 6px;

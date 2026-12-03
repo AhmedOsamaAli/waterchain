@@ -86,9 +86,10 @@ import { relateClient } from "./relateClient";
 export function prefetchMapAssetsAfterPaint(): void {
   if (typeof window === "undefined") return;
   void fetchPositronStyle(7000);
-  // Strict Priority 1 on 4G: load 58 KB us-dots.bin + ~380 KB pre-gzipped search-index.json.gz FIRST
-  // without 5.7 MB WASM download contention, then immediately start Relate WASM worker (Priority 2)!
-  void Promise.all([fetchUsDotsGeoJson(), prefetchFastSearchIndex()]).finally(() => {
+  void prefetchFastSearchIndex();
+  // Start Relate WASM worker right after tiny 58 KB us-dots.bin lands (do NOT stall behind
+  // 460 KB search-index.json.gz or 2.6 MB OpenFreeMap vector tiles on Mobile 4G!).
+  void fetchUsDotsGeoJson().finally(() => {
     relateClient.warmup();
   });
 }

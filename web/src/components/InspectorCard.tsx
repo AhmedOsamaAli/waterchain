@@ -4,7 +4,6 @@ import type {
   HazardBoxResult,
   NearestSystemHit,
   OutageResult,
-  PlannerCandidatesResult,
   SimulatedIntertie,
   TraceResult,
   WaterSystemNode,
@@ -35,7 +34,8 @@ import {
   formatUsPhone,
   openPrintableEvidenceReport,
 } from "../lib/evidenceReport";
-import { relateClient } from "../lib/relateClient";
+import { BackupPipePlanner } from "./BackupPipePlanner";
+import { EmailComposer } from "./EmailComposer";
 import { buildActionPlan, PFAS_FILTER_ROWS } from "../lib/recommendations";
 import {
   formatFacilityType,
@@ -62,6 +62,7 @@ interface InspectorCardProps {
   outageContextNote: string | null;
   simulatedIntertie: SimulatedIntertie | null;
   onSimulateIntertie: (sim: SimulatedIntertie | null) => void;
+  onPlannerQuery?: (cypher: string, elapsedMs: number) => void;
   onFocusOutageTown: (townId: string | null) => void;
   onToggleOutageCut: () => void;
   onSelectOutageHub: (hubId: string) => void;
@@ -118,6 +119,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
   outageContextNote,
   simulatedIntertie,
   onSimulateIntertie,
+  onPlannerQuery,
   onFocusOutageTown,
   onToggleOutageCut,
   onSelectOutageHub,
@@ -140,55 +142,17 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
   const [nearbyOpen, setNearbyOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [emailComposerOpen, setEmailComposerOpen] = useState(false);
-  const [emailCopied, setEmailCopied] = useState(false);
 
   const traceTargetId = trace?.target?.id || null;
-  const [plannerRes, setPlannerRes] = useState<PlannerCandidatesResult | null>(null);
-  const [plannerLoading, setPlannerLoading] = useState(false);
-  const [plannerErr, setPlannerErr] = useState<string | null>(null);
-  const [plannerTargetId, setPlannerTargetId] = useState<string | null>(null);
-
   useEffect(() => {
     setEmailComposerOpen(false);
-    setEmailCopied(false);
   }, [traceTargetId]);
-
-  const outageHubKey = outage?.hub?.id || null;
-  useEffect(() => {
-    setPlannerRes(null);
-    setPlannerErr(null);
-    setPlannerLoading(false);
-    setPlannerTargetId(null);
-  }, [outageHubKey]);
-
-  const handleRunPlanner = async (hubId: string, targetId: string) => {
-    setPlannerTargetId(targetId);
-    setPlannerLoading(true);
-    setPlannerErr(null);
-    try {
-      const res = await relateClient.plannerCandidates(hubId, targetId);
-      setPlannerRes(res);
-    } catch (err: any) {
-      setPlannerErr(err?.message || "Could not search nearby backup suppliers.");
-      setPlannerRes(null);
-    } finally {
-      setPlannerLoading(false);
-    }
-  };
 
   const handleCopyShareLink = () => {
     try {
       navigator.clipboard?.writeText(window.location.href);
       setLinkCopied(true);
       window.setTimeout(() => setLinkCopied(false), 2000);
-    } catch {}
-  };
-
-  const handleCopyEmail = (subject: string, body: string) => {
-    try {
-      navigator.clipboard?.writeText(`Subject: ${subject}\n\n${body}`);
-      setEmailCopied(true);
-      window.setTimeout(() => setEmailCopied(false), 2000);
     } catch {}
   };
 
@@ -425,24 +389,8 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
       !focusedTown && focusedOutageTownId
         ? outage.backupSuppliersList.find((b) => b.id === focusedOutageTownId) || null
         : null;
-    const plannerOptions = [
-      ...(outage.relays || []).slice(0, 3).map((r) => ({
-        id: r.id,
-        label: `Relay: ${shortLabel(r.name, 22)} (${r.downstreamCount} downstream)`,
-      })),
-      ...uncoveredTowns
-        .filter((t) => !(outage.relays || []).slice(0, 3).some((r) => r.id === t.id))
-        .slice(0, 8)
-        .map((t) => ({
-          id: t.id,
-          label: `${shortLabel(t.name, 22)} (${t.pop.toLocaleString()} pop)`,
-        })),
-    ];
-    const defaultPlannerTargetId =
-      (focusedTown && focusedTown.isSinglePointOfFailure ? focusedTown.id : null) ||
-      plannerTargetId ||
-      plannerOptions[0]?.id ||
-      null;
+    const focusedSpofTownId =
+      focusedTown && focusedTown.isSinglePointOfFailure ? focusedTown.id : null;
 
     return (
       <aside className={`inspector ${sheetCls}`}>
@@ -488,7 +436,9 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
                 ? `${shortLabel(outage.hub.name, 28)} is self-supplied — it does not supply downstream wholesale towns in EPA records. Click anywhere else on the map or search another town to check its wholesale plant.`
                 : !outageCut
                   ? `What happens if ${shortLabel(outage.hub.name, 26)} shuts down? See which towns lose their only water supply and which towns stay covered by another real supplier.`
-                  : `If ${shortLabel(outage.hub.name, 26)} shuts down, ${outage.spofTowns} utilities (${outage.spofPop.toLocaleString()} residents) have no backup water supplier, while ${outage.backupTowns} ${outage.backupTowns === 1 ? "utility stays" : "utilities stay"} covered by another real EPA supplier (shown in green on the map).`}
+                  : rescuedTownsCount > 0 && simulatedIntertie
+                    ? `If ${shortLabel(outage.hub.name, 26)} shuts down with the simulated +1 tie (${shortLabel(simulatedIntertie.candidate.name, 18)} → ${shortLabel(simulatedIntertie.targetName, 18)}), ${cutTowns} utilities (${cutPop.toLocaleString()} residents) remain without a backup supplier, while ${outage.backupTowns + rescuedTownsCount} utilities stay covered (${rescuedTownsCount} rescued · ${rescuedPopCount.toLocaleString()} residents).`
+                    : `If ${shortLabel(outage.hub.name, 26)} shuts down, ${outage.spofTowns} utilities (${outage.spofPop.toLocaleString()} residents) have no backup water supplier, while ${outage.backupTowns} ${outage.backupTowns === 1 ? "utility stays" : "utilities stay"} covered by another real EPA supplier (shown in green on the map).`}
             </p>
             {outage.towns.length > 0 && (
               <div className="act-btns" style={{ marginTop: 10 }}>
@@ -536,15 +486,6 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
                 <button type="button" className="btn primary" onClick={() => onInspectSystem(focusedTown.id)}>
                   Check Its Tap Water →
                 </button>
-                {focusedTown.isSinglePointOfFailure && (
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => handleRunPlanner(outage.hub.id, focusedTown.id)}
-                  >
-                    +1 Backup Pipe (≤ 35 km)
-                  </button>
-                )}
                 <button type="button" className="btn" onClick={() => onFocusOutageTown(null)}>
                   Clear Focus
                 </button>
@@ -596,133 +537,30 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
                 <span>
                   {outageCut
                     ? `Not Covered: ${cutTowns} of ${outage.towns.length}${rescuedTownsCount > 0 ? ` (−${rescuedPopCount.toLocaleString()} rescued by +1 tie)` : ""}`
-                    : `If shut down: ${outage.spofTowns} of ${outage.towns.length} have no backup wholesaler (${outage.spofPop.toLocaleString()} people)`}
+                    : `If shut down: ${outage.spofTowns} of ${outage.towns.length} have no backup (${outage.spofPop.toLocaleString()} people)`}
                 </span>
-                <span>Backup Wholesaler: {outage.backupTowns + rescuedTownsCount}</span>
+                <span>With Backup: {outage.backupTowns + rescuedTownsCount}</span>
               </div>
             </div>
           )}
 
-          {outage.spofTowns > 0 && defaultPlannerTargetId && (
-            <div className="planner-card" data-testid="planner-card">
-              <div className="planner-head">
-                <strong>Counterfactual "+1 Backup Pipe" Planner (≤ 35 km)</strong>
-                <span className="status-pill safe">Relate Q08</span>
-              </div>
-              <div className="planner-desc">
-                Test connecting a single surviving US neighbor (real EPA utility outside this shutdown) to a
-                single-source town or relay.
-              </div>
-              <div className="planner-controls">
-                <select
-                  className="planner-select"
-                  aria-label="Choose single-source town or relay to connect"
-                  value={defaultPlannerTargetId}
-                  onChange={(e) => {
-                    const tid = e.target.value;
-                    setPlannerTargetId(tid);
-                    if (plannerRes) void handleRunPlanner(outage.hub.id, tid);
-                  }}
-                >
-                  {plannerOptions.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="btn primary"
-                  data-testid="planner-find-btn"
-                  disabled={plannerLoading}
-                  onClick={() => handleRunPlanner(outage.hub.id, defaultPlannerTargetId)}
-                >
-                  {plannerLoading ? "Querying…" : "Find Real Neighbors"}
-                </button>
-              </div>
-
-              {plannerErr && <div className="planner-err">{plannerErr}</div>}
-
-              {plannerRes && (
-                <div className="planner-results">
-                  <div className="planner-meta">
-                    <span>
-                      Connecting <strong>{shortLabel(plannerRes.targetName, 22)}</strong> rescues{" "}
-                      <strong>{plannerRes.rescuedCount}</strong>{" "}
-                      {plannerRes.rescuedCount === 1 ? "utility" : "utilities"} (
-                      <strong>{plannerRes.rescuedPop.toLocaleString()}</strong> residents)
-                    </span>
-                    <span className="planner-ms">{plannerRes.elapsedMs} ms</span>
-                  </div>
-                  {plannerRes.candidates.length === 0 ? (
-                    <div className="planner-empty">
-                      No surviving US utility with pop &gt; 0 found within 35 km in EPA records.
-                    </div>
-                  ) : (
-                    <div className="planner-cand-list">
-                      {plannerRes.candidates.map((cand) => {
-                        const isActive =
-                          simulatedIntertie?.candidate.id === cand.id &&
-                          simulatedIntertie?.targetId === plannerRes.targetId;
-                        return (
-                          <button
-                            key={cand.id}
-                            type="button"
-                            className={`planner-cand ${isActive ? "active" : ""}`}
-                            data-testid={`planner-cand-${cand.id}`}
-                            onClick={() => {
-                              if (isActive) {
-                                onSimulateIntertie(null);
-                              } else {
-                                if (!outageCut) onToggleOutageCut();
-                                onSimulateIntertie({
-                                  candidate: cand,
-                                  targetId: plannerRes.targetId,
-                                  targetName: plannerRes.targetName,
-                                  targetLat: plannerRes.targetLat,
-                                  targetLon: plannerRes.targetLon,
-                                  rescuedTownIds: plannerRes.rescuedTownIds,
-                                  rescuedCount: plannerRes.rescuedCount,
-                                  rescuedPop: plannerRes.rescuedPop,
-                                  cypher: plannerRes.cypher,
-                                  elapsedMs: plannerRes.elapsedMs,
-                                });
-                              }
-                            }}
-                          >
-                            <div className="planner-cand-main">
-                              <strong>{shortLabel(cand.name, 22)}</strong>
-                              <span className="planner-cand-sub">
-                                {cand.city}, {cand.state} · {cand.distanceKm} km · {cand.pop.toLocaleString()} pop
-                              </span>
-                            </div>
-                            <span className={`status-pill ${isActive ? "safe" : cand.isIndependentOrigin ? "water" : "amber"}`}>
-                              {isActive ? "✓ Active Tie" : cand.isIndependentOrigin ? "Own Source" : "Other Hub"}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {simulatedIntertie && (
-                    <div className="planner-clear-row">
-                      <span>Simulated pipe shown in emerald on map (EPA distance only; hydraulics not modeled).</span>
-                      <button type="button" className="btn" onClick={() => onSimulateIntertie(null)}>
-                        Clear Tie
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+          <BackupPipePlanner
+            outage={outage}
+            outageCut={outageCut}
+            focusedSpofTownId={focusedSpofTownId}
+            simulatedIntertie={simulatedIntertie}
+            onSimulateIntertie={onSimulateIntertie}
+            onToggleOutageCut={onToggleOutageCut}
+            onPlannerQuery={onPlannerQuery}
+            formatShortLabel={shortLabel}
+          />
 
           {outage.towns.length > 0 && (
             <div>
               <div className="sec-cap">
                 <span>
                   {outageCut
-                    ? `Not Covered — No Backup Wholesaler (${outage.spofTowns} · ${outage.spofPop.toLocaleString()} people)`
+                    ? `Not Covered — No Backup Wholesaler (${cutTowns} · ${cutPop.toLocaleString()} people)`
                     : `Single Wholesale Supplier — At Risk If Shut Down (${outage.spofTowns} · ${outage.spofPop.toLocaleString()} people)`}
                 </span>
               </div>
@@ -988,59 +826,13 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
   const phone = formatUsPhone(target.officePhone);
   const actionPlan = buildActionPlan(trace);
 
-  const renderEmailComposer = () => {
-    if (!emailComposerOpen) return null;
-    return (
-      <div className="email-composer-box" role="region" aria-label="Drafted utility inquiry email">
-        <div className="email-composer-head">
-          <strong>Pre-Filled Utility Inquiry Draft</strong>
-          <button
-            type="button"
-            className="hint-dismiss"
-            onClick={() => setEmailComposerOpen(false)}
-            aria-label="Close email draft"
-            style={{ color: "var(--ink-2)" }}
-          >
-            ×
-          </button>
-        </div>
-        <div className="email-composer-subject">
-          <span>Subject:</span> {email.subject}
-        </div>
-        <pre className="email-composer-body">{email.body}</pre>
-        <div className="act-btns" style={{ marginTop: 8 }}>
-          <a className="btn primary" href={email.mailtoHref} title="Open directly in your default Mail app">
-            <MailIcon size={13} /> Open Mail App
-          </a>
-          <a
-            className="btn"
-            href={email.gmailHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Open pre-filled draft in Gmail web"
-          >
-            <ExternalLinkIcon size={12} /> Gmail Web
-          </a>
-          <a
-            className="btn"
-            href={email.outlookHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Open pre-filled draft in Outlook Web"
-          >
-            <ExternalLinkIcon size={12} /> Outlook Web
-          </a>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => handleCopyEmail(email.subject, email.body)}
-          >
-            {emailCopied ? "✓ Email Copied" : "Copy Email"}
-          </button>
-        </div>
-      </div>
-    );
-  };
+  const renderEmailComposer = () => (
+    <EmailComposer
+      open={emailComposerOpen}
+      email={email}
+      onClose={() => setEmailComposerOpen(false)}
+    />
+  );
 
   // Build visual threshold ruler from real primary violation (normalizing UG/L <-> mg/L!)
   const topViol = primaryChain?.violations[0] || trace.directViolations[0] || null;
@@ -1312,7 +1104,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
                   )
                 }
               >
-                Witness .CYPHER
+                <EvidenceSealIcon size={13} /> Witness .CYPHER
               </button>
               <a className="btn" href={email.mailtoHref} title="Open pre-filled draft in your Mail app">
                 <MailIcon size={14} /> Open Mail App
@@ -1811,7 +1603,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
                 )
               }
             >
-              Witness .CYPHER
+              <EvidenceSealIcon size={13} /> Witness .CYPHER
             </button>
             <button
               className="btn"

@@ -27,7 +27,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = path.resolve(__dirname, "..");
 const WASM_BIN = path.join(WEB_ROOT, "node_modules", "@relate", "relate-wasm", "relate_bg.wasm");
 const WASM_GZ = path.join(WEB_ROOT, "public", "data", "waterchain-wasm.json.gz");
-const OUT_JSON = path.join(WEB_ROOT, "public", "data", "instant-snapshots.json");
+const OUT_GZ = path.join(WEB_ROOT, "public", "data", "instant-snapshots.json.gz");
+const OLD_JSON = path.join(WEB_ROOT, "public", "data", "instant-snapshots.json");
 
 const FEATURED_TRACES = [
   "TX1050002", // Kyle, TX (2-hop TTHM)
@@ -84,10 +85,11 @@ const payload = {
 };
 
 const jsonStr = JSON.stringify(payload);
-fs.writeFileSync(OUT_JSON, jsonStr, "utf8");
-const gzBytes = zlib.gzipSync(Buffer.from(jsonStr, "utf8"), { level: 9 }).length;
+const gzBuf = zlib.gzipSync(Buffer.from(jsonStr, "utf8"), { level: 9 });
+fs.writeFileSync(OUT_GZ, gzBuf);
+if (fs.existsSync(OLD_JSON)) fs.unlinkSync(OLD_JSON);
 console.log(
-  `Wrote ${path.relative(WEB_ROOT, OUT_JSON)}: ${(jsonStr.length / 1024).toFixed(1)} KB raw / ` +
-    `${(gzBytes / 1024).toFixed(1)} KB gzip in ${(performance.now() - t0).toFixed(0)} ms ` +
+  `Wrote ${path.relative(WEB_ROOT, OUT_GZ)}: ${(jsonStr.length / 1024).toFixed(1)} KB raw / ` +
+    `${(gzBuf.length / 1024).toFixed(1)} KB gzip in ${(performance.now() - t0).toFixed(0)} ms ` +
     `(${FEATURED_TRACES.length} traces, ${FEATURED_OUTAGES.length} outages, ${blindspots.rows.length} blindspots)`
 );

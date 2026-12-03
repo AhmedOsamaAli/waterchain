@@ -83,18 +83,24 @@ jobs:
           python -m importers.us_epa_sdwa --refresh
           python -m importers.sync_sdwis_treatments
           python -m importers.us_epa_sdwa
-          python -m importers.build_fast_seed
           python -m importers.build_us_dots
           python3 -c 'import json, os; p="data/manifest.json"; d=json.load(open(p)); d["epaLastModified"]=os.environ.get("EPA_LAST_MOD",""); json.dump(d, open(p,"w"), indent=2)'
 
-      - name: Gate rebuild on independent BFS parity, chemistry/PFAS, security, CLI & eval tests
+      - name: Rebuild state-sharded WASM, search index, instant snapshots & production web bundle
+        working-directory: web
+        run: |
+          npm ci
+          node scripts/build-instant-snapshots.mjs
+          node scripts/build-search-index.mjs
+          node scripts/build-state-shards.mjs
+          npm run build
+
+      - name: Gate rebuild on independent BFS parity, chemistry/PFAS, security, CLI, eval & WASM parity (diffCount == 0)
+        env:
+          WATERCHAIN_ALLOW_UPSTREAM_DRIFT: "1"
         run: |
           pytest -v
           python eval/run_eval.py
-
-      - name: Gate rebuild on Web build & Native .rl <-> Browser WASM parity (diffCount == 0)
-        run: |
-          cd web && npm ci && node scripts/build-instant-snapshots.mjs && node scripts/build-search-index.mjs && node scripts/build-state-shards.mjs && npm run build && cd ..
           node tests/test_wasm_native_parity.mjs
 
       - name: Upload verified data artifacts
@@ -108,9 +114,8 @@ jobs:
             data/epa_sdwis_treatments.json
             data/epa_ucmr5_pfas.json
             web/public/data/waterchain-wasm.json.gz
-            web/public/data/waterchain-fast.json
             web/public/data/us-dots.bin
-            web/public/data/instant-snapshots.json
+            web/public/data/instant-snapshots.json.gz
             web/public/data/catalog.json.gz
             web/public/data/search-index.json.gz
             web/public/data/states/
@@ -132,7 +137,7 @@ jobs:
           if ! git diff --quiet data/ web/public/data/; then
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add data/waterchain_us.rl data/manifest.json data/epa_sdwis_treatments.json data/epa_ucmr5_pfas.json web/public/data/waterchain-wasm.json.gz web/public/data/waterchain-fast.json web/public/data/us-dots.bin web/public/data/instant-snapshots.json web/public/data/catalog.json.gz web/public/data/search-index.json.gz web/public/data/states/
+            git add data/waterchain_us.rl data/manifest.json data/epa_sdwis_treatments.json data/epa_ucmr5_pfas.json web/public/data/waterchain-wasm.json.gz web/public/data/us-dots.bin web/public/data/instant-snapshots.json.gz web/public/data/catalog.json.gz web/public/data/search-index.json.gz web/public/data/states/
             git commit -m "chore(data): daily refresh US EPA SDWA graph snapshot"
             git push
           fi

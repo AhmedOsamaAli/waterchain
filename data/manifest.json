@@ -3,6 +3,7 @@
   "country": "US",
   "sourceName": "US EPA ECHO SDWA (2026Q3) + US Census 2024 Gazetteer",
   "epaSubmissionQuarter": "2026Q3",
+  "epaLastModified": "Wed, 14 Oct 2026 01:15:30 GMT",
   "builtAtUtc": "2026-12-02T14:57:56Z",
   "minViolationYear": 2022,
   "minLcrYear": 2020,

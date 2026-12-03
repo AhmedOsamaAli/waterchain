@@ -3,6 +3,7 @@
 // "78640", "Kyle", "Miami", or any PWSID answers immediately on frame 1 — zero "hydrating..." waits!
 
 import type { SearchHit } from "../types";
+import { fetchGzipJson } from "./gzipJson";
 import { US_STATE_BY_NAME, US_STATE_NAMES } from "./usStates";
 
 const PURCHASED_SOURCES = new Set(["SWP", "GWP", "GUP"]);
@@ -107,40 +108,6 @@ function buildIndex(rows: CompactRow[]): SearchIndexState {
   return { entries, byId, byZip5, byState };
 }
 
-async function fetchSearchGzip(url: string): Promise<any> {
-  const resp = await fetch(url);
-  if (!resp.ok) return null;
-  const enc = (resp.headers.get("content-encoding") || "").toLowerCase();
-  if (enc.includes("gzip")) return resp.json();
-  if (resp.body && typeof DecompressionStream !== "undefined") {
-    const reader = resp.body.getReader();
-    const first = await reader.read();
-    if (first.done || !first.value) return null;
-    const head = first.value;
-    const isGzip = head.length >= 2 && head[0] === 0x1f && head[1] === 0x8b;
-    const replay = new ReadableStream<BufferSource>({
-      start(ctrl) {
-        ctrl.enqueue(head);
-      },
-      async pull(ctrl) {
-        const next = await reader.read();
-        if (next.done) ctrl.close();
-        else ctrl.enqueue(next.value);
-      },
-      cancel() {
-        reader.cancel().catch(() => {});
-      },
-    });
-    const outStream = isGzip ? replay.pipeThrough(new DecompressionStream("gzip")) : replay;
-    return new Response(outStream).json();
-  }
-  const bytes = new Uint8Array(await resp.arrayBuffer());
-  if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
-  }
-  return JSON.parse(new TextDecoder("utf-8").decode(bytes));
-}
-
 export function isFastSearchReady(): boolean {
   return cachedIndex !== null;
 }
@@ -148,10 +115,13 @@ export function isFastSearchReady(): boolean {
 export function prefetchFastSearchIndex(): Promise<SearchIndexState | null> {
   if (cachedIndex) return Promise.resolve(cachedIndex);
   if (loadPromise) return loadPromise;
-  loadPromise = fetchSearchGzip(`${import.meta.env.BASE_URL}data/search-index.json.gz`)
+  loadPromise = fetchGzipJson<{ rows?: CompactRow[] }>(
+    `${import.meta.env.BASE_URL}data/search-index.json.gz`,
+    { priority: "high" } as RequestInit
+  )
     .then((data) => {
       if (data && Array.isArray(data.rows)) {
-        cachedIndex = buildIndex(data.rows as CompactRow[]);
+        cachedIndex = buildIndex(data.rows);
         return cachedIndex;
       }
       return null;

@@ -91,7 +91,7 @@ export const SearchBox: React.FC<SearchBoxProps> = React.memo(
               onSelectHit(first);
             }
           }}
-          placeholder="Search utility on your bill, city, state, ZIP, or click map..."
+          placeholder="Search utility, city, state, or ZIP..."
           aria-label="Search US drinking water system"
         />
         {onLocateMe && (

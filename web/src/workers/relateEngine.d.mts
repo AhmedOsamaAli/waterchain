@@ -70,6 +70,20 @@ export function runPlannerCandidatesQuery(
   targetId: string
 ): PlannerCandidatesResult;
 
+export function selectPlannerCandidateIds(
+  fullIdx: FullGraphIndex,
+  wholesalerId: string,
+  targetId: string,
+  maxCandidates?: number
+): string[];
+
+export function hydrateStandaloneNodesIntoDb(
+  db: RelateDb,
+  state: { wsIds: Set<string>; supKeys: Set<string>; emergKeys: Set<string> },
+  fullIdx: FullGraphIndex,
+  nodeIds: string[]
+): number;
+
 export interface FullGraphIndex {
   wsById: Map<string, any>;
   saById: Map<string, any>;
