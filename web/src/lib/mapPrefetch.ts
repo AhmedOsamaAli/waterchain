@@ -43,7 +43,7 @@ export function getCachedUsDotsGeoJson(): GeoJSON.FeatureCollection | null {
 export function fetchUsDotsGeoJson(): Promise<GeoJSON.FeatureCollection | null> {
   if (cachedUsDotsGeoJson) return Promise.resolve(cachedUsDotsGeoJson);
   if (usDotsPromise) return usDotsPromise;
-  usDotsPromise = fetch(`${import.meta.env.BASE_URL}data/us-dots.bin`)
+  usDotsPromise = fetch(`${import.meta.env.BASE_URL}data/us-dots.bin`, { priority: "high" } as RequestInit)
     .then((r) => (r.ok ? r.arrayBuffer() : null))
     .then((buf) => {
       if (!buf || buf.byteLength < 29) return null;
