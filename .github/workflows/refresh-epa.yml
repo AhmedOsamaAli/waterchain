@@ -31,14 +31,14 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           FORCE_RUN: ${{ inputs.force }}
         run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$FORCE_RUN" = "true" ]; then
-            echo "should_run=true" >> "$GITHUB_OUTPUT"
-            echo "epa_last_modified=forced" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           LAST_MOD=$(curl -fsSI https://echo.epa.gov/files/echodownloads/SDWA_latest_downloads.zip | grep -i '^last-modified:' | sed 's/^[Ll]ast-[Mm]odified:[[:space:]]*//' | tr -d '\r')
           echo "EPA Last-Modified: ${LAST_MOD:-unknown}"
           echo "epa_last_modified=${LAST_MOD:-unknown}" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$FORCE_RUN" = "true" ]; then
+            echo "Force rebuild requested via workflow_dispatch — preserving real EPA Last-Modified header."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           PREV_MOD=$(python3 -c 'import json; d=json.load(open("data/manifest.json")); print(d.get("epaLastModified",""))' 2>/dev/null || true)
           if [ -n "$LAST_MOD" ] && [ "$LAST_MOD" = "$PREV_MOD" ]; then
             echo "EPA SDWA archive unchanged since last verified build ($PREV_MOD) — skipping rebuild."
@@ -82,7 +82,9 @@ jobs:
           python -m importers.build_ucmr5_cache --refresh
           python -m importers.us_epa_sdwa --refresh
           python -m importers.sync_sdwis_treatments
-          python -m importers.us_epa_sdwa
+          if ! git diff --quiet data/epa_sdwis_treatments.json; then
+            python -m importers.us_epa_sdwa
+          fi
           python -m importers.build_us_dots
           python3 -c 'import json, os; p="data/manifest.json"; d=json.load(open(p)); d["epaLastModified"]=os.environ.get("EPA_LAST_MOD",""); json.dump(d, open(p,"w"), indent=2)'
 
