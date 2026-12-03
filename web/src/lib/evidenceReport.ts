@@ -1,7 +1,37 @@
 import type { TraceResult } from "../types";
 import { buildActionPlan } from "./recommendations";
 
-export function buildUtilityEmail(trace: TraceResult): { subject: string; body: string; mailtoHref: string } {
+export interface UtilityEmailDraft {
+  subject: string;
+  body: string;
+  mailtoHref: string;
+  gmailHref: string;
+  outlookHref: string;
+}
+
+/** Normalize US EPA phone numbers into RFC 3966 E.164 `tel:+1XXXXXXXXXX` + clean display `(XXX) XXX-XXXX`. */
+export function formatUsPhone(raw: string | null | undefined): { telHref: string; display: string } | null {
+  const digits = String(raw || "").replace(/\D/g, "");
+  if (digits.length === 10) {
+    return {
+      telHref: `tel:+1${digits}`,
+      display: `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`,
+    };
+  }
+  if (digits.length === 11 && digits.startsWith("1")) {
+    const d10 = digits.slice(1);
+    return {
+      telHref: `tel:+${digits}`,
+      display: `(${d10.slice(0, 3)}) ${d10.slice(3, 6)}-${d10.slice(6)}`,
+    };
+  }
+  if (digits.length >= 7) {
+    return { telHref: `tel:${digits}`, display: String(raw || "").trim() };
+  }
+  return null;
+}
+
+export function buildUtilityEmail(trace: TraceResult): UtilityEmailDraft {
   const t = trace.target;
   const pIdx = trace.verdict.primaryChainIndex;
   const topChain =
@@ -48,10 +78,30 @@ export function buildUtilityEmail(trace: TraceResult): { subject: string; body: 
       `Thank you for your time.`;
   }
 
+  // RFC 6068 CRLF line endings + safe length guard (< 1800 encoded chars) for Outlook/Windows Mail compatibility
+  const crlfBody = body.replace(/\r?\n/g, "\r\n");
+  const encSubject = encodeURIComponent(subject);
+  let mailtoBody = crlfBody;
+  let mailtoHref = `mailto:?subject=${encSubject}&body=${encodeURIComponent(mailtoBody)}`;
+  if (mailtoHref.length > 1800) {
+    const budget = Math.max(240, 1800 - `mailto:?subject=${encSubject}&body=`.length - 60);
+    let trimmed = crlfBody;
+    while (encodeURIComponent(trimmed).length > budget && trimmed.length > 120) {
+      trimmed = trimmed.slice(0, trimmed.length - 40);
+    }
+    mailtoBody = `${trimmed.trimEnd()}\r\n\r\n[Full details in WaterChain report]`;
+    mailtoHref = `mailto:?subject=${encSubject}&body=${encodeURIComponent(mailtoBody)}`;
+  }
+
+  const gmailHref = `https://mail.google.com/mail/?view=cm&fs=1&su=${encSubject}&body=${encodeURIComponent(body)}`;
+  const outlookHref = `https://outlook.live.com/mail/0/deeplink/compose?subject=${encSubject}&body=${encodeURIComponent(body)}`;
+
   return {
     subject,
     body,
-    mailtoHref: `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+    mailtoHref,
+    gmailHref,
+    outlookHref,
   };
 }
 

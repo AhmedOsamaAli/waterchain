@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type {
   AppMode,
   HazardBoxResult,
@@ -29,6 +29,7 @@ import {
   buildMarkdownEvidenceReport,
   buildUtilityEmail,
   downloadBlob,
+  formatUsPhone,
   openPrintableEvidenceReport,
 } from "../lib/evidenceReport";
 import { buildActionPlan, PFAS_FILTER_ROWS } from "../lib/recommendations";
@@ -130,12 +131,28 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
 }) => {
   const [nearbyOpen, setNearbyOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [emailComposerOpen, setEmailComposerOpen] = useState(false);
+  const [emailCopied, setEmailCopied] = useState(false);
+
+  const traceTargetId = trace?.target?.id || null;
+  useEffect(() => {
+    setEmailComposerOpen(false);
+    setEmailCopied(false);
+  }, [traceTargetId]);
 
   const handleCopyShareLink = () => {
     try {
       navigator.clipboard?.writeText(window.location.href);
       setLinkCopied(true);
       window.setTimeout(() => setLinkCopied(false), 2000);
+    } catch {}
+  };
+
+  const handleCopyEmail = (subject: string, body: string) => {
+    try {
+      navigator.clipboard?.writeText(`Subject: ${subject}\n\n${body}`);
+      setEmailCopied(true);
+      window.setTimeout(() => setEmailCopied(false), 2000);
     } catch {}
   };
 
@@ -781,7 +798,62 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
   const clampedIdx = Math.min(selectedStationIdx, chainNodes.length - 1);
   const selectedNode = chainNodes[clampedIdx];
   const email = buildUtilityEmail(trace);
+  const phone = formatUsPhone(target.officePhone);
   const actionPlan = buildActionPlan(trace);
+
+  const renderEmailComposer = () => {
+    if (!emailComposerOpen) return null;
+    return (
+      <div className="email-composer-box" role="region" aria-label="Drafted utility inquiry email">
+        <div className="email-composer-head">
+          <strong>Pre-Filled Utility Inquiry Draft</strong>
+          <button
+            type="button"
+            className="hint-dismiss"
+            onClick={() => setEmailComposerOpen(false)}
+            aria-label="Close email draft"
+            style={{ color: "var(--ink-2)" }}
+          >
+            ×
+          </button>
+        </div>
+        <div className="email-composer-subject">
+          <span>Subject:</span> {email.subject}
+        </div>
+        <pre className="email-composer-body">{email.body}</pre>
+        <div className="act-btns" style={{ marginTop: 8 }}>
+          <a className="btn primary" href={email.mailtoHref} title="Open directly in your default Mail app">
+            <MailIcon size={13} /> Open Mail App
+          </a>
+          <a
+            className="btn"
+            href={email.gmailHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open pre-filled draft in Gmail web"
+          >
+            <ExternalLinkIcon size={12} /> Gmail Web
+          </a>
+          <a
+            className="btn"
+            href={email.outlookHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open pre-filled draft in Outlook Web"
+          >
+            <ExternalLinkIcon size={12} /> Outlook Web
+          </a>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => handleCopyEmail(email.subject, email.body)}
+          >
+            {emailCopied ? "✓ Email Copied" : "Copy Email"}
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   // Build visual threshold ruler from real primary violation (normalizing UG/L <-> mg/L!)
   const topViol = primaryChain?.violations[0] || trace.directViolations[0] || null;
@@ -1041,8 +1113,8 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
               <button type="button" className="btn primary" onClick={() => openPrintableEvidenceReport(trace)}>
                 <DownloadReportIcon size={14} /> Download Printable Report
               </button>
-              <a className="btn" href={email.mailtoHref}>
-                <MailIcon size={14} /> Draft Email
+              <a className="btn" href={email.mailtoHref} title="Open pre-filled draft in your Mail app">
+                <MailIcon size={14} /> Open Mail App
               </a>
               <button type="button" className="btn" onClick={handleCopyShareLink}>
                 {linkCopied ? "✓ Link Copied" : "Share Link"}
@@ -1098,12 +1170,22 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
                 </div>
                 {renderActionGuidance("fr")}
                 <div className="act-btns">
-                  <a className="btn primary" href={email.mailtoHref}>
-                    <MailIcon size={14} /> Draft Utility Inquiry Email
-                  </a>
-                  {target.officePhone && (
-                    <a className="btn" href={`tel:${target.officePhone}`}>
-                      <PhoneIcon size={14} /> Official Office: {target.officePhone}
+                  <button
+                    type="button"
+                    className="btn primary"
+                    aria-expanded={emailComposerOpen}
+                    onClick={() => setEmailComposerOpen((v) => !v)}
+                  >
+                    <MailIcon size={14} /> {emailComposerOpen ? "Hide Email Draft" : "Send Utility Email"}
+                  </button>
+                  {phone && (
+                    <a
+                      className="btn"
+                      href={phone.telHref}
+                      title={`Call official utility office: ${phone.display}`}
+                      aria-label={`Call official utility office ${phone.display}`}
+                    >
+                      <PhoneIcon size={14} /> Call {phone.display}
                     </a>
                   )}
                   <button
@@ -1131,6 +1213,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
                     Download .JSON
                   </button>
                 </div>
+                {renderEmailComposer()}
               </div>
 
               {/* Threshold Gauge */}
@@ -1494,12 +1577,22 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
           {renderActionGuidance("side")}
 
           <div className="act-btns">
-            <a className="btn primary" href={email.mailtoHref}>
-              <MailIcon size={14} /> Draft Email
-            </a>
-            {target.officePhone && (
-              <a className="btn" href={`tel:${target.officePhone}`}>
-                <PhoneIcon size={14} /> {target.officePhone}
+            <button
+              type="button"
+              className="btn primary"
+              aria-expanded={emailComposerOpen}
+              onClick={() => setEmailComposerOpen((v) => !v)}
+            >
+              <MailIcon size={14} /> {emailComposerOpen ? "Hide Email Draft" : "Send Email"}
+            </button>
+            {phone && (
+              <a
+                className="btn"
+                href={phone.telHref}
+                title={`Call official utility office: ${phone.display}`}
+                aria-label={`Call official utility office ${phone.display}`}
+              >
+                <PhoneIcon size={14} /> {phone.display}
               </a>
             )}
             <button className="btn ink" onClick={() => openPrintableEvidenceReport(trace)}>
@@ -1533,6 +1626,7 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
               {linkCopied ? "✓ Copied" : "Copy Link"}
             </button>
           </div>
+          {renderEmailComposer()}
         </div>
 
         {/* 3. Visual Gauge / Threshold Ruler */}

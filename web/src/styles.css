@@ -906,6 +906,48 @@ html, body, #root {
 .filter-badge.no  { background: var(--alert-soft); color: var(--alert); }
 
 .act-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.email-composer-box {
+  margin-top: 10px;
+  padding: 10px 11px;
+  background: #FFFFFF;
+  border: 1px solid #C8D6E2;
+  border-left: 3px solid var(--water);
+  border-radius: 8px;
+}
+.email-composer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.email-composer-subject {
+  font-size: 11.5px;
+  color: var(--ink);
+  font-weight: 600;
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+.email-composer-subject span {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.email-composer-body {
+  margin: 0;
+  padding: 8px 9px;
+  max-height: 150px;
+  overflow-y: auto;
+  background: #F8F6F1;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 .btn {
   display: inline-flex;
   align-items: center;
