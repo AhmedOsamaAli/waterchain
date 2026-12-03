@@ -584,8 +584,8 @@ def test_web_data_artifacts_and_workflows_integrity():
     """Verify state-sharded web bundles, pre-gzipped assets, manifest header, and GitHub Actions workflows stay in sync."""
     import gzip
     import json
+    import re
     import struct
-    import yaml
 
     manifest = json.loads((REPO_ROOT / "data" / "manifest.json").read_text(encoding="utf-8"))
     expected_systems = manifest["counts"]["waterSystems"]
@@ -619,24 +619,21 @@ def test_web_data_artifacts_and_workflows_integrity():
     for required_st in ("NC", "MI", "IL", "TX", "CA", "NY", "FL"):
         assert (data_dir / "states" / f"{required_st}.json.gz").exists()
 
-    # Validate all 3 GitHub Actions workflow YAMLs & verify every refresh-epa.yml artifact path exists
+    # Validate all 3 GitHub Actions workflows (zero third-party YAML dependency required!)
     for wf_name in ("ci.yml", "pages.yml", "refresh-epa.yml"):
-        wf_path = REPO_ROOT / ".github" / "workflows" / wf_name
-        parsed = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
-        assert isinstance(parsed, dict) and "jobs" in parsed
+        wf_text = (REPO_ROOT / ".github" / "workflows" / wf_name).read_text(encoding="utf-8")
+        assert "jobs:" in wf_text and "runs-on:" in wf_text
 
-    refresh_wf = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "refresh-epa.yml").read_text(encoding="utf-8"))
-    on_block = refresh_wf.get("on") or refresh_wf.get(True)
-    assert on_block["schedule"][0]["cron"] == "0 6 * * *", "refresh-epa.yml must run daily at 06:00 UTC"
-    assert {"check-upstream", "build-and-verify", "commit-data"}.issubset(refresh_wf["jobs"].keys())
-    upload_step = next(
-        s for s in refresh_wf["jobs"]["build-and-verify"]["steps"]
-        if str(s.get("uses", "")).startswith("actions/upload-artifact")
-    )
-    for rel_path in upload_step["with"]["path"].splitlines():
-        rel_path = rel_path.strip()
-        if not rel_path:
-            continue
+    refresh_text = (REPO_ROOT / ".github" / "workflows" / "refresh-epa.yml").read_text(encoding="utf-8")
+    assert 'cron: "0 6 * * *"' in refresh_text, "refresh-epa.yml must run daily at 06:00 UTC"
+    for required_job in ("check-upstream:", "build-and-verify:", "commit-data:"):
+        assert required_job in refresh_text, f"refresh-epa.yml missing job {required_job}"
+
+    m = re.search(r"path:\s*\|\n((?:[ \t]+.+\n)+)", refresh_text)
+    assert m, "Could not locate upload-artifact path block in refresh-epa.yml"
+    uploaded_paths = [ln.strip() for ln in m.group(1).splitlines() if ln.strip()]
+    assert len(uploaded_paths) >= 8
+    for rel_path in uploaded_paths:
         assert (REPO_ROOT / rel_path).exists(), f"refresh-epa.yml uploads missing path: {rel_path}"
 
 
