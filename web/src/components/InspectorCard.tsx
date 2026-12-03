@@ -4,6 +4,8 @@ import type {
   HazardBoxResult,
   NearestSystemHit,
   OutageResult,
+  PlannerCandidatesResult,
+  SimulatedIntertie,
   TraceResult,
   WaterSystemNode,
 } from "../types";
@@ -28,10 +30,12 @@ import {
 import {
   buildMarkdownEvidenceReport,
   buildUtilityEmail,
+  buildWitnessCypherProof,
   downloadBlob,
   formatUsPhone,
   openPrintableEvidenceReport,
 } from "../lib/evidenceReport";
+import { relateClient } from "../lib/relateClient";
 import { buildActionPlan, PFAS_FILTER_ROWS } from "../lib/recommendations";
 import {
   formatFacilityType,
@@ -56,6 +60,8 @@ interface InspectorCardProps {
   outageCut: boolean;
   focusedOutageTownId: string | null;
   outageContextNote: string | null;
+  simulatedIntertie: SimulatedIntertie | null;
+  onSimulateIntertie: (sim: SimulatedIntertie | null) => void;
   onFocusOutageTown: (townId: string | null) => void;
   onToggleOutageCut: () => void;
   onSelectOutageHub: (hubId: string) => void;
@@ -110,6 +116,8 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
   outageCut,
   focusedOutageTownId,
   outageContextNote,
+  simulatedIntertie,
+  onSimulateIntertie,
   onFocusOutageTown,
   onToggleOutageCut,
   onSelectOutageHub,
@@ -135,10 +143,38 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
   const [emailCopied, setEmailCopied] = useState(false);
 
   const traceTargetId = trace?.target?.id || null;
+  const [plannerRes, setPlannerRes] = useState<PlannerCandidatesResult | null>(null);
+  const [plannerLoading, setPlannerLoading] = useState(false);
+  const [plannerErr, setPlannerErr] = useState<string | null>(null);
+  const [plannerTargetId, setPlannerTargetId] = useState<string | null>(null);
+
   useEffect(() => {
     setEmailComposerOpen(false);
     setEmailCopied(false);
   }, [traceTargetId]);
+
+  const outageHubKey = outage?.hub?.id || null;
+  useEffect(() => {
+    setPlannerRes(null);
+    setPlannerErr(null);
+    setPlannerLoading(false);
+    setPlannerTargetId(null);
+  }, [outageHubKey]);
+
+  const handleRunPlanner = async (hubId: string, targetId: string) => {
+    setPlannerTargetId(targetId);
+    setPlannerLoading(true);
+    setPlannerErr(null);
+    try {
+      const res = await relateClient.plannerCandidates(hubId, targetId);
+      setPlannerRes(res);
+    } catch (err: any) {
+      setPlannerErr(err?.message || "Could not search nearby backup suppliers.");
+      setPlannerRes(null);
+    } finally {
+      setPlannerLoading(false);
+    }
+  };
 
   const handleCopyShareLink = () => {
     try {
@@ -370,9 +406,14 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
       );
     }
 
-    const cutTowns = !outageCut ? 0 : outage.spofTowns;
-    const cutPop = !outageCut ? 0 : outage.spofPop;
-    const stripeColor = !outageCut ? "var(--water)" : "var(--alert)";
+    const rescuedSet = new Set(outageCut && simulatedIntertie ? simulatedIntertie.rescuedTownIds : []);
+    const rescuedTownsCount = outage.towns.filter((t) => t.isSinglePointOfFailure && rescuedSet.has(t.id)).length;
+    const rescuedPopCount = outage.towns
+      .filter((t) => t.isSinglePointOfFailure && rescuedSet.has(t.id))
+      .reduce((acc, t) => acc + t.pop, 0);
+    const cutTowns = !outageCut ? 0 : Math.max(0, outage.spofTowns - rescuedTownsCount);
+    const cutPop = !outageCut ? 0 : Math.max(0, outage.spofPop - rescuedPopCount);
+    const stripeColor = !outageCut ? "var(--water)" : cutTowns === 0 ? "var(--safe)" : "var(--alert)";
     const coveredTowns = outage.towns.filter((t) => !t.isSinglePointOfFailure);
     const uncoveredWithPop = outage.towns.filter((t) => t.isSinglePointOfFailure && t.pop > 0);
     // If all single-source downstream nodes are pop=0 relays, show them rather than an empty list
@@ -384,6 +425,24 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
       !focusedTown && focusedOutageTownId
         ? outage.backupSuppliersList.find((b) => b.id === focusedOutageTownId) || null
         : null;
+    const plannerOptions = [
+      ...(outage.relays || []).slice(0, 3).map((r) => ({
+        id: r.id,
+        label: `Relay: ${shortLabel(r.name, 22)} (${r.downstreamCount} downstream)`,
+      })),
+      ...uncoveredTowns
+        .filter((t) => !(outage.relays || []).slice(0, 3).some((r) => r.id === t.id))
+        .slice(0, 8)
+        .map((t) => ({
+          id: t.id,
+          label: `${shortLabel(t.name, 22)} (${t.pop.toLocaleString()} pop)`,
+        })),
+    ];
+    const defaultPlannerTargetId =
+      (focusedTown && focusedTown.isSinglePointOfFailure ? focusedTown.id : null) ||
+      plannerTargetId ||
+      plannerOptions[0]?.id ||
+      null;
 
     return (
       <aside className={`inspector ${sheetCls}`}>
@@ -477,6 +536,15 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
                 <button type="button" className="btn primary" onClick={() => onInspectSystem(focusedTown.id)}>
                   Check Its Tap Water →
                 </button>
+                {focusedTown.isSinglePointOfFailure && (
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => handleRunPlanner(outage.hub.id, focusedTown.id)}
+                  >
+                    +1 Backup Pipe (≤ 35 km)
+                  </button>
+                )}
                 <button type="button" className="btn" onClick={() => onFocusOutageTown(null)}>
                   Clear Focus
                 </button>
@@ -527,11 +595,125 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
               <div className="ruler-labels">
                 <span>
                   {outageCut
-                    ? `Not Covered: ${cutTowns} of ${outage.towns.length}`
+                    ? `Not Covered: ${cutTowns} of ${outage.towns.length}${rescuedTownsCount > 0 ? ` (−${rescuedPopCount.toLocaleString()} rescued by +1 tie)` : ""}`
                     : `If shut down: ${outage.spofTowns} of ${outage.towns.length} have no backup wholesaler (${outage.spofPop.toLocaleString()} people)`}
                 </span>
-                <span>Backup Wholesaler: {outage.backupTowns}</span>
+                <span>Backup Wholesaler: {outage.backupTowns + rescuedTownsCount}</span>
               </div>
+            </div>
+          )}
+
+          {outage.spofTowns > 0 && defaultPlannerTargetId && (
+            <div className="planner-card" data-testid="planner-card">
+              <div className="planner-head">
+                <strong>Counterfactual "+1 Backup Pipe" Planner (≤ 35 km)</strong>
+                <span className="status-pill safe">Relate Q08</span>
+              </div>
+              <div className="planner-desc">
+                Test connecting a single surviving US neighbor (real EPA utility outside this shutdown) to a
+                single-source town or relay.
+              </div>
+              <div className="planner-controls">
+                <select
+                  className="planner-select"
+                  aria-label="Choose single-source town or relay to connect"
+                  value={defaultPlannerTargetId}
+                  onChange={(e) => {
+                    const tid = e.target.value;
+                    setPlannerTargetId(tid);
+                    if (plannerRes) void handleRunPlanner(outage.hub.id, tid);
+                  }}
+                >
+                  {plannerOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="btn primary"
+                  data-testid="planner-find-btn"
+                  disabled={plannerLoading}
+                  onClick={() => handleRunPlanner(outage.hub.id, defaultPlannerTargetId)}
+                >
+                  {plannerLoading ? "Querying…" : "Find Real Neighbors"}
+                </button>
+              </div>
+
+              {plannerErr && <div className="planner-err">{plannerErr}</div>}
+
+              {plannerRes && (
+                <div className="planner-results">
+                  <div className="planner-meta">
+                    <span>
+                      Connecting <strong>{shortLabel(plannerRes.targetName, 22)}</strong> rescues{" "}
+                      <strong>{plannerRes.rescuedCount}</strong>{" "}
+                      {plannerRes.rescuedCount === 1 ? "utility" : "utilities"} (
+                      <strong>{plannerRes.rescuedPop.toLocaleString()}</strong> residents)
+                    </span>
+                    <span className="planner-ms">{plannerRes.elapsedMs} ms</span>
+                  </div>
+                  {plannerRes.candidates.length === 0 ? (
+                    <div className="planner-empty">
+                      No surviving US utility with pop &gt; 0 found within 35 km in EPA records.
+                    </div>
+                  ) : (
+                    <div className="planner-cand-list">
+                      {plannerRes.candidates.map((cand) => {
+                        const isActive =
+                          simulatedIntertie?.candidate.id === cand.id &&
+                          simulatedIntertie?.targetId === plannerRes.targetId;
+                        return (
+                          <button
+                            key={cand.id}
+                            type="button"
+                            className={`planner-cand ${isActive ? "active" : ""}`}
+                            data-testid={`planner-cand-${cand.id}`}
+                            onClick={() => {
+                              if (isActive) {
+                                onSimulateIntertie(null);
+                              } else {
+                                if (!outageCut) onToggleOutageCut();
+                                onSimulateIntertie({
+                                  candidate: cand,
+                                  targetId: plannerRes.targetId,
+                                  targetName: plannerRes.targetName,
+                                  targetLat: plannerRes.targetLat,
+                                  targetLon: plannerRes.targetLon,
+                                  rescuedTownIds: plannerRes.rescuedTownIds,
+                                  rescuedCount: plannerRes.rescuedCount,
+                                  rescuedPop: plannerRes.rescuedPop,
+                                  cypher: plannerRes.cypher,
+                                  elapsedMs: plannerRes.elapsedMs,
+                                });
+                              }
+                            }}
+                          >
+                            <div className="planner-cand-main">
+                              <strong>{shortLabel(cand.name, 22)}</strong>
+                              <span className="planner-cand-sub">
+                                {cand.city}, {cand.state} · {cand.distanceKm} km · {cand.pop.toLocaleString()} pop
+                              </span>
+                            </div>
+                            <span className={`status-pill ${isActive ? "safe" : cand.isIndependentOrigin ? "water" : "amber"}`}>
+                              {isActive ? "✓ Active Tie" : cand.isIndependentOrigin ? "Own Source" : "Other Hub"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {simulatedIntertie && (
+                    <div className="planner-clear-row">
+                      <span>Simulated pipe shown in emerald on map (EPA distance only; hydraulics not modeled).</span>
+                      <button type="button" className="btn" onClick={() => onSimulateIntertie(null)}>
+                        Clear Tie
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -546,26 +728,31 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
               </div>
               <div className="town-grid" style={{ marginTop: 7 }}>
                 {uncoveredTowns.slice(0, 6).map((t) => {
+                  const isSimRescued = Boolean(outageCut && rescuedSet.has(t.id));
                   const hasEmerg = (t.emergencyBackupSuppliers?.length || 0) > 0;
                   const hasWells = Boolean(t.hasLocalWells && t.localWellCount > 0);
-                  const pillTone = !outageCut
-                    ? hasEmerg || hasWells
-                      ? "amber"
-                      : "water"
-                    : hasEmerg || hasWells
-                      ? "amber"
-                      : "alert";
-                  const pillLabel = hasEmerg
-                    ? `Emergency Tie (${t.emergencyBackupSuppliers![0].avail})`
-                    : hasWells
-                      ? `Has ${t.localWellCount} Local Well${t.localWellCount === 1 ? "" : "s"}`
-                      : outageCut
-                        ? "0 Backup · 0 Wells"
-                        : "Only 1 Source";
+                  const pillTone = isSimRescued
+                    ? "safe"
+                    : !outageCut
+                      ? hasEmerg || hasWells
+                        ? "amber"
+                        : "water"
+                      : hasEmerg || hasWells
+                        ? "amber"
+                        : "alert";
+                  const pillLabel = isSimRescued
+                    ? "Rescued (+1 Tie)"
+                    : hasEmerg
+                      ? `Emergency Tie (${t.emergencyBackupSuppliers![0].avail})`
+                      : hasWells
+                        ? `Has ${t.localWellCount} Local Well${t.localWellCount === 1 ? "" : "s"}`
+                        : outageCut
+                          ? "0 Backup · 0 Wells"
+                          : "Only 1 Source";
                   return (
                     <div
                       key={t.id}
-                      className={`town-pill ${outageCut ? "dry" : ""} ${focusedOutageTownId === t.id ? "focused" : ""}`}
+                      className={`town-pill ${isSimRescued ? "ok" : outageCut ? "dry" : ""} ${focusedOutageTownId === t.id ? "focused" : ""}`}
                       onClick={() => onFocusOutageTown(t.id)}
                     >
                       <span>
@@ -1113,6 +1300,20 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
               <button type="button" className="btn primary" onClick={() => openPrintableEvidenceReport(trace)}>
                 <DownloadReportIcon size={14} /> Download Printable Report
               </button>
+              <button
+                type="button"
+                className="btn"
+                title="Download minimal replayable Relate Cypher 25 proof script runnable offline in relate query --database :memory:"
+                onClick={() =>
+                  downloadBlob(
+                    buildWitnessCypherProof(trace),
+                    `waterchain-witness-${target.id}.cypher`,
+                    "text/plain;charset=utf-8"
+                  )
+                }
+              >
+                Witness .CYPHER
+              </button>
               <a className="btn" href={email.mailtoHref} title="Open pre-filled draft in your Mail app">
                 <MailIcon size={14} /> Open Mail App
               </a>
@@ -1597,6 +1798,20 @@ export const InspectorCard: React.FC<InspectorCardProps> = React.memo(({
             )}
             <button className="btn ink" onClick={() => openPrintableEvidenceReport(trace)}>
               <DownloadReportIcon size={14} /> Verified Report (PDF/HTML)
+            </button>
+            <button
+              className="btn"
+              data-testid="witness-cypher-btn"
+              title="Download minimal replayable Relate Cypher 25 proof script (relate query --database :memory: < file.cypher)"
+              onClick={() =>
+                downloadBlob(
+                  buildWitnessCypherProof(trace),
+                  `waterchain-witness-${target.id}.cypher`,
+                  "text/plain;charset=utf-8"
+                )
+              }
+            >
+              Witness .CYPHER
             </button>
             <button
               className="btn"

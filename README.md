@@ -7,7 +7,12 @@
 > - **Solution:** A single **15.70 MiB (`16.47 MB`) Relate v1.5.0 graph (`data/waterchain_us.rl`, `95,531` nodes, `163,415` edges)** running identically in **Zero-Install Browser WASM (with OPFS Read-Only `ADR-0145/0136` caching & instant ~220 ms phone boot)**, **Python CLI**, and **Read-Only MCP (`--mode toon`)** — with **100% offline click-anywhere lookup (2–8 ms)**, **33,746 EPA chemical processes (`UNKNOWN` cut 98.1%: `535 → 10`, `0` `UPSTREAM_TREATMENT_UNKNOWN`)**, **multi-contaminant chain verification across every upstream violation class**, **3,070 EPA Emergency/Seasonal backup interties**, **4,262 Sanitary Survey Significant Deficiencies**, and **7,289 UCMR 5 PFAS utilities**.
 > - **Proof:** **41/41** pytest (incl. nationwide BFS parity, 50-city raw-EPA audit, multi-contaminant chemistry, Cypher read-only sanitizer & manifest-vs-doc drift gate) · **111/111** Native ↔ Browser WASM ↔ Python parity (`0` diffs, incl. all 342 `(:TreatmentProcess)` nodes & 33,746 `[:HAS_TREATMENT_PROCESS]` edges) · **900-call Leak-Free 3-Arm Scientific Benchmark across 5 frontier/fast LLMs** (**30.7%** Flat EPA → **95.0%** Raw Relate Graph, `p ≤ 2.1×10⁻⁹` → **98.3%** Domain MCP TOON, **78.6% smaller than JSON**).
 > - **Live Demo (Zero-Install Browser WASM):** **https://ahmedosamaali.github.io/waterchain/** (supports shareable deep links like [`?pwsid=TX1050002`](https://ahmedosamaali.github.io/waterchain/?pwsid=TX1050002) and [`?mode=outage&hub=MI0002838`](https://ahmedosamaali.github.io/waterchain/?mode=outage&hub=MI0002838))
+> - **60fps Walkthrough Video (YouTube):** **[Watch WaterChain Demo on YouTube (3m 30s)](https://youtu.be/zx0UJzO7Rn4)**
 > - **Quickstart (Local Browser):** `cd web && npm install && npm run dev` · **CLI:** `pip install -e ".[dev,mcp,fast]" && waterchain trace 78640` · **Deep Docs:** [Architecture & Chemistry Rules](docs/ARCHITECTURE.md) · [Data Provenance & Privacy](docs/SOURCES.md)
+
+### Watch the 60fps Walkthrough Demo
+
+[![Watch WaterChain 60fps Demo on YouTube](docs/screenshots/00_demo_video_cover.png)](https://youtu.be/zx0UJzO7Rn4)
 
 ### Live Browser App Preview (100% Client-Side `@relate/relate-wasm` + MapLibre GL)
 
@@ -204,4 +209,4 @@ python eval/run_scientific_benchmark.py --provider copilot-cli --model claude-so
 - `eval/scientific_cases.json` + `eval/scientific_benchmark_results.json` + `eval/sci_*_transcripts.json` + `web/public/data/scientific-benchmark.json` — Complete 5-model, 3-arm, N=60 stratified scientific benchmark (900 real LLM calls, Wilson CIs, McNemar p-values, and full verbatim transcripts).
 - `importers/us_epa_sdwa.py` — End-to-end reproducible ETL streaming official public-domain EPA ECHO `SDWA_latest_downloads.zip` (`2026Q3`), `sdwis.treatment`, and 2024 US Census ZCTA/Place/County Gazetteers. See `importers/README.md` to plug in additional country adapters (`country: "US"` canonical schema).
 - `docs/SOURCES.md` & `docs/ARCHITECTURE.md` — Full SHA-256 provenance, EPA table/column mappings, privacy policy, and scientific honesty rules.
-- `.github/workflows/refresh-epa.yml` — Automated weekly rebuild + BFS & WASM parity gate against official EPA ECHO downloads.
+- `.github/workflows/refresh-epa.yml` — Automated **daily** smart-check rebuild (skips when EPA `Last-Modified` is unchanged) + full BFS, state-shard & WASM parity gate against official EPA ECHO downloads.

@@ -7,6 +7,7 @@ import type {
   NearestSystemHit,
   OutageResult,
   SearchHit,
+  SimulatedIntertie,
   TraceResult,
   WorkerStatus,
 } from "./types";
@@ -63,7 +64,9 @@ export const App: React.FC = () => {
   const [outage, setOutage] = useState<OutageResult | null>(null);
   const [outageCut, setOutageCut] = useState<boolean>(false);
   const [focusedOutageTownId, setFocusedOutageTownId] = useState<string | null>(null);
+  const [simulatedIntertie, setSimulatedIntertie] = useState<SimulatedIntertie | null>(null);
   const [outageContextNote, setOutageContextNote] = useState<string | null>(null);
+  const [locating, setLocating] = useState<boolean>(false);
   const [usOverviewActive, setUsOverviewActive] = useState<boolean>(
     (initialUrl.mode === "trace" && initialUrl.pwsid === null) ||
       (initialUrl.mode === "outage" && initialUrl.hub === null)
@@ -365,6 +368,7 @@ export const App: React.FC = () => {
     setDrawingBBox(false);
     setMapToast(null);
     setFocusedOutageTownId(null);
+    setSimulatedIntertie(null);
     setServedZoneCircle(null);
     setLocationMatchBadge(null);
     setNearbyUtilities([]);
@@ -396,6 +400,7 @@ export const App: React.FC = () => {
     setDrawingBBox(false);
     setMapToast(null);
     setFocusedOutageTownId(null);
+    setSimulatedIntertie(null);
     if (nextMode === "trace") {
       if (!activePwsid) {
         setUsOverviewActive(true);
@@ -433,6 +438,7 @@ export const App: React.FC = () => {
       setHazardBox(null);
       setOutageCut(false);
       setFocusedOutageTownId(null);
+      setSimulatedIntertie(null);
       setOutageContextNote(contextNote);
       setOutageHubId(hubId);
       loadOutage(hubId, shouldFly);
@@ -590,29 +596,60 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleLocateMe = useCallback(() => {
+    const centerPos = {
+      x: Math.round((typeof window !== "undefined" ? window.innerWidth : 1024) * 0.42),
+      y: Math.round((typeof window !== "undefined" ? window.innerHeight : 768) * 0.35),
+    };
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      showTimedToast("Geolocation is not available in this browser — click the map or type your city/ZIP.", centerPos);
+      return;
+    }
+    setLocating(true);
+    setShowOnboardingHint(false);
+    relateClient.warmup();
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        void handleMapTap(pos.coords.latitude, pos.coords.longitude, centerPos);
+      },
+      (err) => {
+        setLocating(false);
+        const msg =
+          err.code === err.PERMISSION_DENIED
+            ? "Location permission denied — click anywhere on the map or search your city/ZIP instead."
+            : "Could not read your device location — click the map or type your city/ZIP.";
+        showTimedToast(msg, centerPos);
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+    );
+  }, [handleMapTap, showTimedToast]);
+
   const activeCypher =
     mode === "audit"
       ? blindspotCypher || "MATCH (w:WaterSystem) RETURN count(w) AS systems"
       : mode === "outage"
-        ? hazardBox?.cypher || outage?.cypher || ""
+        ? simulatedIntertie?.cypher || hazardBox?.cypher || outage?.cypher || ""
         : trace?.cypher || "";
 
   const activeElapsedMs =
     mode === "audit"
       ? blindspotMs
       : mode === "outage"
-        ? hazardBox?.elapsedMs ?? outage?.elapsedMs ?? 0
+        ? simulatedIntertie?.elapsedMs ?? hazardBox?.elapsedMs ?? outage?.elapsedMs ?? 0
         : trace?.elapsedMs ?? 0;
 
   const activeSummaryOut =
     mode === "audit"
       ? `elapsed_ms: ${blindspotMs} ms · pop=0 blindspots: ${blindspots.length}`
       : mode === "outage"
-        ? hazardBox
-          ? `elapsed_ms: ${hazardBox.elapsedMs} ms · inBox: ${hazardBox.insideCount} · totalDownstream: ${hazardBox.totalDownstreamCount} · outsideBox: ${hazardBox.outsideCount} (${hazardBox.outsidePop.toLocaleString()} pop)`
-          : outage
-            ? `elapsed_ms: ${outage.elapsedMs} ms · hub: ${outage.hub.id} · spofTowns: ${outage.spofTowns} (${outage.spofPop.toLocaleString()} pop) · survivingBackup: ${outage.backupTowns}`
-            : "Loading..."
+        ? simulatedIntertie
+          ? `elapsed_ms: ${simulatedIntertie.elapsedMs} ms · Q08 simulated +1 tie: ${simulatedIntertie.candidate.id} (${simulatedIntertie.candidate.distanceKm} km) → ${simulatedIntertie.targetId} · rescued: ${simulatedIntertie.rescuedCount} utilities (${simulatedIntertie.rescuedPop.toLocaleString()} pop)`
+          : hazardBox
+            ? `elapsed_ms: ${hazardBox.elapsedMs} ms · inBox: ${hazardBox.insideCount} · totalDownstream: ${hazardBox.totalDownstreamCount} · outsideBox: ${hazardBox.outsideCount} (${hazardBox.outsidePop.toLocaleString()} pop)`
+            : outage
+              ? `elapsed_ms: ${outage.elapsedMs} ms · hub: ${outage.hub.id} · spofTowns: ${outage.spofTowns} (${outage.spofPop.toLocaleString()} pop) · survivingBackup: ${outage.backupTowns}`
+              : "Loading..."
         : trace
           ? `elapsed_ms: ${trace.elapsedMs} ms · target: ${trace.target.id} · verdict: ${trace.verdict.tier} (${trace.verdict.subStatus}) · upstream: ${trace.upstreamChains.length} · downstream: ${trace.downstreamTotalCount}`
           : "Loading...";
@@ -667,6 +704,7 @@ export const App: React.FC = () => {
           outage={outage}
           outageCut={outageCut}
           focusedOutageTownId={focusedOutageTownId}
+          simulatedIntertie={simulatedIntertie}
           onFocusOutageTown={setFocusedOutageTownId}
           onToggleOutageCut={() => setOutageCut((prev) => !prev)}
           hazardBox={hazardBox}
@@ -731,6 +769,8 @@ export const App: React.FC = () => {
                 resetToken={searchResetToken}
                 onSelectHit={handleSelectSearchHit}
                 onFlyAllUs={handleFlyAllUs}
+                onLocateMe={handleLocateMe}
+                locating={locating}
               />
 
               {mode === "trace" && (
@@ -937,6 +977,8 @@ export const App: React.FC = () => {
           outageCut={outageCut}
           focusedOutageTownId={focusedOutageTownId}
           outageContextNote={outageContextNote}
+          simulatedIntertie={simulatedIntertie}
+          onSimulateIntertie={setSimulatedIntertie}
           onFocusOutageTown={setFocusedOutageTownId}
           onToggleOutageCut={() => setOutageCut((prev) => !prev)}
           onSelectOutageHub={(hid) => handleSelectOutageHub(hid, true, null)}

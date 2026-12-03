@@ -2,15 +2,55 @@ name: Refresh US EPA SDWA Graph
 
 on:
   schedule:
-    # Weekly Monday 06:00 UTC check against official EPA ECHO SDWA bulk archive
-    - cron: "0 6 * * 1"
+    # Daily 06:00 UTC smart check against official EPA ECHO SDWA bulk archive (skips rebuild if unchanged)
+    - cron: "0 6 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Force full rebuild even if EPA archive header is unchanged"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.check.outputs.should_run }}
+      epa_last_modified: ${{ steps.check.outputs.epa_last_modified }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check EPA SDWA Last-Modified header (skip rebuild when unchanged)
+        id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_RUN: ${{ inputs.force }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$FORCE_RUN" = "true" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            echo "epa_last_modified=forced" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          LAST_MOD=$(curl -fsSI https://echo.epa.gov/files/echodownloads/SDWA_latest_downloads.zip | grep -i '^last-modified:' | sed 's/^[Ll]ast-[Mm]odified:[[:space:]]*//' | tr -d '\r')
+          echo "EPA Last-Modified: ${LAST_MOD:-unknown}"
+          echo "epa_last_modified=${LAST_MOD:-unknown}" >> "$GITHUB_OUTPUT"
+          PREV_MOD=$(python3 -c 'import json; d=json.load(open("data/manifest.json")); print(d.get("epaLastModified",""))' 2>/dev/null || true)
+          if [ -n "$LAST_MOD" ] && [ "$LAST_MOD" = "$PREV_MOD" ]; then
+            echo "EPA SDWA archive unchanged since last verified build ($PREV_MOD) — skipping rebuild."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New EPA snapshot detected (prev='$PREV_MOD' vs now='$LAST_MOD') — triggering verified rebuild."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build-and-verify:
+    needs: check-upstream
+    if: needs.check-upstream.outputs.should_run == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -34,6 +74,8 @@ jobs:
           .cache/relate --version
 
       - name: Install package & fetch fresh official EPA SDWA, UCMR 5 PFAS, and sdwis.treatment data
+        env:
+          EPA_LAST_MOD: ${{ needs.check-upstream.outputs.epa_last_modified }}
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,mcp,fast]"
@@ -42,6 +84,8 @@ jobs:
           python -m importers.sync_sdwis_treatments
           python -m importers.us_epa_sdwa
           python -m importers.build_fast_seed
+          python -m importers.build_us_dots
+          python3 -c 'import json, os; p="data/manifest.json"; d=json.load(open(p)); d["epaLastModified"]=os.environ.get("EPA_LAST_MOD",""); json.dump(d, open(p,"w"), indent=2)'
 
       - name: Gate rebuild on independent BFS parity, chemistry/PFAS, security, CLI & eval tests
         run: |
@@ -67,6 +111,9 @@ jobs:
             web/public/data/waterchain-fast.json
             web/public/data/us-dots.bin
             web/public/data/instant-snapshots.json
+            web/public/data/catalog.json.gz
+            web/public/data/search-index.json.gz
+            web/public/data/states/
 
   commit-data:
     needs: build-and-verify
@@ -85,7 +132,7 @@ jobs:
           if ! git diff --quiet data/ web/public/data/; then
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add data/waterchain_us.rl data/manifest.json data/epa_sdwis_treatments.json data/epa_ucmr5_pfas.json web/public/data/waterchain-wasm.json.gz web/public/data/waterchain-fast.json web/public/data/us-dots.bin web/public/data/instant-snapshots.json
-            git commit -m "chore(data): refresh US EPA SDWA graph snapshot"
+            git add data/waterchain_us.rl data/manifest.json data/epa_sdwis_treatments.json data/epa_ucmr5_pfas.json web/public/data/waterchain-wasm.json.gz web/public/data/waterchain-fast.json web/public/data/us-dots.bin web/public/data/instant-snapshots.json web/public/data/catalog.json.gz web/public/data/search-index.json.gz web/public/data/states/
+            git commit -m "chore(data): daily refresh US EPA SDWA graph snapshot"
             git push
           fi

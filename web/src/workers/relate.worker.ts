@@ -17,6 +17,7 @@ import {
   runHazardBoxQuery,
   runNearestSystemQuery,
   runOutageQuery,
+  runPlannerCandidatesQuery,
   runSpatialTileIndexLookup,
   runTraceQuery,
   validateReadOnlyCypher,
@@ -590,6 +591,57 @@ self.onmessage = async (ev: MessageEvent) => {
           }
         }
         result = runOutageQuery(activeDb, hid);
+        break;
+      }
+      case "plannerCandidates": {
+        if (!activeDb) throw new Error("Relate WASM is still initializing");
+        const hid = String(payload.wholesalerId || "").trim().toUpperCase();
+        const tid = String(payload.targetId || "").trim().toUpperCase();
+        if (!isFullReady()) {
+          const initStates = new Set<string>();
+          const s1 = resolveStateForPwsid(hid);
+          const s2 = resolveStateForPwsid(tid);
+          if (s1) initStates.add(s1);
+          if (s2) initStates.add(s2);
+          if (initStates.size > 0) await ensureStateShardsLoaded(Array.from(initStates));
+          const tgtNode = fullGraphIndex?.wsById.get(tid);
+          if (tgtNode && typeof tgtNode.lat === "number" && typeof tgtNode.lon === "number") {
+            // Also load any bordering state within ~35 km so cross-border backup candidates appear!
+            const nearStates = statesCoveringBox(
+              tgtNode.lat - 0.35,
+              tgtNode.lon - 0.45,
+              tgtNode.lat + 0.35,
+              tgtNode.lon + 0.45
+            );
+            if (nearStates.length > 0) await ensureStateShardsLoaded(nearStates);
+            if (fullGraphIndex) {
+              const cosLat = Math.cos((tgtNode.lat * Math.PI) / 180);
+              const nearby: { id: string; indep: number; dist: number; pop: number }[] = [];
+              for (const w of fullGraphIndex.wsById.values()) {
+                if (!w || w.pop <= 0 || typeof w.lat !== "number" || typeof w.lon !== "number") continue;
+                const dLat = (w.lat - tgtNode.lat) * 111.32;
+                if (Math.abs(dLat) > 36) continue;
+                const dLon = (w.lon - tgtNode.lon) * 111.32 * cosLat;
+                if (Math.abs(dLon) > 36) continue;
+                const dist = Math.hypot(dLat, dLon);
+                if (dist <= 36) {
+                  nearby.push({
+                    id: w.id,
+                    indep: PURCHASED_SOURCES.has(String(w.primarySource || "")) ? 0 : 1,
+                    dist,
+                    pop: Number(w.pop || 0),
+                  });
+                }
+              }
+              nearby.sort((a, b) => b.indep - a.indep || a.dist - b.dist || b.pop - a.pop);
+              const seeds = [hid, tid, ...nearby.slice(0, 35).map((x) => x.id)];
+              hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, seeds);
+            }
+          } else if (fullGraphIndex) {
+            hydrateSubgraphIntoDb(activeDb, seedHydratedState, fullGraphIndex, [hid, tid]);
+          }
+        }
+        result = runPlannerCandidatesQuery(activeDb, hid, tid);
         break;
       }
       case "hazardBox": {

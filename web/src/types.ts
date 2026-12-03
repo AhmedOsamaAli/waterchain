@@ -226,6 +226,46 @@ export interface OutageTown {
   emergencyBackupSuppliers?: EmergencyBackupInfo[];
 }
 
+export interface PlannerBackupCandidate {
+  id: string;
+  name: string;
+  state: string;
+  city: string;
+  pop: number;
+  primarySource: string;
+  isIndependentOrigin: boolean;
+  lat: number;
+  lon: number;
+  distanceKm: number;
+}
+
+export interface PlannerCandidatesResult {
+  wholesalerId: string;
+  targetId: string;
+  targetName: string;
+  targetLat: number;
+  targetLon: number;
+  rescuedTownIds: string[];
+  rescuedCount: number;
+  rescuedPop: number;
+  candidates: PlannerBackupCandidate[];
+  cypher: string;
+  elapsedMs: number;
+}
+
+export interface SimulatedIntertie {
+  candidate: PlannerBackupCandidate;
+  targetId: string;
+  targetName: string;
+  targetLat: number;
+  targetLon: number;
+  rescuedTownIds: string[];
+  rescuedCount: number;
+  rescuedPop: number;
+  cypher: string;
+  elapsedMs: number;
+}
+
 export interface NearestSystemHit {
   id: string;
   name: string;

@@ -3,6 +3,7 @@ import type {
   HazardBoxResult,
   NearestSystemHit,
   OutageResult,
+  PlannerCandidatesResult,
   SearchHit,
   TraceResult,
   WorkerStatus,
@@ -107,6 +108,10 @@ class RelateWasmClient {
 
   outage(wholesalerId: string): Promise<OutageResult> {
     return this.call<OutageResult>("outage", { wholesalerId });
+  }
+
+  plannerCandidates(wholesalerId: string, targetId: string): Promise<PlannerCandidatesResult> {
+    return this.call<PlannerCandidatesResult>("plannerCandidates", { wholesalerId, targetId });
   }
 
   hazardBox(minLat: number, minLon: number, maxLat: number, maxLon: number): Promise<HazardBoxResult> {

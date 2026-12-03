@@ -1616,6 +1616,94 @@ export function runNearestSystemQuery(db, lat, lon, maxDistanceKm = 80) {
 }
 
 /**
+ * Real Q08 Counterfactual "+1 Backup Pipe" Planner (matches queries/08_planner_intertie_candidates.cypher).
+ * Given a failed wholesale hub and a cut-off town/relay (`targetId`), finds real nearby surviving
+ * US water utilities within 35 km (`point.distance`) outside the failed hub's cascade AND computes
+ * how many cut-off towns/residents are rescued by adding a single backup intertie to `targetId`.
+ */
+export function runPlannerCandidatesQuery(db, wholesalerId, targetId) {
+  const hid = String(wholesalerId || "").trim().toUpperCase();
+  const tid = String(targetId || "").trim().toUpperCase();
+  let totalMs = 0;
+
+  const qTarget = `MATCH (t:WaterSystem {id: $targetId})
+OPTIONAL MATCH p = (t)-[rels:SUPPLIES*0..5]->(d:WaterSystem)
+WHERE all(r IN rels WHERE r.isMutualAid = false)
+  AND all(n IN tail(nodes(p)) WHERE n.primarySource IN ['SWP', 'GWP', 'GUP'])
+WITH t, collect(DISTINCT d) AS reach
+RETURN t.id AS id, t.name AS name, t.lat AS lat, t.lon AS lon, t.pop AS pop,
+       [x IN reach WHERE x IS NOT NULL | {id: x.id, pop: x.pop}] AS downstream`;
+  const rTgt = execDb(db, qTarget, { targetId: tid });
+  totalMs += rTgt.elapsedMs;
+  if (!rTgt.rows.length) throw new Error(`Target system ${tid} not found`);
+  const tgt = rTgt.rows[0];
+
+  const qCand = `MATCH (hub:WaterSystem {id: $wholesalerId})
+MATCH (relay:WaterSystem {id: $relayId})
+OPTIONAL MATCH p = (hub)-[rels:SUPPLIES*1..5]->(d:WaterSystem)
+WHERE all(r IN rels WHERE r.isMutualAid = false)
+  AND all(n IN tail(nodes(p)) WHERE n.primarySource IN ['SWP', 'GWP', 'GUP'])
+WITH hub, relay, [hub.id] + [x IN collect(DISTINCT d.id) WHERE x IS NOT NULL] AS cutIds
+MATCH (cand:WaterSystem)
+WHERE NOT cand.id IN cutIds
+  AND cand.pop > 0
+  AND cand.loc IS NOT NULL
+  AND relay.loc IS NOT NULL
+WITH relay, cand, point.distance(cand.loc, relay.loc) AS distM
+WHERE distM <= 35000
+WITH cand,
+     round(distM / 100.0) / 10.0 AS distanceKm,
+     NOT (cand.primarySource IN ['SWP', 'GWP', 'GUP']) AS isIndependentOrigin
+RETURN cand.id AS id,
+       cand.name AS name,
+       cand.state AS state,
+       cand.city AS city,
+       cand.pop AS pop,
+       cand.primarySource AS primarySource,
+       isIndependentOrigin,
+       cand.lat AS lat,
+       cand.lon AS lon,
+       distanceKm
+ORDER BY isIndependentOrigin DESC, distanceKm ASC, cand.pop DESC
+LIMIT 5`;
+  const rCand = execDb(db, qCand, { wholesalerId: hid, relayId: tid });
+  totalMs += rCand.elapsedMs;
+
+  const rescuedMap = new Map();
+  rescuedMap.set(tgt.id, Number(tgt.pop || 0));
+  for (const d of tgt.downstream || []) {
+    if (d && d.id) rescuedMap.set(d.id, Number(d.pop || 0));
+  }
+  const rescuedTownIds = Array.from(rescuedMap.keys());
+  const rescuedPop = Array.from(rescuedMap.values()).reduce((a, b) => a + b, 0);
+
+  return {
+    wholesalerId: hid,
+    targetId: tgt.id,
+    targetName: tgt.name,
+    targetLat: Number(tgt.lat),
+    targetLon: Number(tgt.lon),
+    rescuedTownIds,
+    rescuedCount: rescuedTownIds.length,
+    rescuedPop,
+    candidates: (rCand.rows || []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      state: c.state || "",
+      city: c.city || "",
+      pop: Number(c.pop || 0),
+      primarySource: c.primarySource || "",
+      isIndependentOrigin: Boolean(c.isIndependentOrigin),
+      lat: Number(c.lat),
+      lon: Number(c.lon),
+      distanceKm: Number(c.distanceKm),
+    })),
+    cypher: qCand.replace("$wholesalerId", `'${hid}'`).replace("$relayId", `'${tid}'`),
+    elapsedMs: Number(totalMs.toFixed(2)),
+  };
+}
+
+/**
  * Build an O(1) in-memory 50-state adjacency & SpatialTile index from the full JSON bundle
  * (~25 ms) so clicks, searches, traces, outages, and disaster boxes across ALL 50 states work
  * immediately at t < 1.5s via on-demand Relate WASM subgraph hydration (zero "still hydrating" waits!).

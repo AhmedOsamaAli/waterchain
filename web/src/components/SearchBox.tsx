@@ -8,6 +8,8 @@ interface SearchBoxProps {
   resetToken: number;
   onSelectHit: (hit: SearchHit) => void;
   onFlyAllUs: () => void;
+  onLocateMe?: () => void;
+  locating?: boolean;
 }
 
 /**
@@ -15,7 +17,8 @@ interface SearchBoxProps {
  * Colocating `searchText` state here guarantees typing NEVER re-renders <App>,
  * <HydraulicMap>, <InspectorCard>, or <CypherDrawer> (0.0 ms parent render cost per keystroke!).
  */
-export const SearchBox: React.FC<SearchBoxProps> = React.memo(({ resetToken, onSelectHit, onFlyAllUs }) => {
+export const SearchBox: React.FC<SearchBoxProps> = React.memo(
+  ({ resetToken, onSelectHit, onFlyAllUs, onLocateMe, locating = false }) => {
   const [searchText, setSearchText] = useState<string>("");
   const [asyncHits, setAsyncHits] = useState<SearchHit[]>([]);
   const [indexReadyTick, setIndexReadyTick] = useState<number>(0);
@@ -91,6 +94,26 @@ export const SearchBox: React.FC<SearchBoxProps> = React.memo(({ resetToken, onS
           placeholder="Search utility on your bill, city, state, ZIP, or click map..."
           aria-label="Search US drinking water system"
         />
+        {onLocateMe && (
+          <button
+            type="button"
+            className={`gps-btn ${locating ? "locating" : ""}`}
+            onClick={onLocateMe}
+            disabled={locating}
+            data-testid="gps-locate-btn"
+            title="Use my GPS location (100% offline in your browser — coordinates never leave your device)"
+            aria-label="Use my location"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <line x1="12" y1="2" x2="12" y2="5.5" />
+              <line x1="12" y1="18.5" x2="12" y2="22" />
+              <line x1="2" y1="12" x2="5.5" y2="12" />
+              <line x1="18.5" y1="12" x2="22" y2="12" />
+            </svg>
+            <span className="gps-btn-lbl">{locating ? "Locating…" : "Near Me"}</span>
+          </button>
+        )}
         <button className="us-btn" onClick={onFlyAllUs}>
           All US
         </button>

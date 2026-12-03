@@ -4,6 +4,7 @@ import type {
   HazardBoxResult,
   NearestSystemHit,
   OutageResult,
+  PlannerCandidatesResult,
   TraceResult,
 } from "../types";
 
@@ -62,6 +63,12 @@ export function runNearestSystemQuery(
   lon: number,
   maxDistanceKm?: number
 ): { hits: NearestSystemHit[]; elapsedMs: number; maxDistanceKm: number; tileKeys: string[]; cypher: string };
+
+export function runPlannerCandidatesQuery(
+  db: RelateDb,
+  wholesalerId: string,
+  targetId: string
+): PlannerCandidatesResult;
 
 export interface FullGraphIndex {
   wsById: Map<string, any>;

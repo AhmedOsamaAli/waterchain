@@ -1,7 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { AppMode, HazardBoxResult, OutageResult, ServedZoneCircle, TraceResult, WaterSystemNode } from "../types";
+import type {
+  AppMode,
+  HazardBoxResult,
+  OutageResult,
+  ServedZoneCircle,
+  SimulatedIntertie,
+  TraceResult,
+  WaterSystemNode,
+} from "../types";
 import { getMarkerSvgMarkup } from "../icons/InfraIcons";
 import type { SourceWaterHighlight } from "../data/sourceWaterRivers";
 import { US_STATES_GEOJSON } from "../data/usStates";
@@ -99,6 +107,7 @@ interface HydraulicMapProps {
   outage: OutageResult | null;
   outageCut: boolean;
   focusedOutageTownId: string | null;
+  simulatedIntertie?: SimulatedIntertie | null;
   onFocusOutageTown: (townId: string | null) => void;
   onToggleOutageCut: () => void;
   hazardBox: HazardBoxResult | null;
@@ -770,6 +779,7 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
   outage,
   outageCut,
   focusedOutageTownId,
+  simulatedIntertie = null,
   onFocusOutageTown,
   onToggleOutageCut,
   hazardBox,
@@ -1461,10 +1471,12 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
 
       const shownTowns = [...backupTowns, ...relayChildren, ...directSpofs, ...(focusedExtra ? [focusedExtra] : [])];
       const shownIds = new Set(shownTowns.map((t) => t.id));
+      const rescuedSet = new Set(simulatedIntertie?.rescuedTownIds || []);
       const positions: ("right" | "left" | "top" | "bottom")[] = ["top", "right", "bottom", "left"];
 
       if (topRelay) {
         const rCoord: [number, number] = [topRelay.lon, topRelay.lat];
+        const relayRescued = Boolean(outageCut && rescuedSet.has(topRelay.id));
         bounds.extend(rCoord);
         pipesRef.current.push({
           coords: sampleArc(hubCoord, rCoord, 0.14),
@@ -1478,9 +1490,13 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
           id: topRelay.id,
           coord: rCoord,
           label: shortenName(topRelay.name, 16),
-          sub: !outageCut ? "Relay · Flowing" : "NO WATER · 0 Backup",
-          color: !outageCut ? "#B8650A" : "#C93326",
-          tagCls: !outageCut ? "amber" : "alert",
+          sub: !outageCut
+            ? "Relay · Flowing"
+            : relayRescued
+              ? "RESCUED · +1 Sim Tie"
+              : "NO WATER · 0 Backup",
+          color: !outageCut ? "#B8650A" : relayRescued ? "#187D52" : "#C93326",
+          tagCls: !outageCut ? "amber" : relayRescued ? "safe" : "alert",
           icon: "relay",
           pos: "left",
           selected: focusedOutageTownId === topRelay.id,
@@ -1488,7 +1504,7 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
         });
       }
 
-      // Draw pipes from the hub (normal blue -> hollow dry red when shut down)
+      // Draw pipes from the hub (normal blue -> hollow dry red when shut down; emerald when rescued downstream of a simulated relay tie)
       shownTowns.forEach((t, idx) => {
         if (t.lon == null || t.lat == null) return;
         const tc: [number, number] = [t.lon, t.lat];
@@ -1496,15 +1512,19 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
         const viaTopRelay = Boolean(topRelay && t.viaRelayId === topRelay.id);
         const fromPt: [number, number] = viaTopRelay && topRelay ? [topRelay.lon, topRelay.lat] : hubCoord;
         const hasBackup = !t.isSinglePointOfFailure;
+        const isRescued = Boolean(outageCut && rescuedSet.has(t.id));
+        const relayFlowingFromSim = Boolean(
+          outageCut && viaTopRelay && topRelay && rescuedSet.has(topRelay.id) && isRescued
+        );
         const firstBackupName = t.backupSuppliers?.[0] ? shortenName(t.backupSuppliers[0].name, 14) : "Backup";
 
-        // Hub supply pipe ALWAYS drains dry when the hub shuts down!
+        // Hub supply pipe drains dry when the hub shuts down; relay-to-town pipe flows emerald if relay gets simulated +1 tie!
         pipesRef.current.push({
           coords: sampleArc(fromPt, tc, idx % 2 === 0 ? 0.16 : -0.15),
-          color: !outageCut ? "#0F6FB8" : "#C93326",
-          glow: !outageCut ? "#6CC6FF" : "#F27468",
-          state: outageCut ? "dry" : "flow",
-          speed: 0.24,
+          color: !outageCut ? "#0F6FB8" : relayFlowingFromSim ? "#10B981" : "#C93326",
+          glow: !outageCut ? "#6CC6FF" : relayFlowingFromSim ? "#6EE7B7" : "#F27468",
+          state: !outageCut || relayFlowingFromSim ? "flow" : "dry",
+          speed: relayFlowingFromSim ? 0.28 : 0.24,
         });
 
         addMarker({
@@ -1515,21 +1535,62 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
             ? `${Math.round(t.pop / 1000) || "<1"}k · ${hasBackup ? "Has Backup" : "Flowing"}`
             : hasBackup
               ? `Covered by ${firstBackupName}`
-              : "NO WATER · 0 Backup",
+              : isRescued
+                ? "RESCUED · +1 Sim Tie"
+                : "NO WATER · 0 Backup",
           color: !outageCut
             ? hasBackup
               ? "#187D52"
               : "#0F6FB8"
-            : hasBackup
+            : hasBackup || isRescued
               ? "#187D52"
               : "#C93326",
-          tagCls: !outageCut ? (hasBackup ? "safe" : "") : hasBackup ? "safe" : "alert",
+          tagCls: !outageCut ? (hasBackup ? "safe" : "") : hasBackup || isRescued ? "safe" : "alert",
           icon: "tower",
           pos: positions[idx % positions.length],
           selected: focusedOutageTownId === t.id,
           onClick: () => onFocusTownRef.current(t.id),
         });
       });
+
+      // Counterfactual "+1 Backup Pipe" Simulation arc + surviving neighbor marker (clearly marked Simulated!)
+      if (simulatedIntertie && Number.isFinite(simulatedIntertie.candidate.lon) && Number.isFinite(simulatedIntertie.candidate.lat)) {
+        const candCoord: [number, number] = [simulatedIntertie.candidate.lon, simulatedIntertie.candidate.lat];
+        const tgtCoord: [number, number] = [simulatedIntertie.targetLon, simulatedIntertie.targetLat];
+        bounds.extend(candCoord);
+        bounds.extend(tgtCoord);
+        pipesRef.current.push({
+          coords: sampleArc(candCoord, tgtCoord, -0.22),
+          color: "#10B981",
+          glow: "#6EE7B7",
+          state: "flow",
+          speed: 0.32,
+        });
+        addMarker({
+          id: `sim-cand-${simulatedIntertie.candidate.id}`,
+          coord: candCoord,
+          label: shortenName(simulatedIntertie.candidate.name, 16),
+          sub: `Simulated +1 Tie · ${simulatedIntertie.candidate.distanceKm} km`,
+          color: "#059669",
+          tagCls: "safe",
+          icon: "backup",
+          pos: "top",
+        });
+        if (!shownIds.has(simulatedIntertie.targetId) && simulatedIntertie.targetId !== topRelay?.id) {
+          addMarker({
+            id: `sim-tgt-${simulatedIntertie.targetId}`,
+            coord: tgtCoord,
+            label: shortenName(simulatedIntertie.targetName, 16),
+            sub: "RESCUED · +1 Sim Tie",
+            color: "#187D52",
+            tagCls: "safe",
+            icon: "tower",
+            pos: "right",
+            selected: focusedOutageTownId === simulatedIntertie.targetId,
+            onClick: () => onFocusTownRef.current(simulatedIntertie.targetId),
+          });
+        }
+      }
 
       // When shut down, draw REAL verified EPA emerald-green pipes from actual surviving backup suppliers!
       // Include focusedExtra when covered so clicking ANY 5th+ covered town also renders its real green backup pipe!
@@ -1832,7 +1893,7 @@ export const HydraulicMap: React.FC<HydraulicMapProps> = ({
     } finally {
       syncPipeLoopRef.current?.();
     }
-  }, [mapReady, mode, compareMode, trace, outage, outageCut, focusedOutageTownId, hazardBox, usOverviewActive, cameraFitToken, paused]);
+  }, [mapReady, mode, compareMode, trace, outage, outageCut, focusedOutageTownId, simulatedIntertie, hazardBox, usOverviewActive, cameraFitToken, paused]);
 
   // 4c. Zero-rebuild `.selected` toggle + smooth camera focus when user clicks a hop in Tab 1 "Your Water's Journey"
   // Runs AFTER Effect 4 so markersRef.current is always populated first!
