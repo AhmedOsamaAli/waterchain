@@ -3,20 +3,19 @@
   "country": "US",
   "sourceName": "US EPA ECHO SDWA (2026Q3) + US Census 2024 Gazetteer",
   "epaSubmissionQuarter": "2026Q3",
-  "epaLastModified": "Wed, 14 Oct 2026 01:15:30 GMT",
-  "builtAtUtc": "2026-12-02T14:57:56Z",
+  "builtAtUtc": "2026-12-03T19:21:06Z",
   "minViolationYear": 2022,
   "minLcrYear": 2020,
   "rlPath": "data/waterchain_us.rl",
   "rlSizeBytes": 16465920,
-  "rlSha256": "ba61e1a0983b7e052251152ecc530512b628a27fac28a1d94066fca45d20e9fc",
-  "wasmBundleSizeBytes": 3248872,
+  "rlSha256": "47e9e46750a67e96ecd66cff8837ad66ad86483649e49c1c2557e0c64bb949aa",
+  "wasmBundleSizeBytes": 3248874,
   "sourceHashes": {
     "SDWA.zip": "4d92d5f46b423742d5fd608257dc63ef666a832d9211199c28434cd8f41dccb0",
     "2024_Gaz_zcta_national.zip": "7b85c04a131672f58b38a950eb82855d5fd4054f0bd9bc3f69aa28897a714e3d",
     "2024_Gaz_place_national.zip": "cf262fc92b2326f7a8c62a89d156a60eb17d64d6d35f7a62310c43bb08972c06",
     "2024_Gaz_counties_national.zip": "3c337402b5c6e8d5aa26b4278ccf4edc8989f2683765b3ffbf22296cdb2df3a0",
-    "epa_sdwis_treatments.json": "2a643551aa1006bf80cce8e44ba37eed7b636daf99401d9f462fe55a1a717d74",
+    "epa_sdwis_treatments.json": "b805856b6a3653b468ff281af7122d2a88d63460bc9dc44db4ca65ad15e96eb5",
     "epa_ucmr5_pfas.json": "98950dbaae149e8d25e9c3232b1835418a7641c046ab7c1745d9d2667346f0c4",
     "ucmr5-occurrence-data.zip": "313c88a247ab41c7e0c5da9487241a96f1cb03418c79db50261d6e4e74158f2a"
   },
@@ -89,7 +88,8 @@
       "rows": [],
       "truncated": false
     },
-    "elapsed_ms": 5310
+    "elapsed_ms": 1215
   },
-  "elapsedSeconds": 117.43
+  "elapsedSeconds": 66.02,
+  "epaLastModified": "Wed, 14 Oct 2026 01:15:30 GMT"
 }
