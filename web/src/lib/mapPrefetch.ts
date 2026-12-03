@@ -80,8 +80,15 @@ export function fetchUsDotsGeoJson(): Promise<GeoJSON.FeatureCollection | null> 
   return usDotsPromise;
 }
 
+import { prefetchFastSearchIndex } from "./fastSearch";
+import { relateClient } from "./relateClient";
+
 export function prefetchMapAssetsAfterPaint(): void {
   if (typeof window === "undefined") return;
   void fetchPositronStyle(7000);
-  void fetchUsDotsGeoJson();
+  // Strict Priority 1 on 4G: load 58 KB us-dots.bin + ~380 KB pre-gzipped search-index.json.gz FIRST
+  // without 5.7 MB WASM download contention, then immediately start Relate WASM worker (Priority 2)!
+  void Promise.all([fetchUsDotsGeoJson(), prefetchFastSearchIndex()]).finally(() => {
+    relateClient.warmup();
+  });
 }

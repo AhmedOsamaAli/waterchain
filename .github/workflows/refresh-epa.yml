@@ -50,7 +50,7 @@ jobs:
 
       - name: Gate rebuild on Web build & Native .rl <-> Browser WASM parity (diffCount == 0)
         run: |
-          cd web && npm ci && node scripts/build-instant-snapshots.mjs && npm run build && cd ..
+          cd web && npm ci && node scripts/build-instant-snapshots.mjs && node scripts/build-search-index.mjs && node scripts/build-state-shards.mjs && npm run build && cd ..
           node tests/test_wasm_native_parity.mjs
 
       - name: Upload verified data artifacts

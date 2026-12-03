@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -121,20 +122,31 @@ def fetch_live_epa_violations(pwsid: str, timeout: int = 20) -> Dict[str, Any]:
         raise ValueError(f"Invalid US EPA PWSID format: '{pwsid}'")
     url = f"https://data.epa.gov/efservice/VIOLATION/PWSID/{pid}/JSON"
     req = urllib.request.Request(url, headers={"User-Agent": "WaterChain/1.0"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw_bytes = resp.read(MAX_ENVIROFACTS_BYTES + 1)
-            if len(raw_bytes) > MAX_ENVIROFACTS_BYTES:
-                raise RuntimeError(
-                    f"EPA Envirofacts response for {pid} exceeded {MAX_ENVIROFACTS_BYTES // (1024 * 1024)} MB safety limit."
-                )
-            payload = json.loads(raw_bytes.decode("utf-8", errors="replace"))
-    except urllib.error.HTTPError as exc:
-        if exc.code == 429:
-            raise RuntimeError(f"EPA Envirofacts rate-limited request for {pid} (HTTP 429); retry shortly.") from exc
-        raise RuntimeError(f"EPA Envirofacts returned HTTP {exc.code} for {pid}.") from exc
-    except urllib.error.URLError as exc:
-        raise RuntimeError(f"Unable to reach EPA Envirofacts API for {pid}: {exc.reason}") from exc
+    payload: Any = None
+    last_err: Optional[Exception] = None
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw_bytes = resp.read(MAX_ENVIROFACTS_BYTES + 1)
+                if len(raw_bytes) > MAX_ENVIROFACTS_BYTES:
+                    raise RuntimeError(
+                        f"EPA Envirofacts response for {pid} exceeded {MAX_ENVIROFACTS_BYTES // (1024 * 1024)} MB safety limit."
+                    )
+                payload = json.loads(raw_bytes.decode("utf-8", errors="replace"))
+                last_err = None
+                break
+        except urllib.error.HTTPError as exc:
+            if exc.code == 429:
+                raise RuntimeError(f"EPA Envirofacts rate-limited request for {pid} (HTTP 429); retry shortly.") from exc
+            raise RuntimeError(f"EPA Envirofacts returned HTTP {exc.code} for {pid}.") from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_err = exc
+            if attempt == 0:
+                time.sleep(0.8)
+                continue
+    if last_err is not None:
+        reason = getattr(last_err, "reason", str(last_err))
+        raise RuntimeError(f"Unable to reach EPA Envirofacts API for {pid}: {reason}") from last_err
 
     rows: List[Dict[str, Any]] = payload if isinstance(payload, list) else []
     return parse_envirofacts_violations(rows, pid, url)

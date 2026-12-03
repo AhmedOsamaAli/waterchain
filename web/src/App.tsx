@@ -12,7 +12,8 @@ import type {
 } from "./types";
 import { InspectorCard, type LocationMatchBadge } from "./components/InspectorCard";
 import { CypherDrawer } from "./components/CypherDrawer";
-import { BrandDropIcon, SearchLensIcon } from "./icons/InfraIcons";
+import { SearchBox } from "./components/SearchBox";
+import { BrandDropIcon } from "./icons/InfraIcons";
 import { resolveSourceWaterHighlight } from "./data/sourceWaterRivers";
 import { getInstantSnapshots, getInstantSnapshotsSync } from "./lib/instantSnapshots";
 import { prefetchMapAssetsAfterPaint } from "./lib/mapPrefetch";
@@ -86,9 +87,7 @@ export const App: React.FC = () => {
   const [showSchematicTip, setShowSchematicTip] = useState<boolean>(false);
   const [showMobileLegend, setShowMobileLegend] = useState<boolean>(false);
 
-  const [searchText, setSearchText] = useState<string>("");
-  const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
-  const [searchSeedOnly, setSearchSeedOnly] = useState<boolean>(true);
+  const [searchResetToken, setSearchResetToken] = useState<number>(0);
   // Bumped STRICTLY AFTER async trace/outage resolves so camera NEVER jumps back to stale town!
   const [cameraFitToken, setCameraFitToken] = useState<number>(0);
   const [flyAllUsToken, setFlyAllUsToken] = useState<number>(0);
@@ -259,27 +258,7 @@ export const App: React.FC = () => {
     }
   }, [workerStatus.stage, loadBlindspots, loadTrace, loadOutage]);
 
-  // Live search strictly backed by the active atomic index
-  useEffect(() => {
-    const q = searchText.trim();
-    if (q.length < 2) {
-      setSearchHits([]);
-      return;
-    }
-    let cancelled = false;
-    relateClient
-      .search(q)
-      .then((res) => {
-        if (!cancelled) {
-          setSearchHits(res.hits);
-          setSearchSeedOnly(res.seedOnly);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [searchText, workerStatus.stage]);
+  // Search state lives inside <SearchBox /> so typing never re-renders <App> or <HydraulicMap>!
 
   // Selective real source-water river/lake highlighting dynamically for ANY US utility (spatially bounded to originCoord!)
   const watershedHighlight = useMemo(() => {
@@ -374,8 +353,7 @@ export const App: React.FC = () => {
 
   // Clicking the WaterChain brand logo returns cleanly to Tab 1 US Overview (18,593 dots)!
   const handleLogoReset = () => {
-    setSearchText("");
-    setSearchHits([]);
+    setSearchResetToken((n) => n + 1);
     setMode("trace");
     handleFlyAllUs();
   };
@@ -471,9 +449,19 @@ export const App: React.FC = () => {
       setShowOnboardingHint(false);
       setShowMobileLegend(false);
       setMapToast(null);
+      relateClient.warmup();
+      // If user clicks the map during the first cold second before Relate WASM finishes booting,
+      // show instant non-blocking feedback while real Relate SpatialTile resolves!
+      if (!relateClient.isReady()) {
+        setMapToast({
+          text: "Locating nearby water system in Relate WASM...",
+          pos: screenPos,
+        });
+      }
       try {
         const res = await relateClient.nearestSystem(lat, lon, 80);
         if (tapSeq !== tapSeqRef.current) return;
+        setMapToast(null);
         if (!res.hits || res.hits.length === 0) {
           showTimedToast(
             "No indexed US water system within 50 mi of this rural spot — try clicking near a town or city.",
@@ -632,8 +620,7 @@ export const App: React.FC = () => {
   const handleSelectSearchHit = useCallback(
     async (hit: SearchHit) => {
       const tapSeq = ++tapSeqRef.current;
-      setSearchText("");
-      setSearchHits([]);
+      relateClient.warmup();
       if (mode === "outage") {
         setUsOverviewActive(false);
         setFocusedOutageTownId(null);
@@ -740,62 +727,11 @@ export const App: React.FC = () => {
 
         {mode !== "audit" && !fullReportOpen && (
           <div className="search-stack">
-              <div className="search-wrap">
-                <SearchLensIcon size={15} color="#6C7784" />
-                <input
-                  type="text"
-                  value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      setSearchText("");
-                      setSearchHits([]);
-                    }
-                  }}
-                  placeholder="Search utility on your bill, city, ZIP, or click map..."
-                  aria-label="Search US drinking water system"
-                />
-                <button className="us-btn" onClick={handleFlyAllUs}>
-                  All US
-                </button>
-              </div>
-
-              {(searchHits.length > 0 || searchText.trim().length >= 2) && (
-                <div className="search-dropdown">
-                  {searchSeedOnly && (
-                    <div className="search-seed-banner">
-                      Featured regions ready · Full 50-state search (18,593 systems) hydrating...
-                    </div>
-                  )}
-                  {searchHits.length > 0 ? (
-                    searchHits.map((hit) => (
-                      <button
-                        key={hit.id}
-                        className="search-item"
-                        onClick={() => handleSelectSearchHit(hit)}
-                      >
-                        <div>
-                          <div className="search-item-title">{hit.name}</div>
-                          <div className="search-item-sub">
-                            {hit.city}, {hit.state} {hit.zip} · {hit.id}
-                          </div>
-                        </div>
-                        <div className="search-item-sub">{hit.pop.toLocaleString()} →</div>
-                      </button>
-                    ))
-                  ) : (
-                    <div className="search-empty">
-                      {searchSeedOnly ? (
-                        <>No match in featured regions yet — wait a moment while all 18,593 US systems finish loading, or click anywhere on the map.</>
-                      ) : (
-                        <>
-                          No indexed utility matched <strong>“{searchText.trim()}”</strong>. WaterChain covers all 17,196 US wholesale-connected systems plus 1,397 major self-supplied cities (pop ≥ 10,000). Try your county, the utility name on your water bill, or click your area on the map.
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
+              <SearchBox
+                resetToken={searchResetToken}
+                onSelectHit={handleSelectSearchHit}
+                onFlyAllUs={handleFlyAllUs}
+              />
 
               {mode === "trace" && (
                 <div className="case-chips">

@@ -5,9 +5,9 @@
 > **At a Glance (30-Second Judge Summary)**
 > - **Problem:** Flat EPA tables hide multi-hop upstream violations (Kyle TX shows `0` local & `0` seller violations, hiding a 2-hop TTHM exceedance), mark wholesalers as `pop = 0` (hiding 3.51M Michigan residents fed by GLWA), falsely reassure towns via unverified `IS_SOURCE_TREATED_IND = 'Y'` flags, and leave **1,191 untested downstream towns (1.17M residents)** blind to upstream **UCMR 5 PFAS ("forever chemicals")** above EPA's 2024 4.0 ppt limit.
 > - **Solution:** A single **15.70 MiB (`16.47 MB`) Relate v1.5.0 graph (`data/waterchain_us.rl`, `95,531` nodes, `163,415` edges)** running identically in **Zero-Install Browser WASM (with OPFS Read-Only `ADR-0145/0136` caching & instant ~220 ms phone boot)**, **Python CLI**, and **Read-Only MCP (`--mode toon`)** — with **100% offline click-anywhere lookup (2–8 ms)**, **33,746 EPA chemical processes (`UNKNOWN` cut 98.1%: `535 → 10`, `0` `UPSTREAM_TREATMENT_UNKNOWN`)**, **multi-contaminant chain verification across every upstream violation class**, **3,070 EPA Emergency/Seasonal backup interties**, **4,262 Sanitary Survey Significant Deficiencies**, and **7,289 UCMR 5 PFAS utilities**.
-> - **Proof:** **40/40** pytest (incl. nationwide BFS parity, 50-city raw-EPA audit, multi-contaminant chemistry, Cypher read-only sanitizer & manifest-vs-doc drift gate) · **111/111** Native ↔ Browser WASM ↔ Python parity (`0` diffs, incl. all 342 `(:TreatmentProcess)` nodes & 33,746 `[:HAS_TREATMENT_PROCESS]` edges) · **900-call Leak-Free 3-Arm Scientific Benchmark across 5 frontier/fast LLMs** (**30.7%** Flat EPA → **95.0%** Raw Relate Graph, `p ≤ 2.1×10⁻⁹` → **98.3%** Domain MCP TOON, **78.6% smaller than JSON**).
+> - **Proof:** **41/41** pytest (incl. nationwide BFS parity, 50-city raw-EPA audit, multi-contaminant chemistry, Cypher read-only sanitizer & manifest-vs-doc drift gate) · **111/111** Native ↔ Browser WASM ↔ Python parity (`0` diffs, incl. all 342 `(:TreatmentProcess)` nodes & 33,746 `[:HAS_TREATMENT_PROCESS]` edges) · **900-call Leak-Free 3-Arm Scientific Benchmark across 5 frontier/fast LLMs** (**30.7%** Flat EPA → **95.0%** Raw Relate Graph, `p ≤ 2.1×10⁻⁹` → **98.3%** Domain MCP TOON, **78.6% smaller than JSON**).
 > - **Live Demo (Zero-Install Browser WASM):** **https://ahmedosamaali.github.io/waterchain/** (supports shareable deep links like [`?pwsid=TX1050002`](https://ahmedosamaali.github.io/waterchain/?pwsid=TX1050002) and [`?mode=outage&hub=MI0002838`](https://ahmedosamaali.github.io/waterchain/?mode=outage&hub=MI0002838))
-> - **Quickstart (Local Browser):** `cd web && npm install && npm run dev` · **CLI:** `pip install -e ".[dev,mcp]" && waterchain trace 78640` · **Deep Docs:** [Architecture & Chemistry Rules](docs/ARCHITECTURE.md) · [Data Provenance & Privacy](docs/SOURCES.md)
+> - **Quickstart (Local Browser):** `cd web && npm install && npm run dev` · **CLI:** `pip install -e ".[dev,mcp,fast]" && waterchain trace 78640` · **Deep Docs:** [Architecture & Chemistry Rules](docs/ARCHITECTURE.md) · [Data Provenance & Privacy](docs/SOURCES.md)
 
 ### Live Browser App Preview (100% Client-Side `@relate/relate-wasm` + MapLibre GL)
 
@@ -23,7 +23,7 @@
 
 ## Mode
 
-**Hybrid Embedded Graph Application & AI Agent Context Store** — running the **exact same 50-state US drinking-water graph** across four synchronized, zero-key surfaces:
+**Single file (`data/waterchain_us.rl`, Relate v1.5.0)** — one portable **15.70 MiB** single-file Relate graph powering four synchronized, zero-key surfaces (opened strictly `--read-only` for reads):
 1. **Zero-Install Browser App (`web/`):** `@relate/relate-wasm` inside a Dedicated Web Worker + MapLibre GL with selective real source-river highlighting, steel-cased hydraulic pipe animation, geospatial `point.withinBBox` hazard-box simulation, downloadable verified evidence dossiers, and an editable live Cypher 25 inspector.
 2. **Embedded CLI (`waterchain`):** Cross-platform Python CLI querying committed `data/waterchain_us.rl` strictly with `--read-only` (`trace`, `blindspots`, `outage`, `hazard-box`, `witness`, `report`, `sync`, `serve-mcp`).
 3. **Read-Only MCP Server + Agent Skill (`mcp_server/` + `skills/waterchain/SKILL.md`):** Native `relate serve --database data/waterchain_us.rl --read-only --mcp stdio` AND domain MCP wrapper emitting compact TOON (`--mode toon`) evidence with official EPA verification links.
@@ -86,10 +86,13 @@ npm run dev
 
 ### 2. Python CLI (`waterchain`), Witness Proof Export, Evidence Reports & Live EPA Sync
 ```bash
-pip install -e ".[dev,mcp]"
+# Installs WaterChain CLI + fast in-process Relate v1.5.0 Python engine (`relate-db`) + MCP & pytest
+pip install -e ".[dev,mcp,fast]"
+# (Optional: install the standalone Relate v1.5.0 CLI binary on PATH for native `relate serve --mcp stdio` & WASM parity tests)
 
-# Trace any US ZIP, town, school, or PWSID (read-only)
+# Trace any US ZIP, town, state, school, or PWSID (read-only)
 waterchain trace 78640
+waterchain trace "North Carolina"
 waterchain trace CA3410010 --mode toon
 
 # Nationwide EPA pop=0 blind-spot audit
@@ -118,7 +121,7 @@ waterchain serve-mcp
 
 ### 4. Reproducible Verification, Parity & Benchmarks
 ```bash
-# 1. Independent plain-Python BFS parity, EPA chemistry/PFAS, status-aware guidance, security, major-city search, CLI, privacy, & MCP tests (36/36)
+# 1. Independent plain-Python BFS parity, EPA chemistry/PFAS, status-aware guidance, security, major-city/state search, CLI, privacy, & MCP tests (41/41)
 pytest -v
 
 # 2. Automated Native .rl <-> Browser @relate/relate-wasm & 84-case Python<->JS cross-parity (111/111, diffCount: 0)
@@ -177,7 +180,7 @@ python eval/run_scientific_benchmark.py --provider copilot-cli --model claude-so
 | `09_offline_spatial_tile_lookup` (NYC / SF / Boston / Kyle / Buffalo / Chandler) | Exact match (8 unique) | — | **2–8 ms** (offline!) | — / 40 | **`NodeByLabelSeek` (`RANGE INDEX t:SpatialTile(key)`)** + per-`WaterSystem` deduplication before `LIMIT 8` — zero external APIs! |
 
 ### Parity, Correctness & Honesty Gates
-- **Pytest Core-Promise & Nationwide BFS Suite (`pytest -v`):** **40 / 40 passing** — `0` mismatches nationwide vs plain-Python BFS across all dependent US systems & 4 major hubs (`MI0002838` proving **Flint**, **Hurley Medical Center**, and **McLaren Flint Hospital** stay covered by Genesee/Karegnondi & **Superior Township** by Ann Arbor; `CA1910087`, `IL0316000`, `TX1010013`), plus dedicated tests for multi-contaminant EPA `sdwis.treatment` chemistry (`MD0130002` false-`'Y'`, `NY2212214` UV/Cl vs HAA5, `090400049` multi-contaminant OPEN LCR + Microbial catch, `TX0840003` Galveston Polyphosphate, `SC0820002` zero-TP `'U'`), comment/literal-safe read-only Cypher validation, Envirofacts HTTP hardening & live sync parsing, manifest-vs-doc drift gate, 3-cycle node-simple paths (`NJ1431001`, `TX1010013`, `TX1012941`), verdict-vs-`primaryChainIndex` parity (`IL1650250`, `MO2010780`, `IA0800601`), `max()` temporal tap-sample checks, zero-downstream hazard boxes (Chandler AZ), NYC/SF/Boston offline `SpatialTile` lookup, `0` cross-state mailing teleports, zero-orphan witness pruning, and HTML XSS escaping.
+- **Pytest Core-Promise & Nationwide BFS Suite (`pytest -v`):** **41 / 41 passing** — `0` mismatches nationwide vs plain-Python BFS across all dependent US systems & 4 major hubs (`MI0002838` proving **Flint**, **Hurley Medical Center**, and **McLaren Flint Hospital** stay covered by Genesee/Karegnondi & **Superior Township** by Ann Arbor; `CA1910087`, `IL0316000`, `TX1010013`), plus dedicated tests for multi-contaminant EPA `sdwis.treatment` chemistry (`MD0130002` false-`'Y'`, `NY2212214` UV/Cl vs HAA5, `090400049` multi-contaminant OPEN LCR + Microbial catch, `TX0840003` Galveston Polyphosphate, `SC0820002` zero-TP `'U'`), comment/literal-safe read-only Cypher validation, Envirofacts HTTP hardening & live sync parsing, manifest-vs-doc drift gate, 3-cycle node-simple paths (`NJ1431001`, `TX1010013`, `TX1012941`), verdict-vs-`primaryChainIndex` parity (`IL1650250`, `MO2010780`, `IA0800601`), `max()` temporal tap-sample checks, zero-downstream hazard boxes (Chandler AZ), NYC/SF/Boston offline `SpatialTile` lookup, `0` cross-state mailing teleports, zero-orphan witness pruning, and HTML XSS escaping.
 - **Native `.rl` ↔ Production Browser WASM Engine & Cross-Language Parity (`tests/test_wasm_native_parity.mjs`):** **111 / 111 exact match (`diffCount: 0`)** running the actual production `web/src/workers/relateEngine.mjs` (including all **342 `(:TreatmentProcess)` nodes & 33,746 `[:HAS_TREATMENT_PROCESS]` edges**), plus a full **84 / 84 Python `trace_system()` ↔ Browser JS `runTraceQuery()` cross-parity check** across `eval/cases.json` + `eval/scientific_cases.json` (`verdict.tier`, `verdict.subStatus`, `treatmentReason`, `primaryChainIndex`, `tapSamples[].temporalStatus`, and sorted `violationId`s).
 - **Transactional Deletion-Minimal Proof Subgraph (`waterchain/witness.py`):** Uses Relate `BEGIN/DELETE/ROLLBACK` transactions to prune non-essential edges and orphaned nodes, certifying `"Verified deletion-minimal: 2 of 2 supply edges are required to preserve verdict"` (with full verdict reproduction checked via plain `--read-only` CLI, and honest `verifiedDeletionMinimal: False` if `relate-db` is absent).
 - **Domain MCP Stdio Protocol & TOON Token Savings (`tests/test_mcp_server.py`):** Real JSON-RPC `initialize` / `tools/list` / `tools/call` across all domain tools achieving **78.6% average TOON reduction vs JSON** + native `relate serve --read-only --mcp stdio`.

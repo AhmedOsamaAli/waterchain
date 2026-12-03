@@ -334,7 +334,16 @@ def main(argv: List[str] | None = None) -> None:
             pass
     parser = build_parser()
     args = parser.parse_args(argv)
-    sys.exit(args.func(args))
+    try:
+        sys.exit(args.func(args))
+    except FileNotFoundError as exc:
+        print(
+            f"Error: {exc}\n"
+            "Hint: Install the in-process Relate engine (`pip install -e \".[fast]\"`) "
+            "or put the Relate v1.5.0 CLI binary on PATH / RELATE_BIN.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
 
 if __name__ == "__main__":

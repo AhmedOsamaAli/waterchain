@@ -21,6 +21,24 @@ from waterchain.relate_runner import DEFAULT_DB_PATH, run_cypher
 
 PURCHASED_PRIMARY_SOURCES = {"SWP", "GWP", "GUP"}
 
+US_STATE_NAMES: Dict[str, str] = {
+    "AL": "ALABAMA", "AK": "ALASKA", "AZ": "ARIZONA", "AR": "ARKANSAS",
+    "CA": "CALIFORNIA", "CO": "COLORADO", "CT": "CONNECTICUT", "DE": "DELAWARE",
+    "DC": "DISTRICT OF COLUMBIA", "FL": "FLORIDA", "GA": "GEORGIA", "HI": "HAWAII",
+    "ID": "IDAHO", "IL": "ILLINOIS", "IN": "INDIANA", "IA": "IOWA",
+    "KS": "KANSAS", "KY": "KENTUCKY", "LA": "LOUISIANA", "ME": "MAINE",
+    "MD": "MARYLAND", "MA": "MASSACHUSETTS", "MI": "MICHIGAN", "MN": "MINNESOTA",
+    "MS": "MISSISSIPPI", "MO": "MISSOURI", "MT": "MONTANA", "NE": "NEBRASKA",
+    "NV": "NEVADA", "NH": "NEW HAMPSHIRE", "NJ": "NEW JERSEY", "NM": "NEW MEXICO",
+    "NY": "NEW YORK", "NC": "NORTH CAROLINA", "ND": "NORTH DAKOTA", "OH": "OHIO",
+    "OK": "OKLAHOMA", "OR": "OREGON", "PA": "PENNSYLVANIA", "RI": "RHODE ISLAND",
+    "SC": "SOUTH CAROLINA", "SD": "SOUTH DAKOTA", "TN": "TENNESSEE", "TX": "TEXAS",
+    "UT": "UTAH", "VT": "VERMONT", "VA": "VIRGINIA", "WA": "WASHINGTON",
+    "WV": "WEST VIRGINIA", "WI": "WISCONSIN", "WY": "WYOMING", "PR": "PUERTO RICO",
+    "VI": "VIRGIN ISLANDS", "GU": "GUAM", "AS": "AMERICAN SAMOA", "MP": "NORTHERN MARIANA ISLANDS",
+}
+US_STATE_BY_NAME: Dict[str, str] = {name: code for code, name in US_STATE_NAMES.items()}
+
 _DBP_CODES = {"2950", "2456", "0400", "2920", "1009", "1011"}
 _DISINFECTANT_CODES = {"0999", "1006", "1008"}
 _ASBESTOS_CODES = {"1094"}
@@ -588,6 +606,25 @@ def resolve_system_id(query_text: str, *, db_path: Path | str = DEFAULT_DB_PATH)
     )
     if exact.rows:
         return exact.rows
+
+    # Exact full US state name or 2-letter state code lookup (e.g. "North Carolina" -> NC top utilities)
+    q_norm = " ".join(q_up.split())
+    state_code = US_STATE_BY_NAME.get(q_norm) or (q_norm if len(q_norm) == 2 and q_norm in US_STATE_NAMES else None)
+    if state_code:
+        st_rows = run_cypher(
+            """
+            MATCH (w:WaterSystem {state: $st})
+            RETURN w.id AS id, w.name AS name, w.state AS state, w.city AS city,
+                   w.zip AS zip, w.pop AS pop, w.primarySource AS primarySource,
+                   w.isSchoolOrDaycare AS isSchoolOrDaycare, w.lat AS lat, w.lon AS lon
+            ORDER BY w.pop DESC
+            LIMIT 15
+            """,
+            db_path=db_path,
+            params={"st": state_code},
+        ).rows
+        if st_rows:
+            return st_rows
 
     safe_q = "".join(ch if ch.isalnum() or ch in (" ", "-", "_") else " " for ch in q).strip()
     if not safe_q:

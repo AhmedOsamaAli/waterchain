@@ -31,11 +31,19 @@ class RelateWasmClient {
       this.readyResolve = res;
       this.readyReject = rej;
     });
-    // Defer WASM worker download slightly so initial 4G bandwidth goes 100% to First Paint,
-    // 58 KB us-dots.bin, 41 KB instant-snapshots.json & MapLibre tiles! Any user query starts it immediately.
+    // Priority 2 fallback: mapPrefetch starts the worker the moment 58 KB us-dots + 460 KB search index
+    // finish (~85 ms on desktop, ~2.5s on 4G without starving Search or Tiles); 8s safety fallback.
     if (typeof window !== "undefined") {
-      window.setTimeout(() => this.ensureWorkerStarted(), 1400);
+      window.setTimeout(() => this.ensureWorkerStarted(), 8000);
     }
+  }
+
+  public warmup(): void {
+    this.ensureWorkerStarted();
+  }
+
+  public isReady(): boolean {
+    return this.readySettled && (this.latestStatus.stage === "seed" || this.latestStatus.stage === "full");
   }
 
   private ensureWorkerStarted(): Worker {

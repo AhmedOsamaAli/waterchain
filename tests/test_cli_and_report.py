@@ -48,13 +48,18 @@ def test_witness_subgraph_reproduces_exact_verdict(tmp_path: Path):
     assert summary["systemsIncluded"] <= 10
     assert proof_rl.stat().st_size < 1_000_000  # tiny portable proof file
 
-    # Verify transactional deletion-minimality certification
+    # Verify transactional deletion-minimality certification (requires in-process relate-db;
+    # falls back honestly to verifiedDeletionMinimal=False when only CLI binary is present).
+    from waterchain.relate_runner import close_cached_connections, has_inprocess_relate
     m = summary["minimality"]
-    assert m["verifiedDeletionMinimal"] is True
-    assert m["requiredSupplyEdges"] == m["totalSupplyEdges"] == 2  # San Marcos -> GBRA -> Kyle
-    assert m["prunedNonEssentialEdges"] >= 1  # non-violating upstream TX0280027 pruned!
+    if has_inprocess_relate():
+        assert m["verifiedDeletionMinimal"] is True
+        assert m["requiredSupplyEdges"] == m["totalSupplyEdges"] == 2  # San Marcos -> GBRA -> Kyle
+        assert m["prunedNonEssentialEdges"] >= 1  # non-violating upstream TX0280027 pruned!
+        assert "Verified deletion-minimal: 2 of 2 supply edges are required" in m["minimalitySummary"]
+    else:
+        assert m["verifiedDeletionMinimal"] is False
     assert m["cliReadOnlyVerified"] is True
-    assert "Verified deletion-minimal: 2 of 2 supply edges are required" in m["minimalitySummary"]
 
     full_trace = trace_system("TX1050002", db_path=DEFAULT_DB_PATH)
     proof_trace = trace_system("TX1050002", db_path=proof_rl)
@@ -62,7 +67,6 @@ def test_witness_subgraph_reproduces_exact_verdict(tmp_path: Path):
     assert proof_trace["verdict"]["tier"] == full_trace["verdict"]["tier"]
     assert proof_trace["verdict"]["subStatus"] == full_trace["verdict"]["subStatus"]
     assert len(proof_trace["filterGuidance"]) == len(full_trace["filterGuidance"])
-    from waterchain.relate_runner import close_cached_connections
     close_cached_connections(proof_rl)
 
 

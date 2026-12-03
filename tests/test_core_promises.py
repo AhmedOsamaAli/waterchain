@@ -251,9 +251,14 @@ def test_offline_spatial_tile_nyc_sf_boston_and_zero_cross_state_teleports():
 
 def test_witness_zero_orphans_cli_verdict_and_honest_no_inprocess(tmp_path: Path, monkeypatch):
     """Witness store must leave 0 orphaned nodes, verify real CLI verdict, and be honest when relate-db is absent."""
+    from waterchain.relate_runner import has_inprocess_relate
+
     proof_rl = tmp_path / "kyle_clean.rl"
     summary = export_witness_rl("TX1050002", proof_rl, db_path=DEFAULT_DB_PATH)
-    assert summary["minimality"]["verifiedDeletionMinimal"] is True
+    if has_inprocess_relate():
+        assert summary["minimality"]["verifiedDeletionMinimal"] is True
+    else:
+        assert summary["minimality"]["verifiedDeletionMinimal"] is False
     assert summary["minimality"]["cliReadOnlyVerified"] is True
 
     # Confirm ZERO orphaned auxiliary nodes remain after pruning!
@@ -276,6 +281,16 @@ def test_witness_zero_orphans_cli_verdict_and_honest_no_inprocess(tmp_path: Path
     assert res_no_inproc["cliReadOnlyVerified"] is True
     assert res_no_inproc["verdictPreserved"] == "UPSTREAM_UNTREATED/RESOLVED"
     close_cached_connections(proof_rl)
+
+
+def test_full_state_name_search_north_carolina():
+    """Full US state names (e.g. 'North Carolina') must resolve to top state utilities instead of empty results."""
+    from waterchain.verdict import resolve_system_id
+
+    hits = resolve_system_id("North Carolina", db_path=DEFAULT_DB_PATH)
+    assert len(hits) >= 10
+    assert hits[0]["state"] == "NC"
+    assert hits[0]["id"] == "NC0160010"  # Charlotte Water (~1.2M)
 
 
 def test_direct_violation_in_reports_and_html_escaping():
